@@ -44,7 +44,7 @@ The IMU is smooth and fast but drifts; the LiDAR does not drift but is noisy and
 
 Keep not one guess but a **belief**: how likely each state is. Picture a hill standing on the corridor floor, as in the figure: its height at each position says how likely the robot is there. The peak is the **estimate**; the width is how unsure it is. A Gaussian (<L n={7} />) describes such a hill by its mean, the estimate, and its variance, or for several numbers its **covariance** matrix $P$. The filter repeats two steps:
 
-1. **Prediction step.** At each IMU reading the hill moves with the robot and spreads, by the reading's noise. The belief just before a scan is the **prior**.
+1. **Prediction step.** At each IMU reading the hill moves with the robot and spreads, as the unsure speed and the reading's noise add up. The belief just before a scan is the **prior**.
 2. **Update step.** A scan's range is a second hill, the **likelihood**: how well each position explains the range. It stands on the floor too, because the range is a position. Prior times likelihood, position by position, gives the **posterior**, a narrower hill:
 
 $$
@@ -65,7 +65,7 @@ As in <L n={16} />, a hat ($\widehat{\mathbf{x}}$) marks a predicted value and a
 
 Start with the position alone. In the figure the prior is an orange hill at $\textcolor{#e0662f}{\widehat{p}}$, of variance $\textcolor{#e0662f}{\widehat{P}}$; the range is a blue hill at $\textcolor{#4a8fe7}{z}$, of variance $\textcolor{#4a8fe7}{R}$. Their product is high only where both are high: a green hill between them, narrower than either, and nearer the narrower one. The symbols below take the same colours.
 
-To find it, multiply the two Gaussians: their exponents add, $-\tfrac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \tfrac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}}$, again a square in $p$. Completing the square gives a Gaussian whose inverse variance is the sum of the two, $1/\textcolor{#76b900}{\bar{P}} = 1/\textcolor{#e0662f}{\widehat{P}} + 1/\textcolor{#4a8fe7}{R}$, and whose mean is the average of $\textcolor{#e0662f}{\widehat{p}}$ and $\textcolor{#4a8fe7}{z}$ weighted by those inverses. Rewritten:
+To find it, multiply the two Gaussians: their exponents add, $-\tfrac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \tfrac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}}$, again a square in $p$. Completing the square gives a Gaussian whose inverse variance is the sum of the two, $1/\textcolor{#76b900}{\bar{P}} = 1/\textcolor{#e0662f}{\widehat{P}} + 1/\textcolor{#4a8fe7}{R}$, and whose mean is the average of $\textcolor{#e0662f}{\widehat{p}}$ and $\textcolor{#4a8fe7}{z}$ weighted by those inverses, $\textcolor{#76b900}{\bar{p}} = (\textcolor{#4a8fe7}{R}\,\textcolor{#e0662f}{\widehat{p}} + \textcolor{#e0662f}{\widehat{P}}\,\textcolor{#4a8fe7}{z}) / (\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R})$. Taking $\textcolor{#e0662f}{\widehat{p}}$ out:
 
 $$
 \begin{aligned}
@@ -132,13 +132,13 @@ $$
 | $w$, $Q$ | the noise of a reading, and its variance |
 | $\widehat{P}_i$ | the covariance after reading $i$, 2 × 2; $\widehat{P}_0$ is the last update's $\bar{P}$ |
 
-The figure plays the two terms one at a time, with a single $\Delta t$ of 2 s so the change shows; the filter itself uses 0.1 s. $\textcolor{#e0662f}{F P F^\top}$ is every dot driving on, which slants the cloud. The covariance is the average of a dot's offset from the mean, $\mathbf{e} = \mathbf{x} - \widehat{\mathbf{x}}$, times its transpose (<L n={7} />); $F$ moves each offset to $F\mathbf{e}$, so
+The figure plays the two terms one at a time, with a single $\Delta t$ of 2 s so the change shows; the filter itself uses 0.1 s. $\textcolor{#e0662f}{F P F^\top}$ is every dot driving on, which slants the cloud. The covariance is the average of a dot's offset from the mean, $\mathbf{e} = \mathbf{x} - \widehat{\mathbf{x}}$, times its transpose (<L n={7} />); $F$ moves each offset to $F\mathbf{e}$, so, with $P$ for $\widehat{P}_i$,
 
 $$
 P = \operatorname{avg}\big(\mathbf{e}\,\mathbf{e}^\top\big) \;\to\; \operatorname{avg}\big(F\mathbf{e}\,(F\mathbf{e})^\top\big) = \textcolor{#e0662f}{F P F^\top}
 $$
 
-$\textcolor{#f2c14e}{F_w Q F_w^\top}$ is the spreading: an error $w$ moves a dot by $w\,\Delta t^2/2$ in position and $w\,\Delta t$ in speed, along the yellow slant. Here prediction never makes the robot surer; that holds for this model, not for every one.
+$\textcolor{#f2c14e}{F_w Q F_w^\top}$ is the spreading: an error $w$ moves a dot by $F_w w$, $w\,\Delta t^2/2$ in position and $w\,\Delta t$ in speed, along the yellow slant; by the same average it adds $\operatorname{avg}\big(F_w w\,(F_w w)^\top\big) = F_w Q F_w^\top$. The ellipse's area never shrinks here, as $F$ keeps areas; a single variance can, when $P_{pv} < 0$.
 
 This is <L n={16}>lecture 16</L>'s forward propagation, with 18 states instead of 2.
 
@@ -152,7 +152,7 @@ This is <L n={16}>lecture 16</L>'s forward propagation, with 18 states instead o
 
 A scan reads the position only. On the chart it is a vertical band: every state with that position, give or take the noise, at any speed. The update weighs each dot by how well it fits the band, the likelihood again, so the dots inside count most. Because the cloud slants, those dots also share a narrower range of speeds: reading the position has corrected the speed.
 
-In symbols, the **measurement model** $H$ picks out what the sensor reads: $\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$, with $H = [\,1 \;\; 0\,]$ and noise $n$ of variance $\textcolor{#4a8fe7}{R}$, the band's width. Section 4's update becomes:
+In symbols, the **measurement model** $H$ picks out what the sensor reads: $\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$, with $H = [\,1 \;\; 0\,]$ and noise $n$ of variance $\textcolor{#4a8fe7}{R}$; the band is $\pm 2\sqrt{\textcolor{#4a8fe7}{R}}$ wide. Section 4's update becomes:
 
 $$
 \begin{aligned}
@@ -191,18 +191,18 @@ $$
 h(\mathbf{x}) = \sqrt{(p - c)^2 + d^2}
 $$
 
-A curve has no matrix $\textcolor{#76b900}{H}$. The **extended Kalman filter** (EKF) **linearizes**: it lays a straight line along the curve, the tangent at the estimate, the **operating point**, and uses the tangent's slope, the Jacobian (<L n={6} />), as $\textcolor{#76b900}{H}$:
+A curve has no matrix $H$. The **extended Kalman filter** (EKF) **linearizes**: it lays a straight line along the curve, the tangent at the estimate, the **operating point**, and uses the tangent's slope, the Jacobian (<L n={6} />), as $H$:
 
 $$
 \begin{aligned}
-\textcolor{#76b900}{H} &= \frac{\partial h}{\partial \mathbf{x}}\bigg|_{\textcolor{#e0662f}{\widehat{\mathbf{x}}}} = \begin{bmatrix} \dfrac{\textcolor{#e0662f}{\widehat{p}} - c}{h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})} & 0 \end{bmatrix} \\
-\bar{\mathbf{x}} &= \textcolor{#e0662f}{\widehat{\mathbf{x}}} + K\,\big(\textcolor{#4a8fe7}{z} - h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})\big)
+H &= \frac{\partial h}{\partial \mathbf{x}}\bigg|_{\textcolor{#e0662f}{\widehat{\mathbf{x}}}} = \begin{bmatrix} \dfrac{\textcolor{#e0662f}{\widehat{p}} - c}{h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})} & 0 \end{bmatrix} \\
+\textcolor{#76b900}{\bar{\mathbf{x}}} &= \textcolor{#e0662f}{\widehat{\mathbf{x}}} + \textcolor{#76b900}{K}\,\big(\textcolor{#4a8fe7}{z} - h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})\big)
 \end{aligned}
 $$
 
-The residual uses the curve itself; only $S$, $K$ and $\bar{P}$ use the tangent. A nonlinear motion model is handled the same way.
+The second entry is 0 because the range does not depend on the speed. In the figure the curve is blue, a measurement model, and the tangent white and dashed. The residual uses the curve itself; only $S$, $K$ and $\bar{P}$ use the tangent. A nonlinear motion model is handled the same way.
 
-The tangent is right only near the estimate. Far from the pillar the curve is nearly straight. Beside it, at the bottom, the tangent is nearly flat: $\textcolor{#76b900}{H}$ and the gain are near zero, and the range seems to say nothing. In the figure the estimate is 0.9 m off and moves only 0.22 m: the range does say the robot is elsewhere, but the flat tangent hides it.
+The tangent is right only near the estimate. Far from the pillar the curve is nearly straight. Near the bottom the tangent is nearly flat: it says moving 0.9 m changes the range by 0.11 m, while the curve says 0.47 m. The range looks weak next to the prior, so in the figure the estimate, 0.9 m off, moves only 0.22 m. The residual, the blue bar, does say the robot is elsewhere; the flat tangent hides it. Exactly beside the pillar $H$ and the gain are zero.
 
 </Section>
 
@@ -212,7 +212,7 @@ The tangent is right only near the estimate. Far from the pillar the curve is ne
 
 ## Each update is a lowest point
 
-Turn the posterior hill upside down and it becomes a valley: a **cost** over the positions, high where a position is far from the prior or would give the wrong range. The most likely position is the bottom of the valley. The figure draws it on the wall.
+Turn the posterior hill upside down and it becomes a valley: a **cost** over the positions, high where a position is far from the prior or would give the wrong range. The most likely position is the bottom of the valley. The figure draws it on the wall: the white curve is the orange prior term plus the blue range term.
 
 To get it, take $-2\log$ of the posterior: the prior gives $(p - \widehat{p})^2 / \widehat{P}$ and the likelihood $(z - h(p))^2 / R$, plus constants. With vectors, dividing by a variance becomes multiplying by the inverse covariance; writing $\|\mathbf{r}\|^2_M = \mathbf{r}^\top M \mathbf{r}$, and $\arg\min$ for the $\mathbf{x}$ that makes the cost smallest:
 
@@ -226,23 +226,23 @@ $$
 K = \big( H^\top R^{-1} H + \widehat{P}^{-1} \big)^{-1} H^\top R^{-1}
 $$
 
-$H^\top R^{-1} H + \widehat{P}^{-1}$ is the **information matrix**, $\bar{P}^{-1}$. This form inverts state-sized matrices instead of $m \times m$ ones, which is why <L n={16} /> uses it for thousands of points.
+$H^\top R^{-1} H + \widehat{P}^{-1}$ is the **information matrix**, $\bar{P}^{-1}$. This form inverts state-sized matrices instead of $m \times m$ ones, as long as $R$ is cheap to invert, say diagonal; that is why <L n={16} /> uses it for thousands of points.
 
-When $h$ bends, so does the valley. The EKF replaces it with a parabola that touches it at the prior and jumps to the parabola's bottom, one step; the iterated filter fits a new parabola where it landed, and again, until it reaches the bottom. Each new parabola keeps the prior's part of the valley, centred on the prior; only the range's part is re-linearized. So the residual is measured from the prior. In symbols, linearize $h$ at a point $\mathbf{x}^\kappa$: $h(\mathbf{x}) \approx h(\mathbf{x}^\kappa) + \textcolor{#76b900}{H^\kappa} (\mathbf{x} - \mathbf{x}^\kappa)$, and the residual becomes
+When $h$ bends, so does the valley. The EKF replaces it with a parabola that touches it at the prior and jumps to the parabola's bottom, one step; the iterated filter fits a new parabola where it landed, and again, until it reaches the bottom. Each new parabola keeps the prior's term, centred on the prior; only the range's term is re-linearized, along the new tangent. That tangent, followed back to the prior, predicts the range $h(\mathbf{x}^\kappa) + H^\kappa(\widehat{\mathbf{x}} - \mathbf{x}^\kappa)$ there; the residual is measured against that. In symbols, linearize $h$ at a point $\mathbf{x}^\kappa$: $h(\mathbf{x}) \approx h(\mathbf{x}^\kappa) + H^\kappa (\mathbf{x} - \mathbf{x}^\kappa)$, and the residual becomes
 
 $$
 \begin{aligned}
-\mathbf{z} - h(\mathbf{x}) \approx\;& \big[\, \mathbf{z} - h(\mathbf{x}^\kappa) - \textcolor{#76b900}{H^\kappa}(\widehat{\mathbf{x}} - \mathbf{x}^\kappa) \,\big] \\
-& - \textcolor{#76b900}{H^\kappa}(\mathbf{x} - \widehat{\mathbf{x}})
+\mathbf{z} - h(\mathbf{x}) \approx\;& \big[\, \mathbf{z} - h(\mathbf{x}^\kappa) - H^\kappa(\widehat{\mathbf{x}} - \mathbf{x}^\kappa) \,\big] \\
+& - H^\kappa(\mathbf{x} - \widehat{\mathbf{x}})
 \end{aligned}
 $$
 
-a linear measurement whose reading is the bracket. Section 6's update gives the next estimate:
+a linear measurement whose reading is the bracket: the measured range minus the range the new tangent predicts at the prior. Section 6's update gives the next estimate:
 
 $$
 \begin{aligned}
-\mathbf{x}^{\kappa+1} &= \widehat{\mathbf{x}} + K^\kappa \big( \mathbf{z} - h(\mathbf{x}^\kappa) - \textcolor{#76b900}{H^\kappa} (\widehat{\mathbf{x}} - \mathbf{x}^\kappa) \big) \\
-K^\kappa &= \widehat{P} \textcolor{#76b900}{H^{\kappa\top}} \big( \textcolor{#76b900}{H^\kappa} \widehat{P} \textcolor{#76b900}{H^{\kappa\top}} + R \big)^{-1}
+\mathbf{x}^{\kappa+1} &= \widehat{\mathbf{x}} + K^\kappa \big( \mathbf{z} - h(\mathbf{x}^\kappa) - H^\kappa (\widehat{\mathbf{x}} - \mathbf{x}^\kappa) \big) \\
+K^\kappa &= \widehat{P} H^{\kappa\top} \big( H^\kappa \widehat{P} H^{\kappa\top} + R \big)^{-1}
 \end{aligned}
 $$
 
@@ -250,14 +250,14 @@ $$
 |---|---|
 | $\kappa$ | the iteration: 0, 1, 2, … |
 | $\mathbf{x}^\kappa$ | the estimate after $\kappa$ iterations, with $\mathbf{x}^0 = \widehat{\mathbf{x}}$ |
-| $\textcolor{#76b900}{H^\kappa}$ | the Jacobian of $h$ at $\mathbf{x}^\kappa$ |
-| $K^\kappa$ | the gain with $\textcolor{#76b900}{H^\kappa}$ |
+| $H^\kappa$ | the Jacobian of $h$ at $\mathbf{x}^\kappa$ |
+| $K^\kappa$ | the gain with $H^\kappa$ |
 
 At $\kappa = 0$ the last term vanishes and this is the EKF. The **iterated extended Kalman filter** (iEKF) repeats it, relinearizing each time, until the estimate stops; then $\bar{P} = (I - K H)\widehat{P}$ with the last $H$. The last term is what keeps the prior's part centred on the prior while the linearization point moves. This is **Gauss-Newton** (<L n={8} />) on the cost above (Bell and Cathey, 1993).
 
-Gauss-Newton finds the dip nearest its start. The figure's cost has a second dip past the pillar, because a range cannot tell which side the robot is on; the prior picks the side. The iEKF finds the posterior's peak, the **mode**, which for a bent $h$ is not its mean. And it never revisits earlier states, unlike the optimization of <L n={12} />.
+Gauss-Newton usually settles in the dip nearest its start, as here, though nothing guarantees it. The figure's cost has a second dip past the pillar, because a range cannot tell which side the robot is on; the prior picks the side. The iEKF finds a peak of the posterior, here the highest, the **mode**, which for a bent $h$ is not its mean. And it never revisits earlier states, unlike the optimization of <L n={12} />.
 
-In <L n={16} />, each measurement is a point's distance to a plane or edge, which should read 0, so the residual is $-h(\widehat{\mathbf{x}})$. FAST-LIO calls that distance $\mathbf{z}_j$, hence its update's $-K\mathbf{z}$; it also writes each step from the current iterate, with $\boxplus$ for adding to a rotation, and this lecture's last term becomes its $(I - KH)$ term. <L n={16} /> explains both.
+<L n={16} /> runs this update with FAST-LIO's notation, which differs: each measurement there is a distance that should read 0, and the iterate also carries a hat.
 
 </Section>
 
@@ -267,13 +267,13 @@ In <L n={16} />, each measurement is a point's distance to a plane or edge, whic
 
 ## Running it
 
-Left out, the bias keeps the speed off and makes $P$ overconfident. Section 6's trick fixes it: put it in the state, $\mathbf{x} = [\,p,\ v,\ b\,]$, and predict with $a - b$. Ranges never read $b$, but prediction correlates it with $p$ and $v$, so updates correct it. <L n={16} /> does the same with both IMU biases.
+Left out, the bias keeps the speed off, and $P$, which knows nothing of that drift, comes out too small. Section 6's trick fixes it: put it in the state, $\mathbf{x} = [\,p,\ v,\ b\,]$, and predict with $a - b$: $F$ gains a third column, $-F_w$, and $b$ stays as it is. Ranges never read $b$, but prediction correlates it with $p$ and $v$, so updates correct it. <L n={16} /> does the same with both IMU biases.
 
 From a belief about the start, the filter repeats:
 
 1. **Prediction step**, at every IMU reading: move the estimate, and carry $P$ with $F\widehat{P}F^\top + F_w Q F_w^\top$ (section 5).
 2. **Update step**, at every scan: for each range, linearize, compute the residual, $S$ and $K$, and correct (sections 6–7); iterate for an iEKF (section 8).
 
-The figure applies a scan's three ranges one after another; with $R$ diagonal and $h$ linear that equals stacking them, and <L n={16} /> stacks. Without updates the bias carries the estimate away; with them it stays with the robot, and the bias estimate settles near the true 0.03 m/s².
+Each scan in the figure reads three ranges, to the back wall and to both pillars, and applies them one after another. When their noises are independent ($R$ diagonal) and $h$ is linear, that equals stacking them; with the pillars, nearly. <L n={16} /> stacks. Without updates the bias carries the estimate away; with them it stays with the robot, and the bias estimate settles within its uncertainty of the true 0.03 m/s².
 
 </Section>

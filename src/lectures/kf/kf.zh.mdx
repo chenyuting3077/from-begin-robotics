@@ -44,7 +44,7 @@ IMU 平滑、快，但會漂移；光達不漂移，但有雜訊又慢。問題�
 
 不要只記一個猜測，而是記一個**信念** (belief)：每個狀態的可能性有多高。把它想成立在走廊地板上的一座山，如圖：每個位置的高度，代表機器人在那裡的可能性。山頂是**估計值** (estimate)，山的寬度代表有多不確定。高斯分布（<L n={7} />）用平均值和變異數描述這樣一座山；狀態有好幾個數時，用**共變異數** (covariance) 矩陣 $P$。濾波器重複兩個步驟：
 
-1. **預測步驟** (prediction step)。每筆 IMU 讀數進來，山就跟著機器人移動，並因讀數的雜訊而變寬。掃描到來前的那個信念稱為**先驗** (prior)。
+1. **預測步驟** (prediction step)。每筆 IMU 讀數進來，山就跟著機器人移動，並因速度的不確定加上讀數的雜訊而變寬。掃描到來前的那個信念稱為**先驗** (prior)。
 2. **更新步驟** (update step)。掃描的距離是第二座山，稱為**概似** (likelihood)：每個位置有多能解釋這個距離。距離就是位置，所以這座山也立在地板上。先驗和概似逐點相乘，得到更窄的一座山，稱為**後驗** (posterior)：
 
 $$
@@ -65,7 +65,7 @@ $$
 
 先只看位置。圖中先驗是位於 $\textcolor{#e0662f}{\widehat{p}}$ 的橘色山，變異數 $\textcolor{#e0662f}{\widehat{P}}$；距離是位於 $\textcolor{#4a8fe7}{z}$ 的藍色山，變異數 $\textcolor{#4a8fe7}{R}$。兩者相乘，只有兩座山都高的地方才高：得到一座綠色的山，位在兩者之間，比兩者都窄，也比較靠近較窄的那一座。下面式子裡的符號用同樣的顏色。
 
-要算出它，就把兩個高斯分布相乘：指數相加，得到 $-\tfrac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \tfrac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}}$，仍是 $p$ 的二次式。用配方法整理後，得到一個高斯分布，它的變異數倒數是兩者倒數之和，$1/\textcolor{#76b900}{\bar{P}} = 1/\textcolor{#e0662f}{\widehat{P}} + 1/\textcolor{#4a8fe7}{R}$；平均值則是 $\textcolor{#e0662f}{\widehat{p}}$ 和 $\textcolor{#4a8fe7}{z}$ 以這兩個倒數加權的平均。改寫成：
+要算出它，就把兩個高斯分布相乘：指數相加，得到 $-\tfrac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \tfrac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}}$，仍是 $p$ 的二次式。用配方法整理後，得到一個高斯分布，它的變異數倒數是兩者倒數之和，$1/\textcolor{#76b900}{\bar{P}} = 1/\textcolor{#e0662f}{\widehat{P}} + 1/\textcolor{#4a8fe7}{R}$；平均值則是 $\textcolor{#e0662f}{\widehat{p}}$ 和 $\textcolor{#4a8fe7}{z}$ 以這兩個倒數加權的平均，$\textcolor{#76b900}{\bar{p}} = (\textcolor{#4a8fe7}{R}\,\textcolor{#e0662f}{\widehat{p}} + \textcolor{#e0662f}{\widehat{P}}\,\textcolor{#4a8fe7}{z}) / (\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R})$。把 $\textcolor{#e0662f}{\widehat{p}}$ 提出來：
 
 $$
 \begin{aligned}
@@ -132,13 +132,13 @@ $$
 | $w$, $Q$ | 讀數的雜訊和它的變異數 |
 | $\widehat{P}_i$ | 第 $i$ 筆讀數後的共變異數，2 × 2；$\widehat{P}_0$ 是上次更新的 $\bar{P}$ |
 
-圖中分開播放這兩項，並把 $\Delta t$ 放大成 2 s，變化才看得出來；濾波器實際用 0.1 s。$\textcolor{#e0662f}{F P F^\top}$ 是每個點各自往前開，把這團點推斜。共變異數是每個點與平均值的差 $\mathbf{e} = \mathbf{x} - \widehat{\mathbf{x}}$ 乘上它的轉置後取平均（<L n={7} />）；$F$ 把每個差變成 $F\mathbf{e}$，所以
+圖中分開播放這兩項，並把 $\Delta t$ 放大成 2 s，變化才看得出來；濾波器實際用 0.1 s。$\textcolor{#e0662f}{F P F^\top}$ 是每個點各自往前開，把這團點推斜。共變異數是每個點與平均值的差 $\mathbf{e} = \mathbf{x} - \widehat{\mathbf{x}}$ 乘上它的轉置後取平均（<L n={7} />）；$F$ 把每個差變成 $F\mathbf{e}$，所以（$P$ 代表 $\widehat{P}_i$）
 
 $$
 P = \operatorname{avg}\big(\mathbf{e}\,\mathbf{e}^\top\big) \;\to\; \operatorname{avg}\big(F\mathbf{e}\,(F\mathbf{e})^\top\big) = \textcolor{#e0662f}{F P F^\top}
 $$
 
-$\textcolor{#f2c14e}{F_w Q F_w^\top}$ 讓這團點散開：誤差 $w$ 會讓點在位置上移動 $w\,\Delta t^2/2$、在速度上移動 $w\,\Delta t$，方向沿著黃色斜線。在這個模型裡，預測永遠不會讓機器人更有把握；這只對這個模型成立，不是每個模型都如此。
+$\textcolor{#f2c14e}{F_w Q F_w^\top}$ 讓這團點散開：誤差 $w$ 讓點移動 $F_w w$，位置上 $w\,\Delta t^2/2$、速度上 $w\,\Delta t$，方向沿著黃色斜線；照同樣的取平均，它加上 $\operatorname{avg}\big(F_w w\,(F_w w)^\top\big) = F_w Q F_w^\top$。在這裡橢圓的面積不會變小，因為 $F$ 不改變面積；但單一個變異數可能變小，例如 $P_{pv} < 0$ 時。
 
 這就是<L n={16} />的前向傳播 (forward propagation)，只是狀態從 2 個數變成 18 個。
 
@@ -152,7 +152,7 @@ $\textcolor{#f2c14e}{F_w Q F_w^\top}$ 讓這團點散開：誤差 $w$ 會讓點�
 
 掃描只讀到位置。在圖表上，它是一條直的帶子：凡是位置和讀數相符（容許雜訊）的狀態都在帶子裡，速度多少都可以。更新依每個點和帶子吻合的程度加權，也就是再用一次概似，所以帶子裡的點分量最重。因為這團點是斜的，這些點的速度也集中在較窄的範圍：讀位置，順便修正了速度。
 
-寫成式子，**量測模型** (measurement model) $H$ 從狀態中取出感測器讀到的部分：$\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$，其中 $H = [\,1 \;\; 0\,]$，雜訊 $n$ 的變異數是 $\textcolor{#4a8fe7}{R}$，也就是帶子的寬度。第 4 節的更新變成：
+寫成式子，**量測模型** (measurement model) $H$ 從狀態中取出感測器讀到的部分：$\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$，其中 $H = [\,1 \;\; 0\,]$，雜訊 $n$ 的變異數是 $\textcolor{#4a8fe7}{R}$；帶子的寬度是 $\pm 2\sqrt{\textcolor{#4a8fe7}{R}}$。第 4 節的更新變成：
 
 $$
 \begin{aligned}
@@ -191,18 +191,18 @@ $$
 h(\mathbf{x}) = \sqrt{(p - c)^2 + d^2}
 $$
 
-曲線沒辦法寫成矩陣 $\textcolor{#76b900}{H}$。**擴展卡爾曼濾波器** (extended Kalman filter, EKF) 的做法是**線性化** (linearize)：用一條直線貼著曲線，也就是在估計值處的切線，這個點稱為**工作點** (operating point)；再用切線的斜率，也就是 Jacobian 矩陣（<L n={6} />），當作 $\textcolor{#76b900}{H}$：
+曲線沒辦法寫成矩陣 $H$。**擴展卡爾曼濾波器** (extended Kalman filter, EKF) 的做法是**線性化** (linearize)：用一條直線貼著曲線，也就是在估計值處的切線，這個點稱為**工作點** (operating point)；再用切線的斜率，也就是 Jacobian 矩陣（<L n={6} />），當作 $H$：
 
 $$
 \begin{aligned}
-\textcolor{#76b900}{H} &= \frac{\partial h}{\partial \mathbf{x}}\bigg|_{\textcolor{#e0662f}{\widehat{\mathbf{x}}}} = \begin{bmatrix} \dfrac{\textcolor{#e0662f}{\widehat{p}} - c}{h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})} & 0 \end{bmatrix} \\
-\bar{\mathbf{x}} &= \textcolor{#e0662f}{\widehat{\mathbf{x}}} + K\,\big(\textcolor{#4a8fe7}{z} - h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})\big)
+H &= \frac{\partial h}{\partial \mathbf{x}}\bigg|_{\textcolor{#e0662f}{\widehat{\mathbf{x}}}} = \begin{bmatrix} \dfrac{\textcolor{#e0662f}{\widehat{p}} - c}{h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})} & 0 \end{bmatrix} \\
+\textcolor{#76b900}{\bar{\mathbf{x}}} &= \textcolor{#e0662f}{\widehat{\mathbf{x}}} + \textcolor{#76b900}{K}\,\big(\textcolor{#4a8fe7}{z} - h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})\big)
 \end{aligned}
 $$
 
-殘差用的是曲線本身；只有 $S$、$K$、$\bar{P}$ 用切線。非線性的運動模型也用同樣的方法處理。
+第二格是 0，因為距離和速度無關。圖中的曲線是藍色，它是量測模型；切線是白色虛線。殘差用的是曲線本身；只有 $S$、$K$、$\bar{P}$ 用切線。非線性的運動模型也用同樣的方法處理。
 
-切線只在估計值附近準。離柱子遠時，曲線幾乎是直的。在柱子旁邊曲線的最低處，切線幾乎是平的：$\textcolor{#76b900}{H}$ 和增益都接近零，這筆距離看似沒有提供資訊。圖中估計值偏了 0.9 m，卻只移動 0.22 m：距離明明指出機器人在別處，平的切線把這個資訊藏起來了。
+切線只在估計值附近準。離柱子遠時，曲線幾乎是直的。靠近曲線的最低處，切線幾乎是平的：照切線，移動 0.9 m 距離只變 0.11 m，照曲線卻是 0.47 m。和先驗相比，這筆距離顯得很弱，所以圖中估計值偏了 0.9 m，卻只移動 0.22 m。殘差，也就是藍色短線，明明指出機器人在別處，平的切線把這個資訊藏起來了。估計值剛好在柱子旁邊時，$H$ 和增益都是零。
 
 </Section>
 
@@ -212,7 +212,7 @@ $$
 
 ## 每次更新都是找最低點
 
-把後驗那座山倒過來，就成了一個山谷：在每個位置上的**成本函數** (cost)，離先驗越遠、或給出的距離越不對的位置，成本越高。最可能的位置就是谷底。圖中把它畫在牆上。
+把後驗那座山倒過來，就成了一個山谷：在每個位置上的**成本函數** (cost)，離先驗越遠、或給出的距離越不對的位置，成本越高。最可能的位置就是谷底。圖中把它畫在牆上：白線是先驗的橘色項加上距離的藍色項。
 
 要算出它，對後驗取 $-2\log$：先驗給出 $(p - \widehat{p})^2 / \widehat{P}$，概似給出 $(z - h(p))^2 / R$，再加上常數。換成向量時，除以變異數變成乘以共變異數的反矩陣；記 $\|\mathbf{r}\|^2_M = \mathbf{r}^\top M \mathbf{r}$，並以 $\arg\min$ 表示讓成本最小的 $\mathbf{x}$：
 
@@ -226,23 +226,23 @@ $$
 K = \big( H^\top R^{-1} H + \widehat{P}^{-1} \big)^{-1} H^\top R^{-1}
 $$
 
-$H^\top R^{-1} H + \widehat{P}^{-1}$ 是**資訊矩陣** (information matrix)，等於 $\bar{P}^{-1}$。這種寫法只對和狀態一樣大的矩陣求反矩陣，不必對 $m \times m$ 的矩陣求，所以<L n={16} />用它處理數千個點。
+$H^\top R^{-1} H + \widehat{P}^{-1}$ 是**資訊矩陣** (information matrix)，等於 $\bar{P}^{-1}$。這種寫法只對和狀態一樣大的矩陣求反矩陣，不必對 $m \times m$ 的矩陣求，前提是 $R$ 的反矩陣好算，例如對角矩陣；所以<L n={16} />用它處理數千個點。
 
-$h$ 彎曲時，山谷也跟著彎。EKF 用一條在先驗處貼著山谷的拋物線取代它，一步跳到拋物線的底部；迭代的濾波器則在落點重新擬合一條拋物線，一再重複，直到抵達谷底。每條新的拋物線都保留成本中先驗那一項，中心仍在先驗；只有距離那一項重新線性化。所以殘差要從先驗量起。寫成式子，在點 $\mathbf{x}^\kappa$ 把 $h$ 線性化：$h(\mathbf{x}) \approx h(\mathbf{x}^\kappa) + \textcolor{#76b900}{H^\kappa} (\mathbf{x} - \mathbf{x}^\kappa)$，殘差變成
+$h$ 彎曲時，山谷也跟著彎。EKF 用一條在先驗處貼著山谷的拋物線取代它，一步跳到拋物線的底部；迭代的濾波器則在落點重新擬合一條拋物線，一再重複，直到抵達谷底。每條新的拋物線都保留成本中先驗那一項，中心仍在先驗；只有距離那一項沿著新的切線重新線性化。把這條切線延伸回先驗，它預測先驗處的距離是 $h(\mathbf{x}^\kappa) + H^\kappa(\widehat{\mathbf{x}} - \mathbf{x}^\kappa)$；殘差就拿讀數和這個值比。寫成式子，在點 $\mathbf{x}^\kappa$ 把 $h$ 線性化：$h(\mathbf{x}) \approx h(\mathbf{x}^\kappa) + H^\kappa (\mathbf{x} - \mathbf{x}^\kappa)$，殘差變成
 
 $$
 \begin{aligned}
-\mathbf{z} - h(\mathbf{x}) \approx\;& \big[\, \mathbf{z} - h(\mathbf{x}^\kappa) - \textcolor{#76b900}{H^\kappa}(\widehat{\mathbf{x}} - \mathbf{x}^\kappa) \,\big] \\
-& - \textcolor{#76b900}{H^\kappa}(\mathbf{x} - \widehat{\mathbf{x}})
+\mathbf{z} - h(\mathbf{x}) \approx\;& \big[\, \mathbf{z} - h(\mathbf{x}^\kappa) - H^\kappa(\widehat{\mathbf{x}} - \mathbf{x}^\kappa) \,\big] \\
+& - H^\kappa(\mathbf{x} - \widehat{\mathbf{x}})
 \end{aligned}
 $$
 
-這是一個線性的量測，讀數就是中括號裡的部分。用第 6 節的更新，得到下一個估計值：
+這是一個線性的量測，讀數就是中括號裡的部分：量測到的距離，減去新切線在先驗處預測的距離。用第 6 節的更新，得到下一個估計值：
 
 $$
 \begin{aligned}
-\mathbf{x}^{\kappa+1} &= \widehat{\mathbf{x}} + K^\kappa \big( \mathbf{z} - h(\mathbf{x}^\kappa) - \textcolor{#76b900}{H^\kappa} (\widehat{\mathbf{x}} - \mathbf{x}^\kappa) \big) \\
-K^\kappa &= \widehat{P} \textcolor{#76b900}{H^{\kappa\top}} \big( \textcolor{#76b900}{H^\kappa} \widehat{P} \textcolor{#76b900}{H^{\kappa\top}} + R \big)^{-1}
+\mathbf{x}^{\kappa+1} &= \widehat{\mathbf{x}} + K^\kappa \big( \mathbf{z} - h(\mathbf{x}^\kappa) - H^\kappa (\widehat{\mathbf{x}} - \mathbf{x}^\kappa) \big) \\
+K^\kappa &= \widehat{P} H^{\kappa\top} \big( H^\kappa \widehat{P} H^{\kappa\top} + R \big)^{-1}
 \end{aligned}
 $$
 
@@ -250,14 +250,14 @@ $$
 |---|---|
 | $\kappa$ | 迭代次數：0、1、2、… |
 | $\mathbf{x}^\kappa$ | 迭代 $\kappa$ 次後的估計值，$\mathbf{x}^0 = \widehat{\mathbf{x}}$ |
-| $\textcolor{#76b900}{H^\kappa}$ | $h$ 在 $\mathbf{x}^\kappa$ 處的 Jacobian 矩陣 |
-| $K^\kappa$ | 用 $\textcolor{#76b900}{H^\kappa}$ 算出的增益 |
+| $H^\kappa$ | $h$ 在 $\mathbf{x}^\kappa$ 處的 Jacobian 矩陣 |
+| $K^\kappa$ | 用 $H^\kappa$ 算出的增益 |
 
 $\kappa = 0$ 時最後一項為零，這就是 EKF。**迭代擴展卡爾曼濾波器** (iterated extended Kalman filter, iEKF) 重複這一步，每次重新線性化，直到估計值不再移動；這時用最後的 $H$ 算 $\bar{P} = (I - K H)\widehat{P}$。最後一項的作用，就是在線性化點移動時，讓先驗那一項的中心留在先驗。整個過程就是用**高斯－牛頓法**求上面成本函數的最小值 (Gauss-Newton，<L n={8} />)（Bell 與 Cathey，1993）。
 
-高斯－牛頓法找到的是離起點最近的谷底。圖中的成本在柱子另一側還有第二個谷，因為光看距離，分不出機器人在柱子的哪一側；是先驗決定了哪一側。iEKF 找到的是後驗的最高點，也就是**眾數** (mode)；$h$ 彎曲時，它不等於平均值。而且它不會回頭修改先前的狀態，這點和<L n={12} />的最佳化不同。
+高斯－牛頓法通常停在離起點最近的谷底，這裡也是，但沒有保證。圖中的成本在柱子另一側還有第二個谷，因為光看距離，分不出機器人在柱子的哪一側；是先驗決定了哪一側。iEKF 找到的是後驗的一個峰，這裡就是最高點，也就是**眾數** (mode)；$h$ 彎曲時，它不等於平均值。而且它不會回頭修改先前的狀態，這點和<L n={12} />的最佳化不同。
 
-在<L n={16} />裡，每筆量測是一個點到平面或邊緣的距離，理想上讀數為 0，所以殘差是 $-h(\widehat{\mathbf{x}})$。FAST-LIO 把這個距離記為 $\mathbf{z}_j$，所以它的更新寫成 $-K\mathbf{z}$；它的每一步也改以目前的迭代值為起點來寫，用 $\boxplus$ 表示加到旋轉上，本講的最後一項就變成它的 $(I - KH)$ 那一項。這兩點<L n={16} />都會說明。
+<L n={16} />用的是同一個更新，但沿用 FAST-LIO 的記號，寫法不同：那裡每筆量測是一個理想上讀數為 0 的距離，迭代值也帶著帽子。
 
 </Section>
 
@@ -267,13 +267,13 @@ $\kappa = 0$ 時最後一項為零，這就是 EKF。**迭代擴展卡爾曼濾�
 
 ## 實際跑一次
 
-如果不管偏差，速度會一直偏，$P$ 也會小得不符實際。第 6 節的技巧可以解決：把偏差放進狀態，$\mathbf{x} = [\,p,\ v,\ b\,]$，預測時用 $a - b$。距離量測不到 $b$，但預測讓它和 $p$、$v$ 相關，所以更新也會修正它。<L n={16} />對 IMU 的兩個偏差也是這樣做。
+如果不管偏差，速度會一直偏；$P$ 不知道這個漂移，也會小得不符實際。第 6 節的技巧可以解決：把偏差放進狀態，$\mathbf{x} = [\,p,\ v,\ b\,]$，預測時用 $a - b$：$F$ 多一欄 $-F_w$，$b$ 本身保持不變。距離量測不到 $b$，但預測讓它和 $p$、$v$ 相關，所以更新也會修正它。<L n={16} />對 IMU 的兩個偏差也是這樣做。
 
 濾波器先給起點一個信念，然後重複以下兩步：
 
 1. **預測步驟**，每筆 IMU 讀數：用運動模型移動估計值，並用 $F\widehat{P}F^\top + F_w Q F_w^\top$ 傳播 $P$（第 5 節）。
 2. **更新步驟**，每次掃描：對每個距離線性化，算出殘差、$S$ 和 $K$，再修正（第 6、7 節）；iEKF 則再迭代（第 8 節）。
 
-圖中把一次掃描的三個距離逐一套用；$R$ 是對角矩陣且 $h$ 為線性時，這和堆疊起來一次更新相同，而<L n={16} />用的是堆疊。沒有更新時，估計值會被偏差越帶越遠；有了更新，估計值一直跟著機器人，偏差的估計也穩定在真值 0.03 m/s² 附近。
+圖中每次掃描讀三個距離：到後牆和到兩根柱子，並逐一套用。當它們的雜訊互相獨立（$R$ 是對角矩陣）且 $h$ 為線性時，這和堆疊起來一次更新相同；有柱子時則是近似相同。<L n={16} />用的是堆疊。沒有更新時，估計值會被偏差越帶越遠；有了更新，估計值一直跟著機器人，偏差的估計也穩定下來，真值 0.03 m/s² 落在它的不確定範圍內。
 
 </Section>

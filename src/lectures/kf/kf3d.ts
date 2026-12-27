@@ -203,7 +203,7 @@ export function createDriveView(box: HTMLElement, overlay: string) {
     d.tag(`σ = ${fmt(sqrt(b.pp))} m`, V(b.x[0], BELL_Y, 0), green || !slow ? GREEN : ORANGE, 0, 16);
     const err = `error ${fmt(abs(b.x[0] - tr.p))} m`;
     title(d.g, d.w, mode === 'cycle' ? `${err} · speed ${fmt(b.x[1])} m/s, really ${fmt(tr.v)}` : mode === 'kf' ? `${err} · bias ${fmt(b.x[2], 3)} m/s², really ${K.BIAS}` : `prediction only: ${err}`, mode === 'none' ? ORANGE : GREEN);
-    keys(d.g, d.w, d.h, mode === 'none' ? 'grey: the real robot · green: the estimate' : slow ? 'orange: prior · blue: range · green: posterior' : 'orange: the belief · green: just after a scan');
+    keys(d.g, d.w, d.h, mode === 'none' ? 'grey: the real robot · orange: the belief · green: the estimate' : slow ? 'orange: prior · blue: range · green: posterior' : 'orange: the belief · green: just after a scan');
   };
 }
 
@@ -212,15 +212,17 @@ export function createCombineView(box: HTMLElement, overlay: string) {
   const f = figure(box, overlay, 40, [5.3, -2.6, 3.4], [5.3, 1.9, 0.55]), scene = corridor(true);
   const X = 5.0, P = 0.4, Z = 5.6, real = bot(scene, WHITE, 0.3), est = bot(scene, GREEN, 0.95), ray = beam(scene, BLUE);
   const prior = bell(scene, f.L, ORANGE), meas = bell(scene, f.L, BLUE), post = bell(scene, f.L, GREEN);
+  const posts = [ORANGE, BLUE, GREEN].map(c => f.L.curve(scene, c, 2, true));
   at(real, 5.45);
   return (step: number, sigmaR: number) => {
     const c = K.combine1(X, P * P, Z, sigmaR * sigmaR);
     const a = prior.gauss(X, P, 0.5), b = meas.gauss(Z, sigmaR, 0.5, step >= 1), m = post.gauss(c.x, sqrt(c.P), 0.5, step >= 2);
     est.visible = step >= 2; at(est, c.x);
+    [a, b, m].forEach((top, i) => posts[i].set(i <= step ? [top.clone().setZ(0), top] : []));
     if (step === 1) ray.set(5.45, WALL_AT); ray.m.visible = step === 1;
     const d = f.draw([scene]); if (!d) return;
-    d.tag('prior p̂, P̂', V(X - 2 * P, BELL_Y, a.z * 0.15), ORANGE, -30, 0);
-    if (step >= 1) d.tag('measurement z, R', V(Z + 2 * sigmaR, BELL_Y, b.z * 0.15), BLUE, 40, 0);
+    d.tag('prior', V(X - 2 * P, BELL_Y, a.z * 0.15), ORANGE, -30, 0);
+    if (step >= 1) d.tag('measurement', V(Z + 2 * sigmaR, BELL_Y, b.z * 0.15), BLUE, 40, 0);
     if (step >= 2) d.tag(`K = ${fmt(c.K)}`, m, GREEN, 0, -16);
     title(d.g, d.w, ['The prior: where the IMU says the robot is', 'The measurement: where the range says it is', `The product: ${fmt(c.K * 100, 0)}% of the way to z`][step], [ORANGE, BLUE, GREEN][step]);
     keys(d.g, d.w, d.h, 'grey: the real robot');
@@ -230,13 +232,13 @@ export function createCombineView(box: HTMLElement, overlay: string) {
 /** Sections 5 and 6: a belief about position and speed, as samples and their 2σ ellipse on a chart on the inner wall, the robot below it. */
 export function createChartView(box: HTMLElement, overlay: string) {
   const f = figure(box, overlay, 40, [5.6, -3.6, 2.6], [5.6, 2.0, 1.1]), scene = corridor(true), ch = chart(scene, f.L, -0.1, 1.3);
-  const me = bot(scene, GREEN, 0.95), ring = f.L.curve(scene, ORANGE, 3), after = f.L.curve(scene, GREEN, 3), drop = f.L.curve(scene, GREY, 1.5, true), ray = beam(scene, BLUE);
+  const me = bot(scene, GREEN, 0.95), ring = f.L.curve(scene, ORANGE, 3), last = f.L.curve(scene, GREEN, 3), after = f.L.curve(scene, GREEN, 3), drop = f.L.curve(scene, GREY, 1.5, true), ray = beam(scene, BLUE);
   const band = new THREE.Mesh(new THREE.PlaneGeometry(1, CZ1 - 0.12), new THREE.MeshBasicMaterial({ color: BLUE, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }));
   band.rotation.x = Math.PI / 2; scene.add(band);
   const pos = new Float32Array(3 * K.SAMPLES), col = new Float32Array(3 * K.SAMPLES), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const dots = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.06, vertexColors: true })); dots.frustumCulled = false; scene.add(dots);
-  const noise = arrow(scene, YELLOW, true), shift = arrow(scene, YELLOW);
+  const noise = arrow(scene, YELLOW, true), shift = arrow(scene, GREEN);
   const toV = (x: K.Vec) => ch.to(x[0], x[1]), loop = (pts: K.Vec[]) => pts.map(toV);
   const bright = new THREE.Color(WHITE), dim = new THREE.Color(0x3a3d40), c = new THREE.Color();
   const put = (xs: K.Vec[], weight: (x: K.Vec) => number) => {
@@ -254,20 +256,20 @@ export function createChartView(box: HTMLElement, overlay: string) {
     const u = ease((t % 5) / 2.5);
     const P = step === 0 ? K.PRIOR2 : step === 1 ? K.predict(K.PRIOR2, 0, u * K.LONG, 0) : { x: K.AFTER_F.x, P: K.AFTER_F.P.map((a, i) => a + u * (K.AFTER_Q.P[i] - a)) as K.Mat };
     put(K.DRAWS.map(s => step === 0 ? s.start : step === 1 ? [s.start[0] + (s.f[0] - s.start[0]) * u, s.start[1]] : [s.f[0] + (s.q[0] - s.f[0]) * u, s.f[1] + (s.q[1] - s.f[1]) * u]), () => 1);
-    ring.set(loop(K.ellipse(P.x, P.P))); after.set([]); band.visible = false; ray.m.visible = false; shift.g.visible = false;
+    (step === 0 ? last : ring).set(loop(K.ellipse(P.x, P.P))); (step === 0 ? ring : last).set([]); after.set([]); band.visible = false; ray.m.visible = false; shift.g.visible = false;
     at(me, P.x[0]); drop.set([toV(P.x), V(P.x[0], CHART_Y - 0.02, 0.02)]);
-    noise.g.visible = step === 2; if (step === 2) { const a = toV(P.x), b = ch.to(P.x[0] + 0.7 * K.LONG * K.LONG / 2, P.x[1] + 0.7 * K.LONG); noise.set(a.clone().setY(CHART_Y - 0.05), b.clone().sub(a), b.distanceTo(a)); }
+    noise.g.visible = step === 2; if (step === 2) { const a = toV(P.x), w = 2 * K.SIGMA_LONG, b = ch.to(P.x[0] + w * K.LONG * K.LONG / 2, P.x[1] + w * K.LONG); noise.set(a.clone().setY(CHART_Y - 0.05), b.clone().sub(a), b.distanceTo(a)); }
     const d = f.draw([scene]); if (!d) return; tick(d);
     if (step === 2) d.tag('one error w: Δt²/2 in p, Δt in v', ch.to(5.0, 1.45), YELLOW);
-    title(d.g, d.w, ['Now: p and v not correlated', `F P Fᵀ: each sample drives on ${K.LONG} s`, 'F_w Q F_wᵀ: the noise widens it on a slant'][step], [ORANGE, ORANGE, YELLOW][step]);
-    keys(d.g, d.w, d.h, 'dots: possible (p, v) · orange: 2σ ellipse');
+    title(d.g, d.w, ['After the last update: p and v not correlated', `F P Fᵀ: each sample drives on ${K.LONG} s`, 'Process noise: it widens the cloud on a slant'][step], [GREEN, ORANGE, YELLOW][step]);
+    keys(d.g, d.w, d.h, step === 0 ? 'dots: possible (p, v) · green: 2σ ellipse' : 'dots: possible (p, v) · orange: 2σ ellipse, the prior');
   };
 
   /** Section 6: `step` 0 is the prior of section 5, 1 adds a range to the wall behind, `z`, 2 the updated belief. */
   const update = (step: number, z: number) => {
     const prior = K.AFTER_Q, post = K.update(prior, z, prior.x[0], [1, 0], K.SIGMA_Z ** 2);
     put(K.DRAWS.map(s => s.q), x => step === 2 ? Math.exp(-0.5 * ((x[0] - z) / K.SIGMA_Z) ** 2) : 1);
-    ring.set(loop(K.ellipse(prior.x, prior.P))); after.set(step === 2 ? loop(K.ellipse(post.x, post.P)) : []);
+    ring.set(loop(K.ellipse(prior.x, prior.P))); last.set([]); after.set(step === 2 ? loop(K.ellipse(post.x, post.P)) : []);
     band.visible = step >= 1; band.scale.x = 4 * K.SIGMA_Z; band.position.set(z, CHART_Y - 0.03, (0.12 + CZ1) / 2);
     const m = step === 2 ? post : prior; at(me, m.x[0]); me.visible = true; drop.set([toV(m.x), V(m.x[0], CHART_Y - 0.02, 0.02)]);
     if (step === 1) ray.set(m.x[0], WALL_AT); ray.m.visible = step === 1; noise.g.visible = false;
@@ -275,8 +277,8 @@ export function createChartView(box: HTMLElement, overlay: string) {
     const d = f.draw([scene]); if (!d) return; tick(d);
     if (step >= 1) d.tag(`z = ${fmt(z)} m`, ch.to(z, 1.22), BLUE, 0, -8);
     if (step === 2) d.tag(`speed ${fmt(prior.x[1])} → ${fmt(post.x[1])} m/s`, toV(post.x), GREEN, 110, -6);
-    title(d.g, d.w, ['The prior of section 5: p and v correlated', 'A range to the wall: nothing about v', 'The update: p is pinned, and v moves too'][step], [ORANGE, BLUE, GREEN][step]);
-    keys(d.g, d.w, d.h, step === 2 ? 'bright: the samples that fit the range best' : step === 1 ? 'blue: the range, ±2σ' : 'dots: possible (p, v) · orange: 2σ ellipse');
+    title(d.g, d.w, ['The prior of section 5: p and v correlated', 'A range to the wall: nothing about v', 'The update: p narrows, and v moves too'][step], [ORANGE, BLUE, GREEN][step]);
+    keys(d.g, d.w, d.h, step === 2 ? 'bright: fit the range best · green: the mean moves' : step === 1 ? 'blue: the range, ±2σ' : 'dots: possible (p, v) · orange: 2σ ellipse');
   };
   return { predict, update };
 }
@@ -285,15 +287,15 @@ export function createChartView(box: HTMLElement, overlay: string) {
 export function createLinearizeView(box: HTMLElement, overlay: string) {
   const f = figure(box, overlay, 40, [6.0, -3.7, 2.6], [6.0, 2.0, 1.1]), scene = corridor(true, 1), ch = chart(scene, f.L, 0, 4);
   const real = bot(scene, WHITE, 0.3), est = bot(scene, ORANGE, 0.95), ray = beam(scene, BLUE);
-  const hCurve = f.L.curve(scene, WHITE, 3), tangent = f.L.curve(scene, GREEN, 3), zLine = f.L.curve(scene, BLUE, 2, true), xLine = f.L.curve(scene, ORANGE, 2, true);
-  const step = arrow(scene, YELLOW);
-  const gaps = Array.from({ length: 9 }, () => f.L.curve(scene, YELLOW, 3));
+  const hCurve = f.L.curve(scene, BLUE, 3), tangent = f.L.curve(scene, WHITE, 3, true), resid = f.L.curve(scene, BLUE, 5), zLine = f.L.curve(scene, BLUE, 2, true), xLine = f.L.curve(scene, ORANGE, 2, true);
+  const step = arrow(scene, GREEN);
+  const gaps = Array.from({ length: 9 }, () => f.L.curve(scene, GREY, 3));
   hCurve.set(ch.clip(Array.from({ length: 200 }, (_, i) => ch.to(CX0 + ((CX1 - CX0) * i) / 199, K.pillarRange(CX0 + ((CX1 - CX0) * i) / 199)))));
   return (which: K.NearCase) => {
     const c = K.NEAR_CASES[which], { h, H } = K.pillarModel([c.estimate, 0], 1), z = K.pillarRange(c.truth), P = 0.3 ** 2, R = K.SIGMA_Z ** 2;
     const line = (p: number) => h + H[0] * (p - c.estimate);
     tangent.set(ch.clip(Array.from({ length: 40 }, (_, i) => { const p = c.estimate + (i / 39 - 0.5) * 3; return ch.to(p, line(p)); })));
-    zLine.set([ch.to(CX0 + 0.1, z), ch.to(CX1 - 0.1, z)]); xLine.set([ch.to(c.estimate, 0), ch.to(c.estimate, 4)]);
+    zLine.set([ch.to(CX0 + 0.1, z), ch.to(CX1 - 0.1, z)]); resid.set([ch.to(c.estimate, h), ch.to(c.estimate, z)].map(v => v.setY(CHART_Y - 0.04))); xLine.set([ch.to(c.estimate, 0), ch.to(c.estimate, 4)]);
     gaps.forEach((gp, i) => { const p = c.estimate + (i / 8 - 0.5) * 1.6; gp.set(which === 'far' ? [] : [ch.to(p, K.pillarRange(p)), ch.to(p, line(p))].map(v => v.setY(CHART_Y - 0.03))); });
     at(real, c.truth); at(est, c.estimate); real.visible = which === 'flat'; ray.set(c.truth, PILLAR_AT(1));
     const move = ((P * H[0]) / (H[0] * H[0] * P + R)) * (z - h);
@@ -301,13 +303,14 @@ export function createLinearizeView(box: HTMLElement, overlay: string) {
     const d = f.draw([scene]); if (!d) return;
     for (const p of [4, 5, 6, 7, 8]) d.tag(`${p} m`, ch.to(p, 0), GREY, 0, 12);
     for (const r of [1, 2, 3]) d.tag(`${r} m`, ch.to(CX0, r), GREY, -18);
-    d.tag('range h(p)', ch.to(4.0, K.pillarRange(3.8)), WHITE, 0, -6);
-    d.tag('tangent: H', ch.to(c.estimate - 1.2, line(c.estimate - 1.2)), GREEN, -10, -14);
+    d.tag('range h(p)', ch.to(4.0, K.pillarRange(3.8)), BLUE, 0, -6);
+    d.tag('tangent: H', ch.to(c.estimate + 0.9, line(c.estimate + 0.9)), WHITE, 0, 18);
+    d.tag('residual', ch.to(c.estimate, max(h, z)), BLUE, -44, -12);
     d.tag(`z = ${fmt(z)} m`, ch.to(CX1 - 0.5, z), BLUE, 0, -12);
     d.tag('the pillar', PILLAR_AT(1).setZ(0), WHITE, 0, 16);
-    if (which === 'flat') d.tag(`the EKF’s step: ${fmt(abs(move))} m of ${fmt(abs(c.estimate - c.truth))}`, V(c.estimate, K.LANE - 0.55, 0.1), YELLOW, 0, 22);
-    title(d.g, d.w, { far: 'Far from the pillar: nearly straight', near: 'Next to the pillar: the curve bends', flat: 'At the bottom: the tangent is nearly flat' }[which], { far: GREEN, near: YELLOW, flat: ORANGE }[which]);
-    keys(d.g, d.w, d.h, which === 'flat' ? 'grey: the real robot · yellow: the EKF’s step' : 'orange: the estimate · yellow: the tangent’s error');
+    if (which === 'flat') d.tag(`the EKF’s step: ${fmt(abs(move))} m of ${fmt(abs(c.estimate - c.truth))}`, V(c.estimate, K.LANE - 0.55, 0.1), GREEN, 0, 22);
+    title(d.g, d.w, { far: 'Far from the pillar: nearly straight', near: 'Next to the pillar: the curve bends', flat: 'At the bottom: the tangent is nearly flat' }[which], { far: WHITE, near: WHITE, flat: WHITE }[which]);
+    keys(d.g, d.w, d.h, which === 'flat' ? 'grey: the real robot · green: the EKF’s step' : 'orange: the estimate · grey: the tangent’s error');
   };
 }
 
@@ -315,14 +318,16 @@ export function createLinearizeView(box: HTMLElement, overlay: string) {
 export function createIterateView(box: HTMLElement, overlay: string) {
   const f = figure(box, overlay, 40, [6.0, -3.9, 2.8], [6.0, 2.0, 1.05]), scene = corridor(true, 1), TOP = 60, ch = chart(scene, f.L, 0, TOP, 1.2);
   const real = bot(scene, WHITE, 0.3), est = bot(scene, GREEN, 0.95), ray = beam(scene, BLUE);
-  const J = f.L.curve(scene, WHITE, 3), para = f.L.curve(scene, GREEN, 3), mark = f.L.curve(scene, GREEN, 2, true);
-  const prior = bell(scene, f.L, ORANGE), truthBell = bell(scene, f.L, WHITE, true), mine = bell(scene, f.L, GREEN);
+  const J = f.L.curve(scene, WHITE, 3), Jp = f.L.curve(scene, ORANGE, 2), Jz = f.L.curve(scene, BLUE, 2), para = f.L.curve(scene, WHITE, 3, true), mark = f.L.curve(scene, GREEN, 2, true);
+  const prior = bell(scene, f.L, ORANGE), truthBell = bell(scene, f.L, GREY, true), mine = bell(scene, f.L, GREEN);
   const plot = (fn: (p: number) => number) => ch.clip(Array.from({ length: 240 }, (_, i) => { const p = CX0 + ((CX1 - CX0) * i) / 239; return ch.to(p, fn(p)); }));
   J.set(plot(K.cost1)); at(real, K.MAP1.truth);
-  const SCALE = 0.16, low = K.POSTERIOR.reduce((a, b) => (b[1] > a[1] ? b : a))[0], dip = f.L.curve(scene, WHITE, 2, true);
+  const priorCost = (p: number) => ((p - K.MAP1.prior) / K.MAP1.sigma) ** 2;
+  Jp.set(plot(priorCost)); Jz.set(plot(p => K.cost1(p) - priorCost(p)));
+  const SCALE = 0.16, low = K.POSTERIOR.reduce((a, b) => (b[1] > a[1] ? b : a))[0], dip = f.L.curve(scene, GREY, 2, true);
   dip.set([ch.to(low, 0), ch.to(low, K.cost1(low))]);
   return (step: number, t: number) => {
-    const n = step === 0 ? -1 : step === 1 ? 0 : min(3, floor((t % 7) / 1.5)), from = K.ITERATES[max(0, n)], lin = K.linearized(from), to = lin.next;
+    const n = step === 0 ? -1 : step === 1 ? 0 : min(2, floor((t % 7) / 1.5)), from = K.ITERATES[max(0, n)], lin = K.linearized(from), to = lin.next;
     para.set(n < 0 ? [] : plot(lin.cost)); mark.set(n < 0 ? [] : [ch.to(to, 0), ch.to(to, lin.cost(to))]);
     prior.gauss(K.MAP1.prior, K.MAP1.sigma, SCALE); truthBell.points(K.POSTERIOR.filter(([, d]) => d > 1e-3), SCALE);
     const top = mine.gauss(to, sqrt(lin.variance), SCALE, n >= 0); est.visible = n >= 0; at(est, to);
@@ -330,10 +335,10 @@ export function createIterateView(box: HTMLElement, overlay: string) {
     const d = f.draw([scene]); if (!d) return;
     for (const p of [4, 5, 6, 7, 8]) d.tag(`${p} m`, ch.to(p, 0), GREY, 0, 12);
     d.tag('cost', ch.to(8.4, min(TOP, K.cost1(8.4))), WHITE, -26, 0);
-    d.tag('lowest', ch.to(low, 0), WHITE, -40, 30);
+    d.tag('lowest', ch.to(low, 0), GREY, 0, 30);
     d.tag('prior', V(K.MAP1.prior - 1.1, BELL_Y, 0.1), ORANGE);
-    if (n >= 0) { d.tag(n === 0 ? 'linearized at the prior' : `linearized at step ${n}`, ch.to(from, min(TOP, lin.cost(from))), GREEN, -80, -16); d.tag(`${fmt(to)} m`, top, GREEN, 34, -10); }
-    title(d.g, d.w, ['The cost: its lowest point is the MAP', 'EKF: one parabola, one step', `iEKF: linearize again · step ${n + 1}`][step], [WHITE, GREEN, GREEN][step]);
-    keys(d.g, d.w, d.h, 'dashed: the true posterior · blue: the range');
+    if (n >= 0) { d.tag(n === 0 ? 'linearized at the prior' : `linearized at step ${n}`, ch.to(from, min(TOP, lin.cost(from))), GREEN, -80, -16); d.tag(`${fmt(to)} m`, top, GREEN, 52, 14); }
+    title(d.g, d.w, ['The cost: its lowest point is the MAP', 'EKF: one parabola, one step', `iEKF: linearize again · step ${n + 1}`][step], [WHITE, WHITE, WHITE][step]);
+    keys(d.g, d.w, d.h, n < 0 ? 'white = orange + blue · grey dashed: the true posterior' : 'white dashed: the linearized cost · green: its lowest point');
   };
 }

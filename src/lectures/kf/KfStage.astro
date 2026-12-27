@@ -36,12 +36,12 @@ const { lang = 'en' } = Astro.props;
   <p class="cap"><b>{t("A range measures the position only, but the update corrects the speed too.", lang)}</b> {t("Go through the steps, then drag the range.", lang)}</p>
 </div>
 <div class="panel snug" id="linPanel" hidden>
-  <div class="scene3d" id="linFig" role="img" aria-label={t("A chart on the inner wall: across, the position; up, the range to a pillar by the outer wall. The range is a curve with its lowest point beside the pillar. A green tangent touches it at the estimate: far from the pillar it lies along the curve, next to it the two part, and with the estimate at the bottom of the curve the tangent is nearly flat, so the EKF barely moves toward the robot", lang)}><canvas class="ov" id="linFigOv"></canvas></div>
+  <div class="scene3d" id="linFig" role="img" aria-label={t("A chart on the inner wall: across, the position; up, the range to a pillar by the outer wall. The range is a blue curve with its lowest point beside the pillar. A white dashed tangent touches it at the estimate: far from the pillar it lies along the curve, next to it the two part, and with the estimate at the bottom of the curve the tangent is nearly flat, so the EKF barely moves toward the robot", lang)}><canvas class="ov" id="linFigOv"></canvas></div>
   <div class="now"><p id="linNow" aria-live="polite"></p><div class="choice"><button id="lFar">{t("1 · Far", lang)}</button><button id="lNear">{t("2 · Near", lang)}</button><button id="lFlat">{t("3 · At the bottom", lang)}</button></div></div>
   <p class="cap"><b>{t("The EKF uses the tangent at the estimate in place of the curve.", lang)}</b> {t("Pick where the estimate is.", lang)}</p>
 </div>
 <div class="panel snug" id="iterPanel" hidden>
-  <div class="scene3d" id="iterFig" role="img" aria-label={t("On the inner wall, the cost of each position: the white curve, lowest at the most likely position. A green parabola, the cost with the range linearized, touches it; its lowest point is the next estimate. On the floor, the prior, the true posterior dashed, and the filter's estimate in green: one step stops short, steps repeated reach the lowest point of the cost", lang)}><canvas class="ov" id="iterFigOv"></canvas></div>
+  <div class="scene3d" id="iterFig" role="img" aria-label={t("On the inner wall, the cost of each position: the white curve, the sum of an orange term for the prior and a blue term for the range, lowest at the most likely position. A white dashed parabola, the cost with the range linearized, touches it; its lowest point is the next estimate. On the floor, the prior, the true posterior grey and dashed, and the filter's estimate in green: one step stops short, steps repeated reach the lowest point of the cost", lang)}><canvas class="ov" id="iterFigOv"></canvas></div>
   <div class="now"><p id="iterNow" aria-live="polite"></p><div class="choice"><button id="iCost">{t("1 · Cost", lang)}</button><button id="iEkf">{t("2 · EKF", lang)}</button><button id="iIter">{t("3 · Iterated", lang)}</button></div></div>
   <p class="cap"><b>{t("An update is the lowest point of a cost; the EKF takes one Gauss-Newton step toward it, the iterated filter takes them until it gets there.", lang)}</b> {t("Pick a step; the iterated one plays by itself.", lang)}</p>
 </div>
@@ -87,14 +87,14 @@ const { lang = 'en' } = Astro.props;
   const rMode = choice({ rKf: 'kf', rNone: 'none' }, 'rKf');
 
   const COMBINE = [
-    'The prior: the position the IMU predicts, p̂, with variance P̂. Wider means less sure.',
+    'The prior: the position the IMU predicts, with its variance. Wider means less sure.',
     'The measurement: the position the range to the wall gives, z, with variance R.',
-    'Their product, normalized, is narrower than either. K = P̂ / (P̂ + R) says how far it moves toward z.',
+    'Their product, normalized, is narrower than either. K says how far its peak moves from the prior toward z.',
   ];
   const PREDICT = [
-    'Sixty samples (p, v) and the 2σ ellipse of P. Not yet correlated: the ellipse is upright.',
+    'Sixty samples (p, v) after the last update, and their 2σ ellipse. Not yet correlated: the ellipse has no tilt.',
     'Each sample drives 2 s at its own speed; faster ones end up further ahead. The ellipse slants: F P Fᵀ.',
-    'An acceleration error w moves a sample by w Δt²/2 and w Δt, along the yellow slant: F_w Q F_wᵀ widens it that way.',
+    'An acceleration error w moves a sample by w Δt²/2 and w Δt, along the yellow slant; the process noise widens the ellipse that way.',
   ];
   const UPDATE = [
     'The prior from section 5: slanted, so faster samples are further ahead.',
@@ -103,13 +103,13 @@ const { lang = 'en' } = Astro.props;
   ];
   const LIN = {
     far: 'Far from the pillar the curve is nearly straight, and the tangent fits it well.',
-    near: 'Near the pillar the curve bends. The yellow gaps are the errors the tangent makes.',
-    flat: 'At the bottom the tangent is nearly flat, so the EKF barely moves toward the robot, 0.9 m away.',
+    near: 'Near the pillar the curve bends. The grey gaps are the errors the tangent makes.',
+    flat: 'At the bottom the tangent is nearly flat: it says a move changes the range little, so the EKF barely moves toward the robot, 0.9 m away. The blue bar is the residual.',
   };
   const ITER = [
-    'The cost: distance from the prior plus range error, each over its variance. Its lowest point is the MAP estimate; the second dip fits the same range from the other side.',
+    'The cost: the orange term, distance from the prior, plus the blue term, range error, each over its variance. Its lowest point is the MAP estimate; the second dip fits the same range from the other side.',
     'The EKF linearizes at the prior: the cost becomes a parabola, and one step lands at its bottom, short of the answer.',
-    'The iEKF relinearizes where each step lands (Gauss-Newton); after three steps it sits at the nearest lowest point.',
+    'The iEKF relinearizes where each step lands (Gauss-Newton); after three steps it sits at the lowest point of this dip.',
   ];
 
   runStage(
