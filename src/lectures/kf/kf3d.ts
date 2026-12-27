@@ -304,7 +304,7 @@ export function createLinearizeView(box: HTMLElement, overlay: string) {
     for (const p of [4, 5, 6, 7, 8]) d.tag(`${p} m`, ch.to(p, 0), GREY, 0, 12);
     for (const r of [1, 2, 3]) d.tag(`${r} m`, ch.to(CX0, r), GREY, -18);
     d.tag('range h(p)', ch.to(4.0, K.pillarRange(3.8)), BLUE, 0, -6);
-    d.tag('tangent, slope H', ch.to(c.estimate + 0.9, line(c.estimate + 0.9)), WHITE, 0, 18);
+    d.tag('tangent, slope H', ch.to(c.estimate - 0.8, line(c.estimate - 0.8)), WHITE, 0, 16);
     if (abs(z - h) > 0.15) d.tag('residual', ch.to(c.estimate, max(h, z)), BLUE, -44, -12);
     d.tag(`z = ${fmt(z)} m`, ch.to(CX1 - 0.5, z), BLUE, 0, -12);
     d.tag('the pillar', PILLAR_AT(1).setZ(0), WHITE, 0, 16);

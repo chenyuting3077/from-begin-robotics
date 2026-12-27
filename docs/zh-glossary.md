@@ -319,6 +319,20 @@
 | 噪聲 | 雜訊 | 樂詞網兩岸電力學名詞列「噪聲」；採「雜訊」 |
 | 視頻 | 視訊、影片 | 黃敬群筆記 |
 
+## 避免（本課程定案不用）
+
+`scripts/check-lecture.mjs` 會在中文頁和圖上抓兩個「避免」表第一欄的詞；帶括號限定的（如「數據（指 data）」）要看上下文，留給審查。
+
+| 避免 | 改用 | 依據 |
+|---|---|---|
+| 賈可比、亞可比、雅可比 | Jacobian 矩陣 | 12-26 使用者定案 |
+| 慣性量測單元 | 慣性測量單元 | 12-26 使用者定案 |
+| 新息 | 殘差 | 12-26 使用者定案，innovation 不用 |
+| 線性化點 | 工作點 | 樂詞網 operating point |
+| 拉斜 | 剪切 | 樂詞網 shear |
+| 點團 | 這團點 | 第 9 講中文審查：自造詞 |
+| 常態分布 | 高斯分布 | 原文寫 Gaussian |
+
 ## 黃敬群筆記（reference）
 
 - [資訊科技詞彙翻譯 (it-vocabulary)](https://hackmd.io/@sysprog/it-vocabulary)：讀取成功。內容為「臺灣／香港澳門／大陸」用語對照表，涵蓋 video、cache、program、process、optimization、iterate、real-time、function、row／column、operator、hash、data、information、message、signal 等，僅少數與本課程重疊（迭代、最佳化、資訊、訊號、行／列）。其中 iterate 與 optimization 兩節明確引用或呼應樂詞網，與樂詞網無衝突。
