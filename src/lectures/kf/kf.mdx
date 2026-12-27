@@ -42,10 +42,10 @@ The IMU is smooth and fast but drifts; the LiDAR does not drift but is noisy and
 
 ## Predict, then update
 
-Keep not one guess but a **belief**: how likely each state is. Picture a hill standing on the corridor floor, as in the figure: its height at each position says how likely the robot is there. The peak is the **estimate**; the width is how unsure it is. A Gaussian (<L n={7} />) describes such a hill by its mean, the estimate, and its variance, or for several numbers its **covariance** matrix $P$. The filter repeats two steps:
+Keep not one guess but a **belief**: how likely each state is. Picture it as a distribution drawn on the corridor floor, as in the figure: its height at each position says how likely the robot is there. The peak is the **estimate**; the width is how unsure it is. A Gaussian (<L n={7} />) describes such a distribution by its mean, the estimate, and its variance, or for several numbers its **covariance** matrix $P$. The filter repeats two steps:
 
-1. **Prediction step.** At each IMU reading the hill moves with the robot and spreads, as the unsure speed and the reading's noise add up. The belief just before a scan is the **prior**.
-2. **Update step.** A scan's range is a second hill, the **likelihood**: how well each position explains the range. It stands on the floor too, because the range is a position. Prior times likelihood, position by position, gives the **posterior**, a narrower hill:
+1. **Prediction step.** At each IMU reading the distribution moves with the robot and spreads, as the unsure speed and the reading's noise add up. The belief just before a scan is the **prior**.
+2. **Update step.** A scan's range gives a second distribution, the **likelihood**: how well each position explains the range. It is drawn on the floor too, because the range is a position. Prior times likelihood, position by position, gives the **posterior**, a narrower distribution:
 
 $$
 \text{posterior} \;\propto\; \text{likelihood} \times \text{prior}
@@ -63,7 +63,7 @@ As in <L n={16} />, a hat ($\widehat{\mathbf{x}}$) marks a predicted value and a
 
 ## Two Gaussians make one
 
-Start with the position alone. In the figure the prior is an orange hill at $\textcolor{#e0662f}{\widehat{p}}$, of variance $\textcolor{#e0662f}{\widehat{P}}$; the range is a blue hill at $\textcolor{#4a8fe7}{z}$, of variance $\textcolor{#4a8fe7}{R}$. Their product is high only where both are high: a green hill between them, narrower than either, and nearer the narrower one. The symbols below take the same colours.
+Start with the position alone. In the figure the prior is an orange distribution at $\textcolor{#e0662f}{\widehat{p}}$, of variance $\textcolor{#e0662f}{\widehat{P}}$; the range is a blue distribution at $\textcolor{#4a8fe7}{z}$, of variance $\textcolor{#4a8fe7}{R}$. Their product is high only where both are high: a green distribution between them, narrower than either, and nearer the narrower one. The symbols below take the same colours.
 
 To find it, multiply the two Gaussians: their exponents add, $-\tfrac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \tfrac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}}$, again a square in $p$. Completing the square gives a Gaussian whose inverse variance is the sum of the two, $1/\textcolor{#76b900}{\bar{P}} = 1/\textcolor{#e0662f}{\widehat{P}} + 1/\textcolor{#4a8fe7}{R}$, and whose mean is the average of $\textcolor{#e0662f}{\widehat{p}}$ and $\textcolor{#4a8fe7}{z}$ weighted by those inverses; multiplying top and bottom by $\textcolor{#e0662f}{\widehat{P}}\textcolor{#4a8fe7}{R}$, $\textcolor{#76b900}{\bar{p}} = (\textcolor{#4a8fe7}{R}\,\textcolor{#e0662f}{\widehat{p}} + \textcolor{#e0662f}{\widehat{P}}\,\textcolor{#4a8fe7}{z}) / (\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R})$. Taking $\textcolor{#e0662f}{\widehat{p}}$ out:
 
@@ -83,7 +83,7 @@ $$
 | $\textcolor{#76b900}{K}$ | the **Kalman gain**: how much of the residual to believe, between 0 and 1 |
 | $\textcolor{#76b900}{\bar{p}}$, $\textcolor{#76b900}{\bar{P}}$ | the posterior: the updated estimate and its variance |
 
-($\textcolor{#4a8fe7}{R}$ is a variance; the figure's slider sets its square root, the standard deviation.) $\textcolor{#76b900}{K}$ is how far the green peak sits along the way from $\textcolor{#e0662f}{\widehat{p}}$ to $\textcolor{#4a8fe7}{z}$. A noisy range (large $\textcolor{#4a8fe7}{R}$, a wide blue hill) gives a small $\textcolor{#76b900}{K}$; an unsure prior (large $\textcolor{#e0662f}{\widehat{P}}$) a large one. $\textcolor{#76b900}{\bar{P}}$ is smaller than both $\textcolor{#e0662f}{\widehat{P}}$ and $\textcolor{#4a8fe7}{R}$. $\textcolor{#76b900}{K}$ is not tuned by hand: it is worked out at every update. And what is multiplied are two **probability densities**, not two readings.
+($\textcolor{#4a8fe7}{R}$ is a variance; the figure's slider sets its square root, the standard deviation.) $\textcolor{#76b900}{K}$ is how far the green peak sits along the way from $\textcolor{#e0662f}{\widehat{p}}$ to $\textcolor{#4a8fe7}{z}$. A noisy range (large $\textcolor{#4a8fe7}{R}$, a wide blue distribution) gives a small $\textcolor{#76b900}{K}$; an unsure prior (large $\textcolor{#e0662f}{\widehat{P}}$) a large one. $\textcolor{#76b900}{\bar{P}}$ is smaller than both $\textcolor{#e0662f}{\widehat{P}}$ and $\textcolor{#4a8fe7}{R}$. $\textcolor{#76b900}{K}$ is not tuned by hand: it is worked out at every update. And what is multiplied are two **probability densities**, not two readings.
 
 ### Try it
 
@@ -212,7 +212,7 @@ The tangent is right only near the estimate. Far from the pillar the curve is ne
 
 ## Each update is a lowest point
 
-Turn the posterior hill upside down and it becomes a valley: a **cost** over the positions, high where a position is far from the prior or would give the wrong range. The most likely position is the bottom of the valley. The figure draws it on the wall: the white curve is the orange prior term plus the blue range term.
+Turn the posterior distribution upside down and it becomes a valley: a **cost** over the positions, high where a position is far from the prior or would give the wrong range. The most likely position is the bottom of the valley. The figure draws it on the wall: the white curve is the orange prior term plus the blue range term.
 
 To get it, take $-2\log$ of the posterior: the prior gives $(p - \widehat{p})^2 / \widehat{P}$ and the likelihood $(z - h(p))^2 / R$, plus constants. With vectors, dividing by a variance becomes multiplying by the inverse covariance; writing $\|\mathbf{r}\|^2_M = \mathbf{r}^\top M \mathbf{r}$, and $\arg\min$ for the $\mathbf{x}$ that makes the cost smallest:
 

@@ -42,10 +42,10 @@ IMU 平滑、快，但會漂移；光達不漂移，但有雜訊又慢。問題�
 
 ## 先預測，再更新
 
-不要只記一個猜測，而是記一個**信念** (belief)：每個狀態的可能性有多高。把它想成立在走廊地板上的一座山，如圖：每個位置的高度，代表機器人在那裡的可能性。山頂是**估計值** (estimate)，山的寬度代表有多不確定。高斯分布（<L n={7} />）用平均值和變異數描述這樣一座山；狀態有好幾個數時，用**共變異數** (covariance) 矩陣 $P$。濾波器重複兩個步驟：
+不要只記一個猜測，而是記一個**信念** (belief)：每個狀態的可能性有多高。把它想成畫在走廊地板上的一個分布，如圖：每個位置的高度，代表機器人在那裡的可能性。分布的峰值是**估計值** (estimate)，寬度代表有多不確定。高斯分布（<L n={7} />）用平均值和變異數描述這樣的分布；狀態有好幾個數時，用**共變異數** (covariance) 矩陣 $P$。濾波器重複兩個步驟：
 
-1. **預測步驟** (prediction step)。每筆 IMU 讀數進來，山就跟著機器人移動，並因速度的不確定加上讀數的雜訊而變寬。掃描到來前的那個信念稱為**先驗** (prior)。
-2. **更新步驟** (update step)。掃描的距離是第二座山，稱為**概似** (likelihood)：每個位置有多能解釋這個距離。距離就是位置，所以這座山也立在地板上。先驗和概似逐點相乘，得到更窄的一座山，稱為**後驗** (posterior)：
+1. **預測步驟** (prediction step)。每筆 IMU 讀數進來，分布就跟著機器人移動，並因速度的不確定加上讀數的雜訊而變寬。掃描到來前的那個信念稱為**先驗** (prior)。
+2. **更新步驟** (update step)。掃描的距離給出第二個分布，稱為**概似** (likelihood)：每個位置有多能解釋這個距離。距離就是位置，所以這個分布也畫在地板上。先驗和概似逐點相乘，得到更窄的分布，稱為**後驗** (posterior)：
 
 $$
 \text{posterior} \;\propto\; \text{likelihood} \times \text{prior}
@@ -63,7 +63,7 @@ $$
 
 ## 兩個高斯分布合成一個
 
-先只看位置。圖中先驗是位於 $\textcolor{#e0662f}{\widehat{p}}$ 的橘色山，變異數 $\textcolor{#e0662f}{\widehat{P}}$；距離是位於 $\textcolor{#4a8fe7}{z}$ 的藍色山，變異數 $\textcolor{#4a8fe7}{R}$。兩者相乘，只有兩座山都高的地方才高：得到一座綠色的山，位在兩者之間，比兩者都窄，也比較靠近較窄的那一座。下面式子裡的符號用同樣的顏色。
+先只看位置。圖中先驗是位於 $\textcolor{#e0662f}{\widehat{p}}$ 的橘色分布，變異數 $\textcolor{#e0662f}{\widehat{P}}$；距離是位於 $\textcolor{#4a8fe7}{z}$ 的藍色分布，變異數 $\textcolor{#4a8fe7}{R}$。兩者相乘，只有兩個分布都高的地方才高：得到一個綠色的分布，位在兩者之間，比兩者都窄，也比較靠近較窄的那一個。下面式子裡的符號用同樣的顏色。
 
 要算出它，就把兩個高斯分布相乘：指數相加，得到 $-\tfrac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \tfrac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}}$，仍是 $p$ 的二次式。用配方法整理後，得到一個高斯分布，它的變異數倒數是兩者倒數之和，$1/\textcolor{#76b900}{\bar{P}} = 1/\textcolor{#e0662f}{\widehat{P}} + 1/\textcolor{#4a8fe7}{R}$；平均值則是 $\textcolor{#e0662f}{\widehat{p}}$ 和 $\textcolor{#4a8fe7}{z}$ 以這兩個倒數加權的平均；分子分母同乘 $\textcolor{#e0662f}{\widehat{P}}\textcolor{#4a8fe7}{R}$，得到 $\textcolor{#76b900}{\bar{p}} = (\textcolor{#4a8fe7}{R}\,\textcolor{#e0662f}{\widehat{p}} + \textcolor{#e0662f}{\widehat{P}}\,\textcolor{#4a8fe7}{z}) / (\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R})$。把 $\textcolor{#e0662f}{\widehat{p}}$ 提出來：
 
@@ -83,11 +83,11 @@ $$
 | $\textcolor{#76b900}{K}$ | **卡爾曼增益** (Kalman gain)：殘差要相信多少，介於 0 和 1 之間 |
 | $\textcolor{#76b900}{\bar{p}}$, $\textcolor{#76b900}{\bar{P}}$ | 後驗：更新後的估計值和它的變異數 |
 
-（$\textcolor{#4a8fe7}{R}$ 是變異數；圖中的滑桿調的是它的平方根，也就是標準差。）$\textcolor{#76b900}{K}$ 是綠色山頂從 $\textcolor{#e0662f}{\widehat{p}}$ 往 $\textcolor{#4a8fe7}{z}$ 走了多少比例。距離雜訊大（$\textcolor{#4a8fe7}{R}$ 大，藍色山寬），$\textcolor{#76b900}{K}$ 就小；先驗不確定（$\textcolor{#e0662f}{\widehat{P}}$ 大），$\textcolor{#76b900}{K}$ 就大。$\textcolor{#76b900}{\bar{P}}$ 比 $\textcolor{#e0662f}{\widehat{P}}$ 和 $\textcolor{#4a8fe7}{R}$ 都小。$\textcolor{#76b900}{K}$ 不是手動調整的數，每次更新都會重新算出來。而相乘的是兩個**機率密度** (probability density)，不是兩筆讀數。
+（$\textcolor{#4a8fe7}{R}$ 是變異數；圖中的滑桿調的是它的平方根，也就是標準差。）$\textcolor{#76b900}{K}$ 是綠色峰值從 $\textcolor{#e0662f}{\widehat{p}}$ 往 $\textcolor{#4a8fe7}{z}$ 走了多少比例。距離雜訊大（$\textcolor{#4a8fe7}{R}$ 大，藍色分布寬），$\textcolor{#76b900}{K}$ 就小；先驗不確定（$\textcolor{#e0662f}{\widehat{P}}$ 大），$\textcolor{#76b900}{K}$ 就大。$\textcolor{#76b900}{\bar{P}}$ 比 $\textcolor{#e0662f}{\widehat{P}}$ 和 $\textcolor{#4a8fe7}{R}$ 都小。$\textcolor{#76b900}{K}$ 不是手動調整的數，每次更新都會重新算出來。而相乘的是兩個**機率密度** (probability density)，不是兩筆讀數。
 
 ### 動手試試
 
-在步驟 3，先把距離雜訊調低到 0.1 m，再調高到 1 m：綠色曲線總是比較靠近窄的那座山。
+在步驟 3，先把距離雜訊調低到 0.1 m，再調高到 1 m：綠色曲線總是比較靠近窄的那個分布。
 
 </Section>
 
@@ -212,7 +212,7 @@ $$
 
 ## 每次更新都是找最低點
 
-把後驗那座山倒過來，就成了一個山谷：在每個位置上的**成本函數** (cost)，離先驗越遠、或給出的距離越不對的位置，成本越高。最可能的位置就是谷底。圖中把它畫在牆上：白線是先驗的橘色項加上距離的藍色項。
+把後驗分布倒過來，就成了一個山谷：在每個位置上的**成本函數** (cost)，離先驗越遠、或給出的距離越不對的位置，成本越高。最可能的位置就是谷底。圖中把它畫在牆上：白線是先驗的橘色項加上距離的藍色項。
 
 要算出它，對後驗取 $-2\log$：先驗給出 $(p - \widehat{p})^2 / \widehat{P}$，概似給出 $(z - h(p))^2 / R$，再加上常數。換成向量時，除以變異數變成乘以共變異數的反矩陣；記 $\|\mathbf{r}\|^2_M = \mathbf{r}^\top M \mathbf{r}$，並以 $\arg\min$ 表示讓成本最小的 $\mathbf{x}$：
 
