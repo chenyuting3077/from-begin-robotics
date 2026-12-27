@@ -7,7 +7,7 @@ import L from '../../components/L.astro';
 
 ## 背景：固態光達
 
-小型無人機要在機上算出自己的位置。相機輕又便宜，卻量測不到深度；光達 (LiDAR) 能直接量測深度，過去卻太貴也太重。**固態光達** (solid-state LiDAR) 出現後，這個限制才解除。FAST-LIO（Xu 與 Zhang，2021）就是為小型無人機設計的光達慣性里程計 (LiDAR-inertial odometry)：結合光達和慣性量測單元 (inertial measurement unit, IMU)，用機上的電腦一邊算出自己的位置，一邊把量測到的點建立成地圖。
+小型無人機要在機上算出自己的位置。相機輕又便宜，卻量測不到深度；光達 (LiDAR) 能直接量測深度，過去卻太貴也太重。**固態光達** (solid-state LiDAR) 出現後，這個限制才解除。FAST-LIO（Xu 與 Zhang，2021）就是為小型無人機設計的光達慣性里程計 (LiDAR-inertial odometry)：結合光達和慣性測量單元 (inertial measurement unit, IMU)，用機上的電腦一邊算出自己的位置，一邊把量測到的點建立成地圖。
 
 固態光達不旋轉整排雷射，而是用微小反射鏡或旋轉稜鏡改變光束方向，因此輕到裝得上小型無人機；論文也指出，它的價格和視覺里程計 (visual odometry) 常用的全域快門相機 (global shutter camera) 差不多。和旋轉式光達 (spinning LiDAR) 相比，它有兩個特性：
 
@@ -117,7 +117,7 @@ $$
 | $Q$ | $\mathbf{w}$ 的共變異數 |
 | $F_{\tilde{x}}$, $F_{w}$ | 狀態的誤差 $\tilde{\mathbf{x}}$ 和雜訊傳到下一步的方式 |
 
-兩個 $F$ 都是賈可比矩陣 (Jacobian matrix，<L n={6} />)。傳播到 $t_k$，就得到先驗 $\widehat{\mathbf{x}}_k$、$\widehat{P}_k$。
+兩個 $F$ 都是 Jacobian 矩陣（<L n={6} />）。傳播到 $t_k$，就得到先驗 $\widehat{\mathbf{x}}_k$、$\widehat{P}_k$。
 
 **2. 反向傳播**是 FAST-LIO 新提出的，用來求每個點取樣時 IMU 的位姿，藉此補償運動畸變。作法是從 $t_k$ 逐點往回走，把同一個模型倒過來執行。所有量都以 $t_k$ 時的 IMU 為基準，所以起點的位置為零、沒有旋轉，速度用先驗的速度。落在兩筆 IMU 讀數之間的點，用較早的那一筆 $i-1$；寫成 $\check{\mathbf{p}}$ 的是這一趟算出的值：
 
@@ -205,7 +205,7 @@ $$
 \mathbf{0} = \mathbf{h}_j(\mathbf{x}_k, \mathbf{n}_j) \simeq \mathbf{z}_j^\kappa + H_j^\kappa\, \tilde{\mathbf{x}}_k^\kappa + \mathbf{v}_j
 $$
 
-$H_j^\kappa$ 是它在估計處的賈可比矩陣，$\mathbf{v}_j$ 是傳過來的雜訊，共變異數為 $R_j$；把所有點的 $\mathbf{z}_j^\kappa$、$H_j^\kappa$ 疊起來，就是 $\mathbf{z}_k^\kappa$ 和 $H$。更新是最大後驗估計 (maximum a-posteriori estimate, MAP，<L n={7} />)：要找的狀態既貼近先驗，又讓每個點落在對應的平面或直線上，各項依共變異數的反矩陣加權，其中 $\|\mathbf{r}\|^2_M = \mathbf{r}^\top M \mathbf{r}$：
+$H_j^\kappa$ 是它在估計處的 Jacobian 矩陣，$\mathbf{v}_j$ 是傳過來的雜訊，共變異數為 $R_j$；把所有點的 $\mathbf{z}_j^\kappa$、$H_j^\kappa$ 疊起來，就是 $\mathbf{z}_k^\kappa$ 和 $H$。更新是最大後驗估計 (maximum a-posteriori estimate, MAP，<L n={7} />)：要找的狀態既貼近先驗，又讓每個點落在對應的平面或直線上，各項依共變異數的反矩陣加權，其中 $\|\mathbf{r}\|^2_M = \mathbf{r}^\top M \mathbf{r}$：
 
 $$
 \begin{aligned}
@@ -223,7 +223,7 @@ $$
 \end{aligned}
 $$
 
-$\Delta\mathbf{x}$ 的第一項把點拉向對應的平面和直線；第二項在估計偏離先驗後，把估計拉回先驗，第一次迭代時為零。$J^\kappa$ 是 $(\widehat{\mathbf{x}}_k^\kappa \boxplus \tilde{\mathbf{x}}) \boxminus \widehat{\mathbf{x}}_k$ 在 $\tilde{\mathbf{x}} = \mathbf{0}$ 處的賈可比矩陣，用來把先驗的共變異數換算到目前的估計上，即 $P = (J^\kappa)^{-1}\widehat{P}_k (J^\kappa)^{-\top}$，第一次迭代時是單位矩陣。反覆執行這個更新，等於用高斯－牛頓法 (Gauss-Newton，<L n={8} />) 最小化上面的成本函數，只是論文沒有用這個名稱。
+$\Delta\mathbf{x}$ 的第一項把點拉向對應的平面和直線；第二項在估計偏離先驗後，把估計拉回先驗，第一次迭代時為零。$J^\kappa$ 是 $(\widehat{\mathbf{x}}_k^\kappa \boxplus \tilde{\mathbf{x}}) \boxminus \widehat{\mathbf{x}}_k$ 在 $\tilde{\mathbf{x}} = \mathbf{0}$ 處的 Jacobian 矩陣，用來把先驗的共變異數換算到目前的估計上，即 $P = (J^\kappa)^{-1}\widehat{P}_k (J^\kappa)^{-\top}$，第一次迭代時是單位矩陣。反覆執行這個更新，等於用高斯－牛頓法 (Gauss-Newton，<L n={8} />) 最小化上面的成本函數，只是論文沒有用這個名稱。
 
 </Section>
 
