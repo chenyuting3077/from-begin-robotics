@@ -182,7 +182,7 @@ export function createAloneView(box: HTMLElement, overlay: string) {
 export type DriveMode = 'cycle' | 'kf' | 'none';
 export function createDriveView(box: HTMLElement, overlay: string) {
   const f = figure(box, overlay, 40, [K.START, -4.6, 3.2], [K.START, 1.6, 0.6]), scene = corridor();
-  const real = bot(scene, WHITE, 0.3), est = bot(scene, GREEN, 0.95), wide = bell(scene, f.L, ORANGE), narrow = bell(scene, f.L, GREEN), meas = bell(scene, f.L, BLUE), rays = [beam(scene, BLUE), beam(scene, BLUE), beam(scene, BLUE)];
+  const real = bot(scene, WHITE, 0.3), ests = [bot(scene, GREEN, 0.95), bot(scene, ORANGE, 0.95)], wide = bell(scene, f.L, ORANGE), narrow = bell(scene, f.L, GREEN), meas = bell(scene, f.L, BLUE), rays = [beam(scene, BLUE), beam(scene, BLUE), beam(scene, BLUE)];
   const runs: Partial<Record<DriveMode, { x: number[]; pp: number; scan: boolean }[]>> = {};
   const flat = (r: { x: number[]; P: number[] | number[][]; scan: boolean }[]) => r.map(b => ({ x: b.x, pp: Array.isArray(b.P[0]) ? (b.P as number[][])[0][0] : (b.P as number[])[0], scan: b.scan }));
   return (mode: DriveMode, t: number) => {
@@ -191,7 +191,7 @@ export function createDriveView(box: HTMLElement, overlay: string) {
     const s = t % (K.T + 3), k = min(K.STEPS, floor(s / K.DT)), tr = K.truth(min(s, K.T)), b = r[k];
     const each = every ? Math.round(every / K.DT) : Infinity, last = every ? floor(k / each) * each : -1, since = (k - last) * K.DT;
     const flash = every > 0 && last > 0 && since < (slow ? 1.2 : 0.45), before = flash && slow && since < 0.6;
-    at(real, tr.p); at(est, b.x[0]); f.follow(tr.p);
+    at(real, tr.p); ests.forEach((e, i) => { e.visible = (i === 1) === (mode === 'none'); at(e, b.x[0]); }); f.follow(tr.p);
     // just after a scan, section 3 shows the prior with the measurement for a moment before the narrower belief replaces it
     const shown = before ? r[last - 1] : b, scale = slow ? 0.5 : 0.22, green = flash && !before;
     const peak = (green ? narrow : wide).gauss(shown.x[0], sqrt(shown.pp), scale);
@@ -200,10 +200,10 @@ export function createDriveView(box: HTMLElement, overlay: string) {
     rays.forEach((ray, i) => { ray.m.visible = flash && (i === 0 || !slow); if (ray.m.visible) ray.set(tr.p, i ? PILLAR_AT(i - 1) : WALL_AT); });
     const d = f.draw([scene]); if (!d) return;
     if (slow) d.tag(flash ? (before ? 'a scan arrives' : 'update: narrower') : 'prediction: wider', peak, flash ? (before ? BLUE : GREEN) : ORANGE, 0, -14);
-    d.tag(`σ = ${fmt(sqrt(b.pp))} m`, V(b.x[0], BELL_Y, 0), green || !slow ? GREEN : ORANGE, 0, 16);
+    d.tag(`σ = ${fmt(sqrt(b.pp))} m`, V(b.x[0], BELL_Y, 0), mode === 'none' ? ORANGE : green || !slow ? GREEN : ORANGE, 0, 16);
     const err = `error ${fmt(abs(b.x[0] - tr.p))} m`;
     title(d.g, d.w, mode === 'cycle' ? `${err} · speed ${fmt(b.x[1])} m/s, really ${fmt(tr.v)}` : mode === 'kf' ? `${err} · bias ${fmt(b.x[2], 3)} m/s², really ${K.BIAS}` : `prediction only: ${err}`, mode === 'none' ? ORANGE : GREEN);
-    keys(d.g, d.w, d.h, mode === 'none' ? 'grey: the real robot · orange: the belief · green: the estimate' : slow ? 'orange: prior · blue: range · green: posterior' : 'orange: the belief · green: just after a scan');
+    keys(d.g, d.w, d.h, mode === 'none' ? 'grey: the real robot · orange: the belief, never updated' : slow ? 'orange: prior · blue: range · green: posterior' : 'orange: the belief · green: just after a scan');
   };
 }
 
@@ -232,13 +232,13 @@ export function createCombineView(box: HTMLElement, overlay: string) {
 /** Sections 5 and 6: a belief about position and speed, as samples and their 2σ ellipse on a chart on the inner wall, the robot below it. */
 export function createChartView(box: HTMLElement, overlay: string) {
   const f = figure(box, overlay, 40, [5.6, -3.6, 2.6], [5.6, 2.0, 1.1]), scene = corridor(true), ch = chart(scene, f.L, -0.1, 1.3);
-  const me = bot(scene, GREEN, 0.95), ring = f.L.curve(scene, ORANGE, 3), last = f.L.curve(scene, GREEN, 3), after = f.L.curve(scene, GREEN, 3), drop = f.L.curve(scene, GREY, 1.5, true), ray = beam(scene, BLUE);
+  const mine = [bot(scene, ORANGE, 0.95), bot(scene, GREEN, 0.95)], me = { set: (x: number, done: boolean) => mine.forEach((b, i) => { b.visible = (i === 1) === done; at(b, x); }) }, ring = f.L.curve(scene, ORANGE, 3), last = f.L.curve(scene, GREEN, 3), after = f.L.curve(scene, GREEN, 3), drop = f.L.curve(scene, GREY, 1.5, true), ray = beam(scene, BLUE);
   const band = new THREE.Mesh(new THREE.PlaneGeometry(1, CZ1 - 0.12), new THREE.MeshBasicMaterial({ color: BLUE, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }));
   band.rotation.x = Math.PI / 2; scene.add(band);
   const pos = new Float32Array(3 * K.SAMPLES), col = new Float32Array(3 * K.SAMPLES), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const dots = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.06, vertexColors: true })); dots.frustumCulled = false; scene.add(dots);
-  const noise = arrow(scene, YELLOW, true), shift = arrow(scene, GREEN);
+  const noise = arrow(scene, YELLOW), shift = arrow(scene, GREEN);
   const toV = (x: K.Vec) => ch.to(x[0], x[1]), loop = (pts: K.Vec[]) => pts.map(toV);
   const bright = new THREE.Color(WHITE), dim = new THREE.Color(0x3a3d40), c = new THREE.Color();
   const put = (xs: K.Vec[], weight: (x: K.Vec) => number) => {
@@ -257,7 +257,7 @@ export function createChartView(box: HTMLElement, overlay: string) {
     const P = step === 0 ? K.PRIOR2 : step === 1 ? K.predict(K.PRIOR2, 0, u * K.LONG, 0) : { x: K.AFTER_F.x, P: K.AFTER_F.P.map((a, i) => a + u * (K.AFTER_Q.P[i] - a)) as K.Mat };
     put(K.DRAWS.map(s => step === 0 ? s.start : step === 1 ? [s.start[0] + (s.f[0] - s.start[0]) * u, s.start[1]] : [s.f[0] + (s.q[0] - s.f[0]) * u, s.f[1] + (s.q[1] - s.f[1]) * u]), () => 1);
     (step === 0 ? last : ring).set(loop(K.ellipse(P.x, P.P))); (step === 0 ? ring : last).set([]); after.set([]); band.visible = false; ray.m.visible = false; shift.g.visible = false;
-    at(me, P.x[0]); drop.set([toV(P.x), V(P.x[0], CHART_Y - 0.02, 0.02)]);
+    me.set(P.x[0], step === 0); drop.set([toV(P.x), V(P.x[0], CHART_Y - 0.02, 0.02)]);
     noise.g.visible = step === 2; if (step === 2) { const a = toV(P.x), w = 2 * K.SIGMA_LONG, b = ch.to(P.x[0] + w * K.LONG * K.LONG / 2, P.x[1] + w * K.LONG); noise.set(a.clone().setY(CHART_Y - 0.05), b.clone().sub(a), b.distanceTo(a)); }
     const d = f.draw([scene]); if (!d) return; tick(d);
     if (step === 2) d.tag('one error w: Δt²/2 in p, Δt in v', ch.to(5.0, 1.45), YELLOW);
@@ -271,7 +271,7 @@ export function createChartView(box: HTMLElement, overlay: string) {
     put(K.DRAWS.map(s => s.q), x => step === 2 ? Math.exp(-0.5 * ((x[0] - z) / K.SIGMA_Z) ** 2) : 1);
     ring.set(loop(K.ellipse(prior.x, prior.P))); last.set([]); after.set(step === 2 ? loop(K.ellipse(post.x, post.P)) : []);
     band.visible = step >= 1; band.scale.x = 4 * K.SIGMA_Z; band.position.set(z, CHART_Y - 0.03, (0.12 + CZ1) / 2);
-    const m = step === 2 ? post : prior; at(me, m.x[0]); me.visible = true; drop.set([toV(m.x), V(m.x[0], CHART_Y - 0.02, 0.02)]);
+    const m = step === 2 ? post : prior; me.set(m.x[0], step === 2); drop.set([toV(m.x), V(m.x[0], CHART_Y - 0.02, 0.02)]);
     if (step === 1) ray.set(m.x[0], WALL_AT); ray.m.visible = step === 1; noise.g.visible = false;
     shift.g.visible = step === 2; if (step === 2) { const a = toV(prior.x), b = toV(post.x); shift.set(a.clone().setY(CHART_Y - 0.06), b.clone().sub(a), max(0.2, b.distanceTo(a))); }
     const d = f.draw([scene]); if (!d) return; tick(d);
@@ -289,7 +289,7 @@ export function createLinearizeView(box: HTMLElement, overlay: string) {
   const real = bot(scene, WHITE, 0.3), est = bot(scene, ORANGE, 0.95), ray = beam(scene, BLUE);
   const hCurve = f.L.curve(scene, BLUE, 3), tangent = f.L.curve(scene, WHITE, 3, true), resid = f.L.curve(scene, BLUE, 5), zLine = f.L.curve(scene, BLUE, 2, true), xLine = f.L.curve(scene, ORANGE, 2, true);
   const step = arrow(scene, GREEN);
-  const gaps = Array.from({ length: 9 }, () => f.L.curve(scene, GREY, 3));
+  const gaps = Array.from({ length: 9 }, () => f.L.curve(scene, GREY, 5));
   hCurve.set(ch.clip(Array.from({ length: 200 }, (_, i) => ch.to(CX0 + ((CX1 - CX0) * i) / 199, K.pillarRange(CX0 + ((CX1 - CX0) * i) / 199)))));
   return (which: K.NearCase) => {
     const c = K.NEAR_CASES[which], { h, H } = K.pillarModel([c.estimate, 0], 1), z = K.pillarRange(c.truth), P = 0.3 ** 2, R = K.SIGMA_Z ** 2;
@@ -304,11 +304,11 @@ export function createLinearizeView(box: HTMLElement, overlay: string) {
     for (const p of [4, 5, 6, 7, 8]) d.tag(`${p} m`, ch.to(p, 0), GREY, 0, 12);
     for (const r of [1, 2, 3]) d.tag(`${r} m`, ch.to(CX0, r), GREY, -18);
     d.tag('range h(p)', ch.to(4.0, K.pillarRange(3.8)), BLUE, 0, -6);
-    d.tag('tangent: H', ch.to(c.estimate + 0.9, line(c.estimate + 0.9)), WHITE, 0, 18);
-    d.tag('residual', ch.to(c.estimate, max(h, z)), BLUE, -44, -12);
+    d.tag('tangent, slope H', ch.to(c.estimate + 0.9, line(c.estimate + 0.9)), WHITE, 0, 18);
+    if (abs(z - h) > 0.15) d.tag('residual', ch.to(c.estimate, max(h, z)), BLUE, -44, -12);
     d.tag(`z = ${fmt(z)} m`, ch.to(CX1 - 0.5, z), BLUE, 0, -12);
     d.tag('the pillar', PILLAR_AT(1).setZ(0), WHITE, 0, 16);
-    if (which === 'flat') d.tag(`the EKF’s step: ${fmt(abs(move))} m of ${fmt(abs(c.estimate - c.truth))}`, V(c.estimate, K.LANE - 0.55, 0.1), GREEN, 0, 22);
+    if (which === 'flat') d.tag(`the EKF’s step: ${fmt(abs(move))} m of ${fmt(abs(c.estimate - c.truth))}`, V(c.estimate, K.LANE - 0.55, 0.1), GREEN, 0, 40);
     title(d.g, d.w, { far: 'Far from the pillar: nearly straight', near: 'Next to the pillar: the curve bends', flat: 'At the bottom: the tangent is nearly flat' }[which], { far: WHITE, near: WHITE, flat: WHITE }[which]);
     keys(d.g, d.w, d.h, which === 'flat' ? 'grey: the real robot · green: the EKF’s step' : 'orange: the estimate · grey: the tangent’s error');
   };
@@ -335,9 +335,11 @@ export function createIterateView(box: HTMLElement, overlay: string) {
     const d = f.draw([scene]); if (!d) return;
     for (const p of [4, 5, 6, 7, 8]) d.tag(`${p} m`, ch.to(p, 0), GREY, 0, 12);
     d.tag('cost', ch.to(8.4, min(TOP, K.cost1(8.4))), WHITE, -26, 0);
-    d.tag('lowest', ch.to(low, 0), GREY, 0, 30);
-    d.tag('prior', V(K.MAP1.prior - 1.1, BELL_Y, 0.1), ORANGE);
-    if (n >= 0) { d.tag(n === 0 ? 'linearized at the prior' : `linearized at step ${n}`, ch.to(from, min(TOP, lin.cost(from))), GREEN, -80, -16); d.tag(`${fmt(to)} m`, top, GREEN, 52, 14); }
+    if (n < 0) d.tag('lowest', ch.to(low, K.cost1(low) + 8), WHITE, 0, -4);
+    if (n < 0) d.tag('prior term', ch.to(4.0, priorCost(4.0)), ORANGE, 0, -12);
+    if (n < 0) d.tag('range term', ch.to(8.75, min(TOP, K.cost1(8.75) - priorCost(8.75))), BLUE, 0, -12);
+    d.tag('prior belief', V(K.MAP1.prior - 1.1, BELL_Y, 0.1), ORANGE);
+    if (n >= 0) { d.tag(n === 0 ? 'linearized at the prior' : `linearized at step ${n}`, ch.to(from, min(TOP, lin.cost(from))), WHITE, -60, -16); d.tag(`${fmt(to)} m`, top, GREEN, 52, 14); }
     title(d.g, d.w, ['The cost: its lowest point is the MAP', 'EKF: one parabola, one step', `iEKF: linearize again · step ${n + 1}`][step], [WHITE, WHITE, WHITE][step]);
     keys(d.g, d.w, d.h, n < 0 ? 'white = orange + blue · grey dashed: the true posterior' : 'white dashed: the linearized cost · green: its lowest point');
   };

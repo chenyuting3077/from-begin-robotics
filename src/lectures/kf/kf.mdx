@@ -65,7 +65,7 @@ As in <L n={16} />, a hat ($\widehat{\mathbf{x}}$) marks a predicted value and a
 
 Start with the position alone. In the figure the prior is an orange hill at $\textcolor{#e0662f}{\widehat{p}}$, of variance $\textcolor{#e0662f}{\widehat{P}}$; the range is a blue hill at $\textcolor{#4a8fe7}{z}$, of variance $\textcolor{#4a8fe7}{R}$. Their product is high only where both are high: a green hill between them, narrower than either, and nearer the narrower one. The symbols below take the same colours.
 
-To find it, multiply the two Gaussians: their exponents add, $-\tfrac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \tfrac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}}$, again a square in $p$. Completing the square gives a Gaussian whose inverse variance is the sum of the two, $1/\textcolor{#76b900}{\bar{P}} = 1/\textcolor{#e0662f}{\widehat{P}} + 1/\textcolor{#4a8fe7}{R}$, and whose mean is the average of $\textcolor{#e0662f}{\widehat{p}}$ and $\textcolor{#4a8fe7}{z}$ weighted by those inverses, $\textcolor{#76b900}{\bar{p}} = (\textcolor{#4a8fe7}{R}\,\textcolor{#e0662f}{\widehat{p}} + \textcolor{#e0662f}{\widehat{P}}\,\textcolor{#4a8fe7}{z}) / (\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R})$. Taking $\textcolor{#e0662f}{\widehat{p}}$ out:
+To find it, multiply the two Gaussians: their exponents add, $-\tfrac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \tfrac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}}$, again a square in $p$. Completing the square gives a Gaussian whose inverse variance is the sum of the two, $1/\textcolor{#76b900}{\bar{P}} = 1/\textcolor{#e0662f}{\widehat{P}} + 1/\textcolor{#4a8fe7}{R}$, and whose mean is the average of $\textcolor{#e0662f}{\widehat{p}}$ and $\textcolor{#4a8fe7}{z}$ weighted by those inverses; multiplying top and bottom by $\textcolor{#e0662f}{\widehat{P}}\textcolor{#4a8fe7}{R}$, $\textcolor{#76b900}{\bar{p}} = (\textcolor{#4a8fe7}{R}\,\textcolor{#e0662f}{\widehat{p}} + \textcolor{#e0662f}{\widehat{P}}\,\textcolor{#4a8fe7}{z}) / (\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R})$. Taking $\textcolor{#e0662f}{\widehat{p}}$ out:
 
 $$
 \begin{aligned}
@@ -97,7 +97,7 @@ On step 3, drag the range noise down to 0.1 m, then up to 1 m: the green curve f
 
 ## Carrying the belief forward
 
-Now position and speed together. Picture the belief as a cloud of possible states: dots on a chart on the corridor wall, position across and speed up. An ellipse, the 2σ ellipse, outlines most of them: about 86%, less than the 95% of ±2σ in one dimension, because a dot can stray in two directions. Prediction moves every dot: the acceleration shifts the whole cloud, and each dot drives on at its own speed, so the faster dots, higher up, move further right, and the cloud slants. Then the IMU's noise spreads it a little more.
+Now position and speed together. Picture the belief as a cloud of possible states, samples drawn as dots on a chart on the corridor wall, position across and speed up. An ellipse, the 2σ ellipse, outlines most of them: about 86%, less than the 95% of ±2σ in one dimension, because a dot can stray in two directions. Prediction moves every dot: the acceleration shifts the whole cloud, and each dot drives on at its own speed, so the faster dots, higher up, move further right, and the cloud slants. Then the IMU's noise spreads it a little more.
 
 The cloud is described by a 2 × 2 covariance:
 
@@ -138,7 +138,7 @@ $$
 P = \operatorname{avg}\big(\mathbf{e}\,\mathbf{e}^\top\big) \;\to\; \operatorname{avg}\big(F\mathbf{e}\,(F\mathbf{e})^\top\big) = \textcolor{#e0662f}{F P F^\top}
 $$
 
-$\textcolor{#f2c14e}{F_w Q F_w^\top}$ is the spreading: an error $w$ moves a dot by $F_w w$, $w\,\Delta t^2/2$ in position and $w\,\Delta t$ in speed, along the yellow slant; by the same average it adds $\operatorname{avg}\big(F_w w\,(F_w w)^\top\big) = F_w Q F_w^\top$. The ellipse's area never shrinks here, as $F$ keeps areas; a single variance can, when $P_{pv} < 0$.
+$\textcolor{#f2c14e}{F_w Q F_w^\top}$ is the spreading: an error $w$ moves a dot by $F_w w$, $w\,\Delta t^2/2$ in position and $w\,\Delta t$ in speed, along the yellow slant; by the same average it adds $\operatorname{avg}\big(F_w w\,(F_w w)^\top\big) = F_w Q F_w^\top$. The ellipse's area never shrinks here; the position's variance alone can, when $P_{pv}$ is negative enough.
 
 This is <L n={16}>lecture 16</L>'s forward propagation, with 18 states instead of 2.
 
@@ -152,7 +152,7 @@ This is <L n={16}>lecture 16</L>'s forward propagation, with 18 states instead o
 
 A scan reads the position only. On the chart it is a vertical band: every state with that position, give or take the noise, at any speed. The update weighs each dot by how well it fits the band, the likelihood again, so the dots inside count most. Because the cloud slants, those dots also share a narrower range of speeds: reading the position has corrected the speed.
 
-In symbols, the **measurement model** $H$ picks out what the sensor reads: $\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$, with $H = [\,1 \;\; 0\,]$ and noise $n$ of variance $\textcolor{#4a8fe7}{R}$; the band is $\pm 2\sqrt{\textcolor{#4a8fe7}{R}}$ wide. Section 4's update becomes:
+In symbols, the **measurement model** $H$ picks out what the sensor reads: $\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$, with $H = [\,1 \;\; 0\,]$ and noise $n$ of variance $\textcolor{#4a8fe7}{R}$; the band spans $\pm 2\sqrt{\textcolor{#4a8fe7}{R}}$. Section 4's update becomes:
 
 $$
 \begin{aligned}
@@ -202,7 +202,7 @@ $$
 
 The second entry is 0 because the range does not depend on the speed. In the figure the curve is blue, a measurement model, and the tangent white and dashed. The residual uses the curve itself; only $S$, $K$ and $\bar{P}$ use the tangent. A nonlinear motion model is handled the same way.
 
-The tangent is right only near the estimate. Far from the pillar the curve is nearly straight. Near the bottom the tangent is nearly flat: it says moving 0.9 m changes the range by 0.11 m, while the curve says 0.47 m. The range looks weak next to the prior, so in the figure the estimate, 0.9 m off, moves only 0.22 m. The residual, the blue bar, does say the robot is elsewhere; the flat tangent hides it. Exactly beside the pillar $H$ and the gain are zero.
+The tangent is right only near the estimate. Far from the pillar the curve is nearly straight. Near the bottom the tangent is nearly flat: it says moving 0.9 m changes the range by 0.11 m, while the curve says 0.47 m. The range then looks insensitive to the position, so $K$ is small, and in the figure the estimate, 0.9 m off, moves only 0.22 m. The residual, the blue bar, does say the robot is elsewhere; the flat tangent hides it. Exactly beside the pillar $H$ and the gain are zero.
 
 </Section>
 
@@ -253,7 +253,7 @@ $$
 | $H^\kappa$ | the Jacobian of $h$ at $\mathbf{x}^\kappa$ |
 | $K^\kappa$ | the gain with $H^\kappa$ |
 
-At $\kappa = 0$ the last term vanishes and this is the EKF. The **iterated extended Kalman filter** (iEKF) repeats it, relinearizing each time, until the estimate stops; then $\bar{P} = (I - K H)\widehat{P}$ with the last $H$. The last term is what keeps the prior's part centred on the prior while the linearization point moves. This is **Gauss-Newton** (<L n={8} />) on the cost above (Bell and Cathey, 1993).
+At $\kappa = 0$ the last term vanishes and this is the EKF. The **iterated extended Kalman filter** (iEKF) repeats it, relinearizing each time, until the estimate stops; then $\bar{P} = (I - K H)\widehat{P}$ with the last $H$. This is **Gauss-Newton** (<L n={8} />) on the cost above (Bell and Cathey, 1993).
 
 Gauss-Newton usually settles in the dip nearest its start, as here, though nothing guarantees it. The figure's cost has a second dip past the pillar, because a range cannot tell which side the robot is on; the prior picks the side. The iEKF finds a peak of the posterior, here the highest, the **mode**, which for a bent $h$ is not its mean. And it never revisits earlier states, unlike the optimization of <L n={12} />.
 
@@ -267,13 +267,19 @@ Gauss-Newton usually settles in the dip nearest its start, as here, though nothi
 
 ## Running it
 
-Left out, the bias keeps the speed off, and $P$, which knows nothing of that drift, comes out too small. Section 6's trick fixes it: put it in the state, $\mathbf{x} = [\,p,\ v,\ b\,]$, and predict with $a - b$: $F$ gains a third column, $-F_w$, and $b$ stays as it is. Ranges never read $b$, but prediction correlates it with $p$ and $v$, so updates correct it. <L n={16} /> does the same with both IMU biases.
+Left out, the bias keeps the speed off, and $P$, which knows nothing of that drift, comes out too small. Section 6, where the position corrected the speed, shows the fix: put the bias in the state, $\mathbf{x} = [\,p,\ v,\ b\,]$, and predict with $a - b$:
+
+$$
+F = \begin{bmatrix} 1 & \Delta t & -\Delta t^2/2 \\ 0 & 1 & -\Delta t \\ 0 & 0 & 1 \end{bmatrix}, \qquad F_w = \begin{bmatrix} \Delta t^2/2 \\ \Delta t \\ 0 \end{bmatrix}
+$$
+
+$Q$ also gets a small noise on $b$, so the bias may drift slowly. Ranges never read $b$, but prediction correlates it with $p$ and $v$, so updates correct it. <L n={16} /> does the same with both IMU biases.
 
 From a belief about the start, the filter repeats:
 
 1. **Prediction step**, at every IMU reading: move the estimate, and carry $P$ with $F\widehat{P}F^\top + F_w Q F_w^\top$ (section 5).
 2. **Update step**, at every scan: for each range, linearize, compute the residual, $S$ and $K$, and correct (sections 6–7); iterate for an iEKF (section 8).
 
-Each scan in the figure reads three ranges, to the back wall and to both pillars, and applies them one after another. When their noises are independent ($R$ diagonal) and $h$ is linear, that equals stacking them; with the pillars, nearly. <L n={16} /> stacks. Without updates the bias carries the estimate away; with them it stays with the robot, and the bias estimate settles within its uncertainty of the true 0.03 m/s².
+Each scan in the figure reads three ranges, to the back wall and to both pillars, and applies them one after another. When their noises are independent ($R$ diagonal) and $h$ is linear, that equals stacking them; with the pillars nearly, since each range is linearized where the previous one left the estimate. <L n={16} /> stacks. Without updates the bias carries the estimate away; with them it stays with the robot, and the bias estimate settles within its uncertainty of the true 0.03 m/s².
 
 </Section>
