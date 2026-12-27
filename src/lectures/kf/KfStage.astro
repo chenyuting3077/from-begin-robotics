@@ -89,27 +89,27 @@ const { lang = 'en' } = Astro.props;
   const COMBINE = [
     'The prior: the position the IMU predicts, p̂, with variance P̂. Wider means less sure.',
     'The measurement: the position the range to the wall gives, z, with variance R.',
-    'Multiplied and normalized, the two give a Gaussian narrower than either, between them. K = P̂ / (P̂ + R) says how far it moves toward z.',
+    'Their product, normalized, is narrower than either. K = P̂ / (P̂ + R) says how far it moves toward z.',
   ];
   const PREDICT = [
-    'Sixty possible states (p, v), drawn from the belief, and the 2σ ellipse of its covariance P. Position and speed are not yet correlated: the ellipse is upright.',
-    'Each sample drives on for 2 s at its own speed: the fast ones, higher on the chart, end up further ahead. The ellipse slants: F P Fᵀ.',
-    'One acceleration error w moves a sample by w Δt²/2 in position and w Δt in speed, both from the same w, along the yellow slant: F_w Q F_wᵀ widens the ellipse that way.',
+    'Sixty samples (p, v) and the 2σ ellipse of P. Not yet correlated: the ellipse is upright.',
+    'Each sample drives 2 s at its own speed; faster ones end up further ahead. The ellipse slants: F P Fᵀ.',
+    'An acceleration error w moves a sample by w Δt²/2 and w Δt, along the yellow slant: F_w Q F_wᵀ widens it that way.',
   ];
   const UPDATE = [
-    'The prior after section 5’s prediction: the ellipse slants, so the faster samples are the ones further ahead.',
-    'The LiDAR reads the range to the wall behind: the blue band is every state with that position, ±2σ, at any speed. H = [1 0] picks the position out of the state.',
-    'The update keeps the samples the range agrees with. Because they lie along the slant, they also agree on a speed: the estimate moves in v, though v was never measured.',
+    'The prior from section 5: slanted, so faster samples are further ahead.',
+    'The blue band: every state the range allows, ±2σ, at any speed. H = [1 0] reads only the position.',
+    'The update weighs the samples by the band, so those inside count most. Along the slant they share a speed, so v moves though it was never measured.',
   ];
   const LIN = {
-    far: 'Far from the pillar, the range changes almost in step with the position: the curve is nearly straight, and its tangent at the estimate fits it well.',
-    near: 'Next to the pillar, the range bends to its lowest point. The tangent fits only close to the estimate; the yellow gaps are the errors the EKF makes by using it.',
-    flat: 'The estimate is at the bottom of the curve, the robot 0.9 m before it. There the tangent is nearly flat, so the EKF takes the range to say almost nothing about the position, and moves the estimate only a little toward the robot.',
+    far: 'Far from the pillar the curve is nearly straight, and the tangent fits it well.',
+    near: 'Near the pillar the curve bends. The yellow gaps are the errors the tangent makes.',
+    flat: 'At the bottom the tangent is nearly flat, so the EKF barely moves toward the robot, 0.9 m away.',
   };
   const ITER = [
-    'The cost adds how far a position is from the prior and how far its range is from the measured one, each over its variance. Its lowest point is the MAP estimate, the peak of the dashed true posterior. The second dip, past the pillar, is where the same range would also fit.',
-    'The EKF linearizes the range at the prior: the cost becomes a parabola, and the update lands at the parabola’s lowest point. Linearized far from the answer, it stops short, and its narrow belief claims more than it knows.',
-    'The iterated filter linearizes again where the last step landed. Each step is a Gauss-Newton step; after three, the estimate sits at the lowest point of the cost near where it started.',
+    'The cost: distance from the prior plus range error, each over its variance. Its lowest point is the MAP estimate; the second dip fits the same range from the other side.',
+    'The EKF linearizes at the prior: the cost becomes a parabola, and one step lands at its bottom, short of the answer.',
+    'The iEKF relinearizes where each step lands (Gauss-Newton); after three steps it sits at the nearest lowest point.',
   ];
 
   runStage(
@@ -131,7 +131,7 @@ const { lang = 'en' } = Astro.props;
       iterPanel: () => { iter(+iStep.pick, since(iStep)); $('iterNow').textContent = t(ITER[+iStep.pick]); },
       runPanel: () => {
         runView(rMode.pick === 'kf' ? 'kf' : 'none', performance.now() / 1000);
-        $('runNow').textContent = t(rMode.pick === 'kf' ? 'The bias is now in the state. Each IMU reading predicts; once a second, the ranges to the wall and to both pillars update the position, and through it the speed and the bias. The estimate stays with the real robot.' : 'Only the IMU: the belief keeps spreading, and the accelerometer’s bias, never corrected, carries the estimate further and further ahead.');
+        $('runNow').textContent = t(rMode.pick === 'kf' ? 'Bias in the state. Each IMU reading predicts; each scan updates the position, and through it the speed and bias.' : 'IMU only: the belief spreads, and the bias carries the estimate ahead.');
       },
     },
     () => {},

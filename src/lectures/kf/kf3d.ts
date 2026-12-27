@@ -18,10 +18,20 @@ const ease = (x: number) => { const c = min(1, max(0, x)); return c * c * (3 - 2
 /** Curves of a belief stand on the floor at BELL_Y, between the lane and the inner wall; charts hang on the inner wall at CHART_Y. */
 const BELL_Y = 1.95, CHART_Y = 2.57, CX0 = 3.1, CX1 = 8.9, CZ1 = 2.1;
 
-function corridor() {
+/** The corridor of lecture 1; `open` takes away the near wall and the pillars, which stand in front of the charts, and `stub` keeps a low marker for the pillar a range is measured to. */
+function corridor(open = false, stub?: number) {
   const scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(2, -4, 12); scene.add(sun, new THREE.HemisphereLight(0xdfe7ee, 0x1a1c1e, 1.4));
   world(scene);
+  if (open) {
+    const gone: THREE.Object3D[] = [];
+    scene.traverse(o => { if ((o instanceof THREE.Mesh || o instanceof THREE.LineSegments) && (o.position.y < 0 || (o instanceof THREE.Mesh && o.geometry instanceof THREE.CylinderGeometry))) gone.push(o); });
+    gone.forEach(o => o.removeFromParent());
+    if (stub !== undefined) {
+      const p = K.PILLARS[stub], m = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, MOUNT + 0.1, 32), new THREE.MeshStandardMaterial({ color: 0xaeb3b8, roughness: 0.85 }));
+      m.rotation.x = Math.PI / 2; m.position.set(p.x, p.y, (MOUNT + 0.1) / 2); scene.add(m);
+    }
+  }
   // the pillars and crates by the outer wall stand between the camera and the robot, so they are drawn see-through
   scene.traverse(o => { if (o instanceof THREE.Mesh && (o.geometry instanceof THREE.CylinderGeometry || (o.geometry instanceof THREE.BoxGeometry && o.position.z < 0.5))) Object.assign(o.material, { transparent: true, opacity: 0.28, depthWrite: false }); });
   return scene;
@@ -193,13 +203,13 @@ export function createDriveView(box: HTMLElement, overlay: string) {
     d.tag(`σ = ${fmt(sqrt(b.pp))} m`, V(b.x[0], BELL_Y, 0), green || !slow ? GREEN : ORANGE, 0, 16);
     const err = `error ${fmt(abs(b.x[0] - tr.p))} m`;
     title(d.g, d.w, mode === 'cycle' ? `${err} · speed ${fmt(b.x[1])} m/s, really ${fmt(tr.v)}` : mode === 'kf' ? `${err} · bias ${fmt(b.x[2], 3)} m/s², really ${K.BIAS}` : `prediction only: ${err}`, mode === 'none' ? ORANGE : GREEN);
-    keys(d.g, d.w, d.h, mode === 'none' ? 'grey: the real robot · green: the estimate' : 'grey: the real robot · blue: a scan');
+    keys(d.g, d.w, d.h, mode === 'none' ? 'grey: the real robot · green: the estimate' : slow ? 'orange: prior · blue: range · green: posterior' : 'orange: the belief · green: just after a scan');
   };
 }
 
 /** Section 4: one prior and one measurement of the position, multiplied; `step` 0 shows the prior, 1 adds the measurement, 2 the product. */
 export function createCombineView(box: HTMLElement, overlay: string) {
-  const f = figure(box, overlay, 40, [5.3, -2.6, 3.4], [5.3, 1.9, 0.55]), scene = corridor();
+  const f = figure(box, overlay, 40, [5.3, -2.6, 3.4], [5.3, 1.9, 0.55]), scene = corridor(true);
   const X = 5.0, P = 0.4, Z = 5.6, real = bot(scene, WHITE, 0.3), est = bot(scene, GREEN, 0.95), ray = beam(scene, BLUE);
   const prior = bell(scene, f.L, ORANGE), meas = bell(scene, f.L, BLUE), post = bell(scene, f.L, GREEN);
   at(real, 5.45);
@@ -219,7 +229,7 @@ export function createCombineView(box: HTMLElement, overlay: string) {
 
 /** Sections 5 and 6: a belief about position and speed, as samples and their 2σ ellipse on a chart on the inner wall, the robot below it. */
 export function createChartView(box: HTMLElement, overlay: string) {
-  const f = figure(box, overlay, 40, [5.6, -3.6, 2.6], [5.6, 2.0, 1.1]), scene = corridor(), ch = chart(scene, f.L, -0.1, 1.3);
+  const f = figure(box, overlay, 40, [5.6, -3.6, 2.6], [5.6, 2.0, 1.1]), scene = corridor(true), ch = chart(scene, f.L, -0.1, 1.3);
   const me = bot(scene, GREEN, 0.95), ring = f.L.curve(scene, ORANGE, 3), after = f.L.curve(scene, GREEN, 3), drop = f.L.curve(scene, GREY, 1.5, true), ray = beam(scene, BLUE);
   const band = new THREE.Mesh(new THREE.PlaneGeometry(1, CZ1 - 0.12), new THREE.MeshBasicMaterial({ color: BLUE, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }));
   band.rotation.x = Math.PI / 2; scene.add(band);
@@ -248,7 +258,7 @@ export function createChartView(box: HTMLElement, overlay: string) {
     at(me, P.x[0]); drop.set([toV(P.x), V(P.x[0], CHART_Y - 0.02, 0.02)]);
     noise.g.visible = step === 2; if (step === 2) { const a = toV(P.x), b = ch.to(P.x[0] + 0.7 * K.LONG * K.LONG / 2, P.x[1] + 0.7 * K.LONG); noise.set(a.clone().setY(CHART_Y - 0.05), b.clone().sub(a), b.distanceTo(a)); }
     const d = f.draw([scene]); if (!d) return; tick(d);
-    if (step === 2) d.tag('one acceleration error: Δt²/2 in p, Δt in v', ch.to(P.x[0] + 1.3, P.x[1] + 0.6), YELLOW);
+    if (step === 2) d.tag('one error w: Δt²/2 in p, Δt in v', ch.to(5.0, 1.45), YELLOW);
     title(d.g, d.w, ['Now: p and v not correlated', `F P Fᵀ: each sample drives on ${K.LONG} s`, 'F_w Q F_wᵀ: the noise widens it on a slant'][step], [ORANGE, ORANGE, YELLOW][step]);
     keys(d.g, d.w, d.h, 'dots: possible (p, v) · orange: 2σ ellipse');
   };
@@ -266,14 +276,14 @@ export function createChartView(box: HTMLElement, overlay: string) {
     if (step >= 1) d.tag(`z = ${fmt(z)} m`, ch.to(z, 1.22), BLUE, 0, -8);
     if (step === 2) d.tag(`speed ${fmt(prior.x[1])} → ${fmt(post.x[1])} m/s`, toV(post.x), GREEN, 110, -6);
     title(d.g, d.w, ['The prior of section 5: p and v correlated', 'A range to the wall: nothing about v', 'The update: p is pinned, and v moves too'][step], [ORANGE, BLUE, GREEN][step]);
-    keys(d.g, d.w, d.h, step === 2 ? 'bright: the samples the range agrees with' : step === 1 ? 'blue: the range, ±2σ' : 'dots: possible (p, v) · orange: 2σ ellipse');
+    keys(d.g, d.w, d.h, step === 2 ? 'bright: the samples that fit the range best' : step === 1 ? 'blue: the range, ±2σ' : 'dots: possible (p, v) · orange: 2σ ellipse');
   };
   return { predict, update };
 }
 
 /** Section 7: the range to the pillar as a curve over the position, and its tangent at the estimate, which the EKF uses instead. */
 export function createLinearizeView(box: HTMLElement, overlay: string) {
-  const f = figure(box, overlay, 40, [6.0, -3.7, 2.6], [6.0, 2.0, 1.1]), scene = corridor(), ch = chart(scene, f.L, 0, 4);
+  const f = figure(box, overlay, 40, [6.0, -3.7, 2.6], [6.0, 2.0, 1.1]), scene = corridor(true, 1), ch = chart(scene, f.L, 0, 4);
   const real = bot(scene, WHITE, 0.3), est = bot(scene, ORANGE, 0.95), ray = beam(scene, BLUE);
   const hCurve = f.L.curve(scene, WHITE, 3), tangent = f.L.curve(scene, GREEN, 3), zLine = f.L.curve(scene, BLUE, 2, true), xLine = f.L.curve(scene, ORANGE, 2, true);
   const step = arrow(scene, YELLOW);
@@ -294,7 +304,7 @@ export function createLinearizeView(box: HTMLElement, overlay: string) {
     d.tag('range h(p)', ch.to(4.0, K.pillarRange(3.8)), WHITE, 0, -6);
     d.tag('tangent: H', ch.to(c.estimate - 1.2, line(c.estimate - 1.2)), GREEN, -10, -14);
     d.tag(`z = ${fmt(z)} m`, ch.to(CX1 - 0.5, z), BLUE, 0, -12);
-    d.tag('the pillar', PILLAR_AT(1).setZ(2.3), WHITE, 0, -8);
+    d.tag('the pillar', PILLAR_AT(1).setZ(0), WHITE, 0, 16);
     if (which === 'flat') d.tag(`the EKF’s step: ${fmt(abs(move))} m of ${fmt(abs(c.estimate - c.truth))}`, V(c.estimate, K.LANE - 0.55, 0.1), YELLOW, 0, 22);
     title(d.g, d.w, { far: 'Far from the pillar: nearly straight', near: 'Next to the pillar: the curve bends', flat: 'At the bottom: the tangent is nearly flat' }[which], { far: GREEN, near: YELLOW, flat: ORANGE }[which]);
     keys(d.g, d.w, d.h, which === 'flat' ? 'grey: the real robot · yellow: the EKF’s step' : 'orange: the estimate · yellow: the tangent’s error');
@@ -303,7 +313,7 @@ export function createLinearizeView(box: HTMLElement, overlay: string) {
 
 /** Section 8: the cost of one update over the position, on the inner wall; the prior, the true posterior and the filter's belief on the floor. `step` 0 is the cost, 1 one Gauss-Newton step, the EKF, 2 steps repeated, the iterated filter. */
 export function createIterateView(box: HTMLElement, overlay: string) {
-  const f = figure(box, overlay, 40, [6.0, -3.9, 2.8], [6.0, 2.0, 1.05]), scene = corridor(), TOP = 60, ch = chart(scene, f.L, 0, TOP, 1.2);
+  const f = figure(box, overlay, 40, [6.0, -3.9, 2.8], [6.0, 2.0, 1.05]), scene = corridor(true, 1), TOP = 60, ch = chart(scene, f.L, 0, TOP, 1.2);
   const real = bot(scene, WHITE, 0.3), est = bot(scene, GREEN, 0.95), ray = beam(scene, BLUE);
   const J = f.L.curve(scene, WHITE, 3), para = f.L.curve(scene, GREEN, 3), mark = f.L.curve(scene, GREEN, 2, true);
   const prior = bell(scene, f.L, ORANGE), truthBell = bell(scene, f.L, WHITE, true), mine = bell(scene, f.L, GREEN);
@@ -319,10 +329,10 @@ export function createIterateView(box: HTMLElement, overlay: string) {
     ray.set(K.MAP1.truth, PILLAR_AT(1));
     const d = f.draw([scene]); if (!d) return;
     for (const p of [4, 5, 6, 7, 8]) d.tag(`${p} m`, ch.to(p, 0), GREY, 0, 12);
-    d.tag('cost', ch.to(4.6, min(TOP, K.cost1(4.6))), WHITE, 26, 0);
-    d.tag('lowest', ch.to(low, 0), WHITE, 0, 12);
+    d.tag('cost', ch.to(8.4, min(TOP, K.cost1(8.4))), WHITE, -26, 0);
+    d.tag('lowest', ch.to(low, 0), WHITE, -40, 30);
     d.tag('prior', V(K.MAP1.prior - 1.1, BELL_Y, 0.1), ORANGE);
-    if (n >= 0) { d.tag(n === 0 ? 'linearized at the prior' : `linearized at step ${n}`, ch.to(from, min(TOP, lin.cost(from))), GREEN, -80, -4); d.tag(`${fmt(to)} m`, top, GREEN, 34, -10); }
+    if (n >= 0) { d.tag(n === 0 ? 'linearized at the prior' : `linearized at step ${n}`, ch.to(from, min(TOP, lin.cost(from))), GREEN, -80, -16); d.tag(`${fmt(to)} m`, top, GREEN, 34, -10); }
     title(d.g, d.w, ['The cost: its lowest point is the MAP', 'EKF: one parabola, one step', `iEKF: linearize again · step ${n + 1}`][step], [WHITE, GREEN, GREEN][step]);
     keys(d.g, d.w, d.h, 'dashed: the true posterior · blue: the range');
   };
