@@ -35,6 +35,10 @@ npm run dev
 ## 寫講義
 
 - [.claude/skills/lecture](.claude/skills/lecture/SKILL.md)：寫一講的步驟與檢查
+- [.claude/skills/design-figure](.claude/skills/design-figure/SKILL.md)：設計一張圖
+- [.claude/skills/zh-terms](.claude/skills/zh-terms/SKILL.md)：定中文術語
+- [.claude/skills/scene-data](.claude/skills/scene-data/SKILL.md)：圖的真實資料
+- [.claude/agents](.claude/agents)：審查、讀論文、寫與審中文版的 agent
 - [docs/lecture-guidelines.md](docs/lecture-guidelines.md)：講義製作規範
 - [docs/zh-glossary.md](docs/zh-glossary.md)：中文版術語表
 - [CONTRIBUTING.md](CONTRIBUTING.md)：PR 的檢查與審查依據
