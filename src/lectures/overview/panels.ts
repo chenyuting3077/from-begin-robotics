@@ -3,10 +3,11 @@ import { canvas, disc, font, path, segment } from '../../lib/canvas';
 import { BLUE, GREEN, GREY, ORANGE, WHITE } from '../../lib/colors';
 import { $, input } from '../../lib/dom';
 import { label, press } from '../../lib/figure';
+import { t } from '../../lib/i18n';
 import { START, PHOTO, startFit } from './fits';
 import { SIZE } from './scene';
 import { basis, count, error as shError, evaluate, project, target } from './sh';
-import { Fit, seeded, shape } from './splat2d';
+import { backward, Fit, MX, MY, seeded, shape } from './splat2d';
 import { dots, house, initialize3, lookAt, march, orbit, PHOTO_YAWS, render3, solid3, sparse, splats, toScreen, type Camera, type Splat, type V3 } from './splat3d';
 
 type Ctx = CanvasRenderingContext2D;
@@ -27,11 +28,12 @@ function paint(g: Ctx, rgb: Float64Array, x: number, y: number, side: number, n 
   g.strokeStyle = '#333'; g.lineWidth = 1; g.strokeRect(x - 0.5, y - 0.5, side + 1, side + 1);
 }
 
-/** Two images side by side, with a caption above each, as large as the canvas allows. */
+/** Two images side by side, with a caption above each, as large as the canvas allows; returns where the right one is. */
 function pair(g: Ctx, w: number, h: number, left: Float64Array, right: Float64Array, names: [string, string]) {
   const side = min((w - 36) / 2, h - 34), x = (w - 2 * side - 16) / 2;
   paint(g, left, x, 30, side); paint(g, right, x + side + 16, 30, side);
-  label(g, names[0], [x + side / 2, 14], GREY); label(g, names[1], [x + side * 1.5 + 16, 14], WHITE);
+  label(g, names[0], [x + side / 2, 14], GREY, 'center', side + 12); label(g, names[1], [x + side * 1.5 + 16, 14], WHITE, 'center', side + 12);
+  return { x: x + side + 16, y: 30, side };
 }
 
 const HOUSE = house(), TRAINED = house(true), CENTRE: V3 = [0, 0.8, 0], SKY: V3 = [0.55, 0.75, 0.95], DARK: V3 = [0.09, 0.09, 0.09], BLACK: V3 = [0, 0, 0], VIEW = 200;
@@ -490,7 +492,8 @@ export function circleFigure() {
 }
 
 /** Section 4, colour in 3D: the 16 spherical harmonics, and the colour wanted next to their sum. A click on a pattern leaves it out. */
-export function shFigure() {
+/** Section 5, the colour: the 16 spherical harmonics of bands 0 to 3, and the colour their weighted sum gives over the sphere of directions. */
+export function basisFigure() {
   const k = project(), TILT = 20 * DEGREE, off = new Array(16).fill(false), hits: [number, number, number][] = [];
   // Largest size of each pattern on the sphere, to paint them all at the same strength.
   const peak = new Array(16).fill(0);
@@ -498,22 +501,26 @@ export function shFigure() {
     const th = ((i + 0.5) / 40) * PI, ph = ((j + 0.5) / 80) * 2 * PI, b = basis(sin(th) * cos(ph), cos(th), sin(th) * sin(ph));
     b.forEach((v, n) => (peak[n] = max(peak[n], Math.abs(v))));
   }
-  const ball = (g: Ctx, cx: number, cy: number, r: number, yaw: number, color: (x: number, y: number, z: number) => number[]) => {
-    const cell = r > 50 ? 2 : 1.5, n = Math.ceil((2 * r) / cell), img = g.createImageData(n, n);
+  const ball = (g: Ctx, cx: number, cy: number, r: number, color: (x: number, y: number, z: number) => number[], shade = 0) => {
+    const n = Math.ceil(2 * r * (devicePixelRatio || 1)), img = g.createImageData(n, n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const vx = ((i + 0.5) * cell - r) / r, vy = (r - (j + 0.5) * cell) / r, q = 1 - vx * vx - vy * vy, at = 4 * (j * n + i);
-      if (q < 0) continue;
-      // From the view to the world: tilt the ball towards the reader, then turn it about its vertical axis.
-      const vz = sqrt(q), ty = vy * cos(TILT) - vz * sin(TILT), tz = vy * sin(TILT) + vz * cos(TILT);
-      const c = color(vx * cos(yaw) + tz * sin(yaw), ty, -vx * sin(yaw) + tz * cos(yaw));
-      for (let ch = 0; ch < 3; ch++) img.data[at + ch] = 255 * min(1, max(0, c[ch]));
-      img.data[at + 3] = 255;
+      const vx = ((i + 0.5) / n) * 2 - 1, vy = 1 - ((j + 0.5) / n) * 2, d = hypot(vx, vy), at = 4 * (j * n + i);
+      if (d > 1 + 2 / n) continue;
+      // From the view to the world: tilt the ball towards the reader.
+      const vz = sqrt(max(0, 1 - d * d)), ty = vy * cos(TILT) - vz * sin(TILT), tz = vy * sin(TILT) + vz * cos(TILT);
+      const c = color(vx, ty, tz), lit = 1 - shade + shade * max(0, -0.4 * vx + 0.5 * vy + 0.77 * vz);
+      for (let ch = 0; ch < 3; ch++) img.data[at + ch] = 255 * min(1, max(0, c[ch] * lit));
+      img.data[at + 3] = 255 * min(1, max(0, (1 - d) * n / 2 + 0.5));
     }
     const tmp = document.createElement('canvas'); tmp.width = tmp.height = n; tmp.getContext('2d')!.putImageData(img, 0, 0);
-    g.imageSmoothingEnabled = true; g.drawImage(tmp, cx - r, cy - r, n * cell, n * cell);
-    g.strokeStyle = '#333'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+    g.imageSmoothingEnabled = true; g.drawImage(tmp, cx - r, cy - r, 2 * r, 2 * r);
   };
-  const fig = $<HTMLCanvasElement>('shFig'), page = document.createElement('canvas');
+  const ZERO = [0.13, 0.13, 0.14], POS = [0.94, 0.47, 0.22], NEG = [0.33, 0.6, 0.95];
+  const pattern = (n: number, on: boolean) => (x: number, y: number, z: number) => {
+    const v = basis(x, y, z)[n] / peak[n], t = Math.abs(v) ** 0.8, c = ZERO.map((z0, ch) => z0 + ((v > 0 ? POS : NEG)[ch] - z0) * t);
+    return on ? c : Array(3).fill(0.26 + 0.22 * Math.sign(v) * t);
+  };
+  const fig = $<HTMLCanvasElement>('basisFig'), page = document.createElement('canvas');
   let drawn = '';
   fig.style.cursor = 'pointer';
   fig.onclick = e => {
@@ -521,33 +528,31 @@ export function shFigure() {
     if (hit) { off[hits.indexOf(hit)] = !off[hits.indexOf(hit)]; drawn = ''; }
   };
   return () => {
-    const degree = +input('degree').value, yaw = 0, { g, w, h } = canvas('shFig');
-    const key = [w, h, degree, yaw, off.join()].join();
+    const degree = +input('shBand').value, { g, w, h } = canvas('basisFig');
+    const key = [w, h, degree, off.join()].join();
     if (key !== drawn) {
       drawn = key;
       const s = devicePixelRatio || 1; page.width = w * s; page.height = h * s;
       const p = page.getContext('2d')!; p.setTransform(s, 0, 0, s, 0, 0);
-      const row = min((h * 0.5) / 4, (w - 40) / 8), rs = row * 0.42;
+      const left = 62, row = min((h * 0.5) / 4, (w - left - 10) / 7), rs = row * 0.42, mid = left + (w - left) / 2;
       hits.length = 0;
       for (let l = 0; l < 4; l++) for (let m = 0; m <= 2 * l; m++) {
-        const n = l * l + m, x = w / 2 + (m - l) * row, y = 8 + row * (l + 0.5);
+        const n = l * l + m, x = mid + (m - l) * row, y = 8 + row * (l + 0.5);
         hits.push([x, y, rs]);
-        p.globalAlpha = n < count(degree) && !off[n] ? 1 : 0.4;
-        ball(p, x, y, rs, yaw, (a, b, c) => { const v = basis(a, b, c)[n] / peak[n]; return v > 0 ? [0.88 * v, 0.4 * v, 0.18 * v] : [-0.29 * v, -0.56 * v, -0.9 * v]; });
-        p.globalAlpha = 1;
+        ball(p, x, y, rs, pattern(n, n < count(degree) && !off[n]), 0.35);
       }
       p.font = font(13); p.fillStyle = GREY; p.textAlign = 'left'; p.textBaseline = 'middle';
-      for (let l = 0; l < 4; l++) p.fillText(`degree ${l}`, 8, 8 + row * (l + 0.5));
-      const top = 8 + 4 * row + 28, rb = min((w - 60) / 4, (h - top - 8) / 2), cy = top + rb;
-      ball(p, w / 4 + 6, cy, rb, yaw, target);
-      ball(p, (3 * w) / 4 - 6, cy, rb, yaw, (a, b, c) => evaluate(k, degree, a, b, c, off));
-      hint(p, 'Click a pattern to leave it out', w, 0);
-      label(p, 'The colour we want', [w / 4 + 6, top - 12], GREY); label(p, 'The sum of the bright patterns', [(3 * w) / 4 - 6, top - 12], WHITE);
+      for (let l = 0; l < 4; l++) p.fillText(t(`band ${l}`), 8, 8 + row * (l + 0.5));
+      const top = 8 + 4 * row + 30, rb = min(0.2 * w, (h - top - 14) / 2), cy = top + rb;
+      ball(p, w / 4 + 6, cy, rb, target);
+      ball(p, (3 * w) / 4 - 6, cy, rb, (a, b, c) => evaluate(k, degree, a, b, c, off));
+      p.font = font(28); p.fillStyle = GREY; p.textAlign = 'center'; p.fillText('≈', w / 2, cy);
+      label(p, 'The colour we want', [w / 4 + 6, top - 12], GREY); label(p, 'The sum of the patterns in colour', [(3 * w) / 4 - 6, top - 12], WHITE);
       const used = Array.from({ length: count(degree) }, (_, i) => i).filter(i => !off[i]).length;
-      $('shNow').textContent = `${used} of 16 patterns in the sum, so ${used} weights per colour channel, ${3 * used} per Gaussian. Mean difference from the colour we want: ${(shError(k, degree, off) * 100).toFixed(1)}% of full brightness.`;
+      $('basisNow').textContent = t(`${used} of 16 patterns in the sum, so ${used} coefficients per colour channel, ${3 * used} per Gaussian. Mean difference from the colour we want: ${(shError(k, degree, off) * 100).toFixed(1)}% of full brightness.`);
     }
     g.drawImage(page, 0, 0, w, h);
-    $('degreev').textContent = String(degree);
+    $('shBandv').textContent = String(degree);
   };
 }
 
@@ -555,7 +560,7 @@ export function shFigure() {
 export function projectionFigure() {
   const F = 1, HALF = 0.75, DEPTH = 3.5, S1 = 0.9, S2 = 0.22;
   return () => {
-    const x0 = +input('side').value, theta = +input('lean').value * DEGREE, { g, w, h } = canvas('projFig');
+    const x0 = +input('side').value, theta = 90 * DEGREE, { g, w, h } = canvas('projFig');
     const p = new Float64Array([x0, DEPTH, Math.log(S1), Math.log(S2), theta, 0, 0, 0, 0]), f = shape(p);
     const density = (x: number, z: number) => { const dx = x - x0, dz = z - DEPTH; return exp(-0.5 * (f.A * dx * dx + 2 * f.B * dx * dz + f.C * dz * dz)); };
     // The world, seen from above: the camera at the bottom looks up.
@@ -578,8 +583,7 @@ export function projectionFigure() {
     g.strokeStyle = '#262626'; g.lineWidth = 1; segment(g, [U(-HALF), B], [U(HALF), B]);
     path(g, { color: GREEN }, us.map((u, i) => [U(u), V(truth[i] / peak)]), 3);
     path(g, { color: WHITE, implicit: true }, us.map(u => [U(u), V(exp(-0.5 * ((u - u0) / sigma) ** 2))]), 2);
-    $('sidev').textContent = x0.toFixed(1); $('leanv').textContent = `${Math.round(theta / DEGREE)}°`;
-    $('projNow').textContent = `On the screen: σ′ = ${sigma.toFixed(3)}. The splat is centred at u = ${u0.toFixed(2)}, where the true footprint peaks at u = ${us[truth.indexOf(peak)].toFixed(2)}.`;
+    $('sidev').textContent = x0.toFixed(1);
   };
 }
 
@@ -618,11 +622,15 @@ export function blendFigure() {
   };
 }
 
-/** Sections 7 to 9: the fit in real time, with or without Adaptive Density Control. */
+/** Sections 7 to 9: the fit in real time, with or without Adaptive Density Control, and the gradient that moves each Gaussian. */
 export function liveFigure(id: string, withChoice: boolean) {
   const LAST = 2000;
-  let density = withChoice, fit: Fit, losses: number[], running = false;
-  const reset = () => { fit = startFit(density ? START.adc : START.fixed, density); losses = []; running = false; $(`${id}Run`).textContent = 'Start'; };
+  let density = withChoice, fit: Fit, losses: number[], running = false, reach = 0;
+  const reset = () => {
+    fit = startFit(density ? START.adc : START.fixed, density); losses = []; running = false; reach = 0; $(`${id}Run`).textContent = 'Start';
+    // the gradient before the first step, so that the arrows show before Start
+    fit.loss = backward(fit.gs, PHOTO, SIZE, SIZE).loss;
+  };
   $(`${id}Run`).onclick = () => { if (fit.done >= LAST) reset(); running = !running; $(`${id}Run`).textContent = running ? 'Pause' : 'Start'; };
   $(`${id}Reset`).onclick = reset;
   if (withChoice) {
@@ -631,19 +639,55 @@ export function liveFigure(id: string, withChoice: boolean) {
     press('adcOn', 'adcOff');
   }
   reset();
+  const readout = () => {
+    if (fit.done >= LAST) return `${LAST} iterations done: the Image is close to the photo. Press Again to start over.`;
+    if (running) return density
+      ? 'Each iteration moves every Gaussian a little; every 100 iterations density control clones or splits the Gaussians that the gradient keeps pushing.'
+      : 'Each iteration renders the Image, compares it with the photo, and Adam moves every Gaussian a little, guided by its blue arrow.';
+    if (fit.done) return 'Paused: the blue arrows are the gradients of the last iteration.';
+    return 'Before the first step: each blue arrow points the way the gradient would move its Gaussian. Press Start.';
+  };
   return () => {
     // Steps for at most 12 ms of every frame, so that the page stays smooth.
     const until = performance.now() + 12;
     while (running && fit.done < LAST && performance.now() < until) { fit.step(); losses.push(fit.loss); }
     if (fit.done >= LAST && running) { running = false; $(`${id}Run`).textContent = 'Again'; }
     const { g, w, h } = canvas(`${id}Fig`), top = h * 0.62;
-    pair(g, w, top, PHOTO, fit.img, ['The photo', `Rendered from the Gaussians, iteration ${fit.done}`]);
+    const img = pair(g, w, top - 20, PHOTO, fit.img, ['The photo', 'The Image of the Gaussians']);
+    // −∂L/∂μ of each Gaussian, as long as a few pixels: the longest quarter are drawn at full length.
+    const k = img.side / SIZE, lengths = fit.gs.map(q => Math.hypot(q.grad[MX], q.grad[MY])), ranked = [...lengths].sort((a, b) => a - b);
+    const quarter = ranked[Math.floor(ranked.length * 0.75)] || 0;
+    reach = reach ? reach + (quarter - reach) * 0.1 : quarter;
+    g.save(); g.beginPath(); g.rect(img.x, img.y, img.side, img.side); g.clip();
+    fit.gs.forEach((q, i) => {
+      const n = lengths[i];
+      if (!reach || n < 1e-12) return;
+      const long = min(1, n / reach) * min(18, img.side * 0.08), from: [number, number] = [img.x + q.p[MX] * k, img.y + q.p[MY] * k];
+      const to: [number, number] = [from[0] - (q.grad[MX] / n) * long, from[1] - (q.grad[MY] / n) * long];
+      if (long < 5) return;
+      gradientArrow(g, from, to);
+    });
+    g.restore();
+    g.font = font(12); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = BLUE;
+    g.fillText('blue: −gradient of the loss for each position', w / 2, img.y + img.side + 12);
     const box = { l: 46, r: w - 12, t: top + 22, b: h - 22 }, Y = (v: number) => box.t + ((log10(0.1) - log10(v)) / (log10(0.1) - log10(0.004))) * (box.b - box.t);
     g.strokeStyle = '#262626'; g.lineWidth = 1; g.fillStyle = GREY; g.textAlign = 'right'; g.textBaseline = 'middle';
     [0.1, 0.03, 0.01, 0.004].forEach(v => { segment(g, [box.l, Y(v)], [box.r, Y(v)]); g.fillText(String(v), box.l - 6, Y(v)); });
     g.textAlign = 'left'; g.fillText('L1 loss, by iteration: lower is closer to the photo', box.l, box.t - 12);
     if (!fit.done) { g.textAlign = 'center'; g.fillStyle = '#cfcfcf'; g.fillText('Press Start: the Gaussians learn, and the loss falls', (box.l + box.r) / 2, (box.t + box.b) / 2); }
     if (losses.length > 1) path(g, { color: density ? GREEN : BLUE }, losses.map((v, i) => [box.l + (i / LAST) * (box.r - box.l), Y(max(0.004, min(0.1, v)))]), 2);
-    $(`${id}Now`).textContent = `${fit.gs.length} Gaussians. L1 = ${fit.loss.toFixed(4)}.` + (density ? ` So far ${fit.cloned} cloned, ${fit.split} split, ${fit.removed} removed.` : '');
+    g.textAlign = 'right'; g.fillStyle = '#e5e5e5';
+    g.fillText(`iteration ${fit.done} · ${fit.gs.length} Gaussians · L1 = ${fit.loss.toFixed(4)}`, box.r - 4, box.t + 10);
+    if (density) g.fillText(`${fit.cloned} cloned · ${fit.split} split · ${fit.removed} removed`, box.r - 4, box.t + 27);
+    const now = readout();
+    if ($(`${id}Now`).textContent !== now) $(`${id}Now`).textContent = now;
   };
+}
+
+/** A thin arrow with a dark edge, so that it shows on the blue sky of the photo too. */
+function gradientArrow(g: Ctx, from: [number, number], to: [number, number]) {
+  const dx = to[0] - from[0], dy = to[1] - from[1], d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, head = min(5, d * 0.5);
+  const tip = () => { g.beginPath(); g.moveTo(...to); g.lineTo(to[0] - ux * head - uy * head * 0.6, to[1] - uy * head + ux * head * 0.6); g.lineTo(to[0] - ux * head + uy * head * 0.6, to[1] - uy * head - ux * head * 0.6); g.closePath(); };
+  g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3; segment(g, from, to); tip(); g.stroke();
+  g.strokeStyle = g.fillStyle = BLUE; g.lineWidth = 1.6; segment(g, from, [to[0] - ux * head * 0.6, to[1] - uy * head * 0.6]); tip(); g.fill();
 }

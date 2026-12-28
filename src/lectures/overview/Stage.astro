@@ -1,90 +1,74 @@
 ---
 import Flow from '../../components/Flow.astro';
 import Slider from '../../components/Slider.astro';
+import MechPanels from './MechPanels.astro';
 import '../../styles/figures.css';
+import { t, type Lang } from '../../lib/i18n';
+import './zh';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
 ---
 <div class="panel snug" id="taskPanel">
-  <h3>Novel-view synthesis: drag the new Camera, and 3DGS draws its view as you move</h3>
-  <canvas class="fill" id="taskFig" style="--ar:2.5;touch-action:none;cursor:grab" role="img" aria-label="A house seen from above with four photo cameras and a new green camera, the four photos, and the view the new camera should see"></canvas>
+  <div class="scene3d" id="taskFig" style="aspect-ratio:1.7" role="img" aria-label={t("Left: the trained scene with the photo cameras around the table and a green new camera; right: the image of the new camera", lang)}><canvas class="ov" id="taskOv"></canvas></div>
+  <p class="cap"><b>{t("No photo was taken from the new Camera; its image is drawn from the trained 3D Gaussians.", lang)}</b> {t("Drag the right half to move the new Camera, the left half to turn the view.", lang)}</p>
 </div>
-<div class="panel snug" id="goalPanel" hidden>
-  <h3>Drag any image to turn the house: points leave holes, NeRF fills them but lags, 3DGS splats are whole and keep up</h3>
-  <canvas class="fill" id="goalFig" style="--ar:1.75;touch-action:none;cursor:grab" role="img" aria-label="The same house drawn as points, with holes; by asking along every ray as NeRF does, slow and with walls missing when few points are asked; and by splatting, whole and fast. Below, one ray of the middle image with its points passing a thin wall"></canvas>
-  <Slider id="samples" label="Points asked along each ray" min={4} max={64} step={4} value={8} />
+<div class="panel snug" id="blobPanel" hidden>
+  <div class="scene3d" id="blobFig" style="aspect-ratio:1.3" role="img" aria-label={t("One 3D Gaussian in space: a soft orange blob, its one-standard-deviation ellipsoid drawn as a wire frame, its mean, the bell curve of G along its longest axis, and its 3 by 3 covariance matrix", lang)}><canvas class="ov" id="blobOv"></canvas></div>
+  <p class="cap"><b>{t("One 3D Gaussian: its mean μ sets where it is, its covariance Σ its shape.", lang)}</b> {t("Pick a shape; drag to turn.", lang)}</p>
+  <div class="now"><div class="choice"><button id="gRound" aria-pressed="true">{t("Round", lang)}</button><button id="gLong" aria-pressed="false">{t("Stretched", lang)}</button><button id="gTurned" aria-pressed="false">{t("Stretched and turned", lang)}</button></div></div>
 </div>
-<div class="panel snug" id="lookPanel" hidden>
-  <h3>A 3DGS scene is thousands of 3D Gaussians; rasterization turns them into the 2D splats of a Camera's image</h3>
-  <canvas class="fill" id="lookFig" style="--ar:1.55;touch-action:none;cursor:grab" role="img" aria-label="The house of 3D Gaussians and a Camera that can be dragged; rasterizing moves the view into the Camera, where the Gaussians are flat splats that make its image"></canvas>
-  <div class="now"><p></p><div class="choice"><button id="look3d" aria-pressed="true">3D Gaussians</button><button id="look2d" aria-pressed="false">Rasterize</button></div></div>
+<div class="panel snug" id="probPanel" hidden>
+<div id="rayBox">
+  <div class="scene3d" id="rayFig" style="aspect-ratio:1.7" role="img" aria-label={t("Left: rays leave the green new Camera through its pixels one by one, each sampled at many points, and its image fills in row by row. Right: lines from the 3D Gaussians to the same Camera's screen, which is filled at once.", lang)}><canvas class="ov" id="rayOv"></canvas></div>
 </div>
+<div id="gridBox" hidden>
+  <div class="scene3d" id="gridFig" style="aspect-ratio:1.7" role="img" aria-label={t("The scene as the cells of a grid beside the same scene as 3D Gaussians", lang)}><canvas class="ov" id="gridOv"></canvas></div>
+</div>
+<div id="mvsBox" hidden>
+  <div class="scene3d" id="mvsFig" style="aspect-ratio:1.7" role="img" aria-label={t("Left: the scene as points from multi-view stereo, with the thin stems missing and a cluster of points that are not there beside the shiny vase; right: the trained 3D Gaussians from the same view, with the stems and without the cluster", lang)}><canvas class="ov" id="mvsOv"></canvas></div>
+</div>
+  <div class="now"><div class="choice"><button id="pMvs" aria-pressed="true">{t("1 · Geometry from MVS", lang)}</button><button id="pRay" aria-pressed="false">{t("2 · NeRF", lang)}</button><button id="pGrid" aria-pressed="false">{t("3 · Grids", lang)}</button></div></div>
+  <p class="cap"><b>{t("Each earlier method on the left, 3D Gaussian Splatting on the right.", lang)}</b> {t("Pick a method.", lang)}</p>
+</div>
+<MechPanels lang={lang} />
 <div class="panel snug" id="loopPanel" hidden>
-  <h3>Fig. 2 of the paper, top to bottom: the loop that learns the 3D Gaussians</h3>
-  <Flow id="loopFlow" tall />
-  <div class="now"><p id="loopNow" aria-live="polite"></p><div class="choice"><button id="loopBack">Back</button><button id="loopNext">Next step</button></div></div>
+  <Flow id="loopFlow" tall lang={lang} />
+  <p class="cap"><b>{t("Fig. 2 of the paper, with the section that explains each block.", lang)}</b> {t("White arrows: Operation Flow. Blue arrows: Gradient Flow.", lang)}</p>
 </div>
 <div class="panel snug" id="sfmPanel" hidden>
-  <h3>SfM gives the Cameras of the photos and a sparse cloud of points; each point is where rays from two cameras cross</h3>
-  <canvas class="fill" id="sfmFig" style="--ar:1.6" role="img" aria-label="The SfM points of the house with eight camera pyramids around it, and from above two cameras whose rays cross at the points"></canvas>
-  <Slider id="noise" label="Pixel error" min={0} max={4} step={0.1} value={1} />
-  <Slider id="baseline" label="Distance between cameras" min={0.2} max={4} step={0.1} value={2.4} />
-  <div class="now"><p id="sfmNow" aria-live="polite"></p></div>
-</div>
-<div class="panel snug" id="initPanel" hidden>
-  <h3>Initialization: one 3D Gaussian on every SfM Point, a sphere as wide as the gaps to its neighbours</h3>
-  <canvas class="fill" id="initFig" style="--ar:1.9" role="img" aria-label="The scene with its SfM points and a circle around each, and the dark blurred image the first Gaussians give"></canvas>
-  <Slider id="seeds" label="SfM Points" min={20} max={260} step={1} value={260} />
-  <div class="now"><p id="initNow" aria-live="polite"></p></div>
+  <div class="scene3d" id="sfmFig" style="aspect-ratio:1.4" role="img" aria-label={t("The SfM Points of the scene as coloured dots, with the Camera of every photo", lang)}><canvas class="ov" id="sfmOv"></canvas></div>
+  <p class="cap"><b>{t("Structure-from-Motion finds where each photo was taken, and a sparse cloud of the points it matched.", lang)}</b> {t("Drag to turn.", lang)}</p>
 </div>
 <div class="panel snug" id="gaussPanel" hidden>
-  <h3>One 3D Gaussian: S stretches it along s₁, s₂ and s₃, R turns it</h3>
-  <canvas class="fill" id="gaussFig" style="--ar:1.5;touch-action:none;cursor:grab" role="img" aria-label="An ellipsoid-shaped glow, with its three axes"></canvas>
-  <Slider id="scale1" label="s₁" min={0.2} max={2} step={0.05} value={1.4} />
-  <Slider id="scale2" label="s₂" min={0.2} max={2} step={0.05} value={0.7} />
-  <Slider id="scale3" label="s₃" min={0.2} max={2} step={0.05} value={0.3} />
-  <Slider id="turn" label="Turn" min={0} max={360} value={0} />
-  <div class="now"><p id="gaussNow" aria-live="polite"></p></div>
+  <div class="scene3d" id="gaussFig" style="aspect-ratio:1.4" role="img" aria-label={t("The Gaussians of the scene drawn as solid ellipsoids, at the initialization or after training", lang)}><canvas class="ov" id="gaussOv"></canvas></div>
+  <p class="cap"><b>{t("Training stretches and turns the spheres of the initialization into flat and thin ellipsoids.", lang)}</b> {t("Drag to turn.", lang)}</p>
+  <div class="now"><div class="choice"><button id="gInit" aria-pressed="true">{t("Initialization", lang)}</button><button id="gTrained" aria-pressed="false">{t("After training", lang)}</button></div></div>
 </div>
-<div class="panel snug" id="circPanel" hidden>
-  <h3>In 2D: one Gaussian, and the brightness a Camera sees from every direction around it</h3>
-  <canvas class="fill" id="circFig" style="--ar:1.8" role="img" aria-label="A Gaussian inside a ring painted with the brightness seen from each direction, a camera on the ring, and a plot of brightness against direction"></canvas>
-  <Slider id="camAngle" label="Camera" min={0} max={360} value={200} />
-  <Slider id="k0" label="Constant" min={0} max={1} step={0.01} value={0.5} />
-  <Slider id="k1c" label="cos θ" min={-0.6} max={0.6} step={0.01} value={0} />
-  <Slider id="k1s" label="sin θ" min={-0.6} max={0.6} step={0.01} value={0} />
-  <Slider id="k2c" label="cos 2θ" min={-0.6} max={0.6} step={0.01} value={0} />
-  <Slider id="k2s" label="sin 2θ" min={-0.6} max={0.6} step={0.01} value={0} />
-  <div class="now"><p id="circNow" aria-live="polite"></p><div class="choice"><button id="circFit">Fit</button><button id="circFlat">Constant only</button></div></div>
+<div class="panel snug" id="basisPanel" hidden>
+  <canvas class="fill" id="basisFig" style="--ar:1.07" role="img" aria-label={t("The 16 spherical harmonics in four rows, bands 0 to 3, each painted on a ball, orange where positive and blue where negative; below, the colour we want over the sphere of directions beside the weighted sum of the patterns in use", lang)}></canvas>
+  <Slider id="shBand" label={t("Bands up to", lang)} min={0} max={3} value={1} />
+  <p class="cap" id="basisNow" aria-live="polite"></p>
 </div>
 <div class="panel snug" id="shPanel" hidden>
-  <h3>Top: the 16 spherical harmonics, orange where positive, blue where negative. Bottom: each point of a ball is the colour seen from that direction.</h3>
-  <canvas class="fill" id="shFig" style="--ar:1.05" role="img" aria-label="The 16 spherical harmonics in four rows by degree, and two balls: the colour wanted by direction, and the sum of the patterns"></canvas>
-  <Slider id="degree" label="Degree" min={0} max={3} value={1} />
-  <div class="now"><p id="shNow" aria-live="polite"></p></div>
+  <div class="scene3d" id="shFig" style="aspect-ratio:1.7" role="img" aria-label={t("The same trained Gaussians drawn with band 0 of their spherical harmonics only, and with all 4 bands", lang)}><canvas class="ov" id="shOv"></canvas></div>
+  <p class="cap"><b>{t("Band 0 gives each Gaussian one colour; the higher bands let its colour change with the direction it is seen from.", lang)}</b> {t("Drag to turn both, slowly.", lang)}</p>
 </div>
 <div class="panel snug" id="projPanel" hidden>
-  <h3>Above: a Gaussian in front of the Camera, seen from above. Below: the screen, enlarged.<br /><span class="legend" style="--c:#76b900"><i></i>true footprint, along every ray</span><span class="legend dash" style="--c:#fff"><i></i>splat of Σ′</span></h3>
-  <canvas class="fill" id="projFig" style="--ar:1" role="img" aria-label="A Gaussian in front of a camera, and its footprint on the screen"></canvas>
-  <Slider id="side" label="Sideways" min={-2.2} max={2.2} step={0.1} value={0.6} />
-  <Slider id="lean" label="Rotation" min={0} max={180} value={60} />
-  <div class="now"><p id="projNow" aria-live="polite"></p></div>
+  <h3>{t("Above: a Gaussian in front of the Camera, seen from above. Below: the screen, enlarged.", lang)}<br /><span class="legend" style="--c:#76b900"><i></i>{t("true footprint: the Gaussian summed along each ray", lang)}</span><span class="legend dash" style="--c:#fff"><i></i>{t("splat of Σ′", lang)}</span></h3>
+  <canvas class="fill" id="projFig" style="--ar:1" role="img" aria-label={t("A Gaussian in front of a camera, and its footprint on the screen", lang)}></canvas>
+  <Slider id="side" label={t("Sideways", lang)} min={-2.2} max={2.2} step={0.1} value={0.6} />
+  <div class="now"><p id="projNow">{t("Near the centre of the view the splat matches its true footprint; toward the edge of the view the footprint bends and the splat only nearly follows it.", lang)}</p></div>
 </div>
-<div class="panel snug" id="blendPanel" hidden>
-  <h3>Three splats on one screen</h3>
-  <canvas class="fill" id="blendFig" style="--ar:1.5" role="img" aria-label="Three coloured splats that overlap, blended in depth order"></canvas>
-  <Slider id="alphaRed" label="Opacity of red" min={0} max={1} step={0.01} value={0.8} />
-  <Slider id="alphaGreen" label="Opacity of green" min={0} max={1} step={0.01} value={0.8} />
-  <Slider id="alphaBlue" label="Opacity of blue" min={0} max={1} step={0.01} value={0.8} />
-  <div class="now"><p id="blendNow" aria-live="polite"></p><div class="choice"><button id="redFront">Red in front</button><button id="blueFront">Blue in front</button></div></div>
-</div>
+
 <div class="panel snug" id="fitPanel" hidden>
-  <h3>In 2D: 150 Gaussians from random SfM Points, fitted to one photo by the gradients</h3>
-  <canvas class="fill" id="fitFig" style="--ar:1.2" role="img" aria-label="The photo, the Image of the Gaussians, and the loss over the iterations"></canvas>
-  <div class="now"><p id="fitNow" aria-live="polite"></p><div class="choice"><button id="fitRun">Start</button><button id="fitReset">Reset</button></div></div>
+  <canvas class="fill" id="lossFig" style="--ar:1.25" role="img" aria-label={t("A training photo, the Image of the Gaussians from the same Camera, and below each term of the loss pixel by pixel: the absolute difference and one minus SSIM", lang)}></canvas>
+  <div class="now"><p id="lossNow" aria-live="polite"></p><div class="choice"><button id="loss0">{t("Iteration 500", lang)}</button><button id="loss1">{t("Iteration 30,000", lang)}</button></div><button id="lossNext">{t("Another photo", lang)}</button></div>
 </div>
-<div class="panel snug" id="adcPanel" hidden>
-  <h3>In 2D: start from 40 SfM Points only, and let density control add Gaussians</h3>
-  <canvas class="fill" id="adcFig" style="--ar:1.2" role="img" aria-label="The photo, the Image of the Gaussians, and the loss over the iterations"></canvas>
-  <div class="now"><p id="adcNow" aria-live="polite"></p><div class="choice"><button id="adcOn">Density control on</button><button id="adcOff">Off</button></div><div class="choice"><button id="adcRun">Start</button><button id="adcReset">Reset</button></div></div>
+
+<div class="panel snug" id="runPanel" hidden>
+  <div class="scene3d" id="runFig" style="aspect-ratio:1.4" role="img" aria-label={t("The trained scene at five moments of our training run", lang)}><canvas class="ov" id="runOv"></canvas></div>
+  <p class="cap"><b>{t("Our run on the scene: the Gaussians multiply and sharpen as the iterations go.", lang)}</b> {t("Pick a moment, then drag to turn.", lang)}</p>
+  <div class="now"><div class="choice"><button id="run0">{t("Initialization", lang)}</button><button id="run1">500</button><button id="run2">2000</button><button id="run3">7000</button><button id="run4" aria-pressed="true">30,000</button></div></div>
 </div>
 <script>
   import './stage';

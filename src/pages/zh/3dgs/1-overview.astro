@@ -1,0 +1,14 @@
+---
+import Flow from '../../../components/Flow.astro';
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/overview/Stage.astro';
+import Text from '../../../lectures/overview/text.zh.mdx';
+---
+<Lecture title="3D Gaussian Splatting：整條流程" lang="zh" other="/3dgs/1-overview/" lead="從一個場景的照片，得到一組 3D 高斯，能即時從新視角渲染這個場景。本講照論文的 Fig. 2 逐一走過每個方塊，用的是我們在 Blender 搭的場景和自己訓練的結果。">
+  <Flow slot="flow" id="barFlow" lang="zh" />
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講依據 Kerbl、Kopanas、Leimkühler 與 Drettakis 的 <a href="https://arxiv.org/abs/2308.04079">3D Gaussian Splatting for Real-Time Radiance Field Rendering</a>（SIGGRAPH 2023）：術語、公式（論文只點名的公式用標準寫法）和 Fig. 2 的方塊都照論文，方塊重畫成頁面頂端的一列。場景是我們自己的：用 <code>scripts/blender-scene.py</code> 在 <a href="https://www.blender.org/">Blender</a> 搭建並渲染，在桌子周圍三圈共拍 120 張照片，再由 <a href="https://colmap.github.io/">COLMAP</a> 算出相機和 SfM 點。訓練用 <a href="https://github.com/nerfstudio-project/gsplat">gsplat</a>（Apache-2.0），設成論文的數值（論文沒給的，例如密度控制的尺寸上下限，用 gsplat 的），沒有照論文先從低解析度開始；之後只留桌子附近、最重要的 100,000 個 3D 高斯，讓頁面載入快一點。渲染器和圖都是我們自己寫的。本頁與論文作者無關。術語依 <a href="https://github.com/chenyuting3077/robotics-from-begin/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>

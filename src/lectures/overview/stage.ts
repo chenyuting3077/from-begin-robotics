@@ -1,10 +1,27 @@
 /** Connects the sections of the 3DGS overview to their figures. */
+import { $ } from '../../lib/dom';
 import { runStage } from '../../lib/stage';
-import { blendFigure, circleFigure, taskFigure, gaussFigure, goalFigure, lookFigure, initFigure, liveFigure, loopFigure, projectionFigure, sfmFigure, shFigure } from './panels';
+import './zh';
+import { densityFigure, tileFigure } from './mech';
+import { basisFigure, projectionFigure } from './panels';
+import { blobFigure, gaussFigure, gridFigure, lossFigure, mvsFigure, rayFigure, runFigure, sfmFigure, shFigure, taskFigure } from './real';
+
+const TROUBLES = [
+  { button: 'pMvs', box: 'mvsBox', draw: mvsFigure() },
+  { button: 'pRay', box: 'rayBox', draw: rayFigure() },
+  { button: 'pGrid', box: 'gridBox', draw: gridFigure() },
+];
+let trouble = 0;
+const pick = (k: number) => {
+  trouble = k;
+  TROUBLES.forEach((t, i) => { $(t.box).hidden = i !== k; $(t.button).setAttribute('aria-pressed', String(i === k)); });
+};
+TROUBLES.forEach((t, i) => { $(t.button).onclick = () => pick(i); });
+pick(0);
 
 runStage(
-  ['taskPanel', 'goalPanel', 'lookPanel', 'loopPanel', 'sfmPanel', 'initPanel', 'gaussPanel', 'circPanel', 'shPanel', 'projPanel', 'blendPanel', 'fitPanel', 'adcPanel', 'adcPanel'],
-  { taskPanel: taskFigure(), goalPanel: goalFigure(), lookPanel: lookFigure(), loopPanel: loopFigure(), sfmPanel: sfmFigure(), initPanel: initFigure(), gaussPanel: gaussFigure(), circPanel: circleFigure(), shPanel: shFigure(), projPanel: projectionFigure(), blendPanel: blendFigure(), fitPanel: liveFigure('fit', false), adcPanel: liveFigure('adc', true) },
+  ['taskPanel', 'probPanel', 'loopPanel', 'sfmPanel', 'blobPanel', 'gaussPanel', 'basisPanel', 'shPanel', 'projPanel', 'tilePanel', 'fitPanel', 'adcPanel2', 'runPanel'],
+  { taskPanel: taskFigure(), blobPanel: blobFigure(), probPanel: (dt: number) => TROUBLES[trouble].draw(dt), loopPanel: () => {}, sfmPanel: sfmFigure(), gaussPanel: gaussFigure(), basisPanel: basisFigure(), shPanel: shFigure(), projPanel: projectionFigure(), tilePanel: tileFigure(), fitPanel: lossFigure(), adcPanel2: densityFigure(), runPanel: runFigure() },
   n => {
     document.querySelector('main')!.classList.add('dim');
     document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => s.classList.toggle('here', +s.dataset.step! === n));
