@@ -10,7 +10,7 @@ const { lang = 'en' } = Astro.props;
 ---
 <div class="panel snug" id="taskPanel">
   <div class="scene3d" id="taskFig" style="aspect-ratio:1.7" role="img" aria-label={t("Left: the trained scene with the photo cameras around the table and a green new camera; right: the image of the new camera", lang)}><canvas class="ov" id="taskOv"></canvas></div>
-  <p class="cap"><b>{t("No photo was taken from the new Camera; its image is drawn from the trained 3D Gaussians.", lang)}</b> {t("Drag the right half to move the new Camera, the left half to turn the view.", lang)}</p>
+  <p class="cap"><b>{t("No photo was taken from the new Camera; its image is drawn from the radiance field learned from the photos.", lang)}</b></p>
 </div>
 <div class="panel snug" id="blobPanel" hidden>
   <div class="scene3d" id="blobFig" style="aspect-ratio:1.3" role="img" aria-label={t("One 3D Gaussian in space: a soft orange blob, its one-standard-deviation ellipsoid drawn as a wire frame, its mean, the bell curve of G along its longest axis, and its 3 by 3 covariance matrix", lang)}><canvas class="ov" id="blobOv"></canvas></div>
@@ -60,9 +60,13 @@ const { lang = 'en' } = Astro.props;
   <div class="now"><p id="projNow">{t("Near the centre of the view the splat matches its true footprint; toward the edge of the view the footprint bends and the splat only nearly follows it.", lang)}</p></div>
 </div>
 
-<div class="panel snug" id="fitPanel" hidden>
-  <canvas class="fill" id="lossFig" style="--ar:1.25" role="img" aria-label={t("A training photo, the Image of the Gaussians from the same Camera, and below each term of the loss pixel by pixel: the absolute difference and one minus SSIM", lang)}></canvas>
-  <div class="now"><p id="lossNow" aria-live="polite"></p><div class="choice"><button id="loss0">{t("Iteration 500", lang)}</button><button id="loss1">{t("Iteration 30,000", lang)}</button></div><button id="lossNext">{t("Another photo", lang)}</button></div>
+<div class="panel snug" id="lossPanel" hidden>
+  <canvas class="fill" id="lossFig" style="--ar:1.05" role="img" aria-label={t("A part of a training photo beside the same part with one kind of error, and below the error each term of the loss sees, pixel by pixel, on one scale: the absolute difference and one minus SSIM; under them the loss as a bar of its two parts", lang)}></canvas>
+  <div class="now"><p id="lossNow" aria-live="polite"></p><div class="choice"><button id="errBright" aria-pressed="true">{t("Brighter", lang)}</button><button id="errBlur" aria-pressed="false">{t("Blurred", lang)}</button><button id="errNoise" aria-pressed="false">{t("Noisy", lang)}</button></div></div>
+</div>
+<div class="panel snug" id="gradPanel" hidden>
+  <canvas class="fill" id="gradFig" style="--ar:2.3" role="img" aria-label={t("A toy photo of three coloured blobs, the Image of three 2D Gaussians that start in the wrong places, and where the two differ; on each Gaussian a blue arrow, the gradient of the loss on its centre; each iteration moves the Gaussians along their arrows until the Image matches the photo", lang)}></canvas>
+  <div class="now"><p><b>{t("The loss pushes each Gaussian toward the pixels where the Image is wrong.", lang)}</b> {t("A toy in 2D, made up for this figure; the arrows are its true gradients.", lang)}</p><div class="choice"><button id="gradStep">{t("One iteration", lang)}</button><button id="gradPlay">{t("Play", lang)}</button><button id="gradAgain">{t("Reset", lang)}</button></div></div>
 </div>
 
 <div class="panel snug" id="runPanel" hidden>

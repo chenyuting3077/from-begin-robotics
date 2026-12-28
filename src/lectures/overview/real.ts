@@ -1,10 +1,10 @@
 /** The figures of the 3DGS overview drawn from our trained scene, with one WebGL renderer moved into whichever panel is shown. */
 import * as THREE from 'three';
 import { canvas } from '../../lib/canvas';
-import { GREEN, GREY, ORANGE, WHITE } from '../../lib/colors';
+import { GREEN, GREY, WHITE } from '../../lib/colors';
 import { $ } from '../../lib/dom';
 import { label } from '../../lib/figure';
-import { t } from '../../lib/i18n';
+import { ERROR, GAUSS } from './colors';
 import { link } from '../../lib/link';
 import { covariance, loadSplats, splatMesh, type Splats } from './splatgl';
 
@@ -159,10 +159,10 @@ export function taskFigure() {
     over.place();
     shot(r, scene, over.camera, 0, half - 4, vh, meshes[0]);
     shot(r, viewScene, eye, half + 4, half - 4, vh, meshes[0]);
-    label(g, `${photos.filter(p => p.split === 'train').length} training photos (of ${photos.length}), a new Camera`, [half / 2, 18], WHITE, 'center', half - 12);
+    label(g, `${photos.filter(p => p.split === 'train').length} photos and a new Camera`, [half / 2, 18], WHITE, 'center', half - 12);
     label(g, 'What the new Camera sees', [half * 1.5, 18], GREEN, 'center', half - 12);
     label(g, 'white: photo Cameras · green: the new one', [12, h - 13], GREY, 'left', half - 20);
-    label(g, '↔ drag: move the new Camera', [w - 12, h - 13], GREEN, 'right', half - 20);
+    label(g, '↔ drag: move the new Camera, left half: turn', [w - 12, h - 13], GREEN, 'right', half - 20);
   };
 }
 
@@ -218,7 +218,7 @@ export function blobFigure() {
     const by = TOP + 90 + min(130, vh * 0.45), bw = sw - 36, bh = min(80, vh * 0.3);
     label(g, 'G along the dashed axis', [x0, by - bh - 16], WHITE, 'left', sw - 20);
     g.strokeStyle = '#555'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, by); g.lineTo(x0 + bw, by); g.stroke();
-    g.strokeStyle = '#ec8c28'; g.lineWidth = 2; g.beginPath();
+    g.strokeStyle = GAUSS; g.lineWidth = 2; g.beginPath();
     for (let i = 0; i <= 80; i++) { const t = -2 + i / 20, x = x0 + ((t + 2) / 4) * bw, y = by - bh * Math.exp(-0.5 * (t / it.sx) ** 2); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
     g.stroke();
     label(g, 'μ', [x0 + bw / 2, by + 11], GREY);
@@ -363,7 +363,8 @@ interface Parts { stems: number[][][]; vase: { center: number[]; radius: number 
 /** Section 2, geometry from MVS: points as MVS gives them, with the errors the paper names, beside the trained 3D Gaussians. */
 export function mvsFigure() {
   const box = $('mvsFig'), get = ready(['scene']), left = new THREE.Scene(), right = new THREE.Scene();
-  const ghost = new THREE.Vector3(), stemTop = new THREE.Vector3(), vase = new THREE.Vector3();
+  const ghost = new THREE.Vector3(), vase = new THREE.Vector3();
+  let stems: THREE.Vector3[][] = [];
   let parts: Parts | null = null, built = false;
   const view = orbit(box, -1.2, 0.3, 0.95, 45, undefined, () => vase);
   return () => {
@@ -376,9 +377,9 @@ export function mvsFigure() {
     if (!built) {
       built = true;
       const k = new THREE.Vector3().setFromMatrixScale(toWorld).x, at = (p: number[]) => new THREE.Vector3(...(p as [number, number, number])).applyMatrix4(toWorld);
-      const stems = parts.stems.map(([a, b]) => [at(a), at(b)]), seg = new THREE.Line3(), near = new THREE.Vector3();
+      stems = parts.stems.map(([a, b]) => [at(a), at(b)]);
+      const seg = new THREE.Line3(), near = new THREE.Vector3();
       vase.copy(at(parts.vase.center));
-      stemTop.copy(stems[2][0]).lerp(stems[2][1], 0.7);
       view.place();
       const out = view.camera.position.clone().sub(vase).setZ(0).normalize().applyAxisAngle(new THREE.Vector3(0, 0, 1), 0.9);
       ghost.copy(vase).addScaledVector(out, (parts.vase.radius + 0.07) * k);
@@ -391,7 +392,7 @@ export function mvsFigure() {
       }
       for (let i = 0; i < 400; i++) {
         const d = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.08 * k);
-        pos.push(ghost.x + d.x, ghost.y + d.y, ghost.z + d.z); col.push(0.05, 0.12, 0.4);
+        pos.push(ghost.x + d.x, ghost.y + d.y, ghost.z + d.z); col.push(0.95, 0.76, 0.31);
       }
       left.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3)), new THREE.PointsMaterial({ size: 2.5, sizeAttenuation: false, vertexColors: true })));
     }
@@ -400,11 +401,17 @@ export function mvsFigure() {
     shot(r, right, view.camera, half + 4, half - 4, vh, meshes[0]);
     const screen = (p: THREE.Vector3): [number, number] => { const v = p.clone().project(view.camera); return [(v.x / 2 + 0.5) * (half - 4), TOP + (0.5 - v.y / 2) * vh]; };
     label(g, 'Points from MVS', [half / 2, 18], WHITE, 'center', half - 12);
-    label(g, '3D Gaussians from SfM Points', [half * 1.5, 18], GREEN, 'center', half - 12);
-    const [sx, sy] = screen(stemTop), [gx, gy] = screen(ghost);
-    label(g, 'thin stems missing', [min(half - 70, max(70, sx)), max(TOP + 14, sy)], ORANGE, 'center', half * 0.45);
-    label(g, 'points that are not there', [gx, gy - 26], ORANGE, 'center', half * 0.45);
-    g.strokeStyle = ORANGE; g.lineWidth = 2; g.beginPath(); g.arc(gx, gy, 18, 0, 2 * Math.PI); g.stroke();
+    label(g, '3D Gaussian Splatting', [half * 1.5, 18], GREEN, 'center', half - 12);
+    // What MVS lost cannot be drawn as points, so the stems it should have rebuilt are traced where they are.
+    const ends = stems.map(([a, b]) => [screen(a), screen(b)]), [gx, gy] = screen(ghost);
+    g.save(); g.beginPath(); g.rect(0, TOP, half - 4, vh); g.clip();
+    g.strokeStyle = ERROR; g.lineWidth = 1.5; g.setLineDash([4, 4]);
+    for (const [a, b] of ends) { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+    g.restore();
+    const tip = ends.flat().reduce((a, b) => (b[1] < a[1] ? b : a));
+    label(g, 'thin stems missing', [min(half - 70, max(70, tip[0])), max(TOP + 14, tip[1] - 14)], ERROR, 'center', half * 0.45);
+    label(g, 'points that are not there', [gx, gy - 26], ERROR, 'center', half * 0.45);
+    g.strokeStyle = ERROR; g.lineWidth = 2; g.beginPath(); g.arc(gx, gy, 18, 0, 2 * Math.PI); g.stroke();
     keys(g, w, h, 'Left: drawn with the errors the paper names for MVS, not from a real MVS run');
   };
 }
@@ -477,108 +484,6 @@ export function shFigure() {
 const MOMENTS = [0, 500, 2000, 7000, 30000];
 // Gaussians in the whole run at each moment, from gsplat's stats; the page loads only those near the table.
 const TOTAL = [15827, 15827, 183010, 295912, 347393];
-/** A camera that sees what `p`'s photo saw: OpenCV's y down and z forward become three.js's y up and z back. */
-function photoCamera(p: Photo) {
-  const c = new THREE.PerspectiveCamera(2 * Math.atan(p.height / 2 / p.fy) * 180 / Math.PI, p.width / p.height, 0.01, 100);
-  new THREE.Matrix4().fromArray(p.camera_to_world.flat()).transpose().multiply(new THREE.Matrix4().makeScale(1, -1, -1)).decompose(c.position, c.quaternion, c.scale);
-  c.updateMatrixWorld();
-  return c;
-}
-
-/** The SSIM of each pixel, from 11 × 11 Gaussian windows of σ 1.5 as gsplat's fused_ssim, averaged over the three channels. */
-function ssimMap(a: Float32Array, b: Float32Array, w: number, h: number) {
-  const k = Array.from({ length: 11 }, (_, i) => Math.exp(-((i - 5) ** 2) / 4.5)), ks = k.reduce((x, y) => x + y);
-  const blur = (f: Float32Array) => {
-    const t = new Float32Array(w * h), o = new Float32Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let i = 0; i < 11; i++) s += k[i] * f[y * w + min(w - 1, max(0, x + i - 5))]; t[y * w + x] = s / ks; }
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let i = 0; i < 11; i++) s += k[i] * t[min(h - 1, max(0, y + i - 5)) * w + x]; o[y * w + x] = s / ks; }
-    return o;
-  };
-  const out = new Float32Array(w * h), C1 = 0.01 ** 2, C2 = 0.03 ** 2;
-  for (let c = 0; c < 3; c++) {
-    const x = new Float32Array(w * h), y = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) { x[i] = a[3 * i + c]; y[i] = b[3 * i + c]; }
-    const mx = blur(x), my = blur(y), xx = blur(x.map(v => v * v)), yy = blur(y.map(v => v * v)), xy = blur(x.map((v, i) => v * y[i]));
-    for (let i = 0; i < w * h; i++) {
-      const vx = xx[i] - mx[i] ** 2, vy = yy[i] - my[i] ** 2, cxy = xy[i] - mx[i] * my[i];
-      out[i] += ((2 * mx[i] * my[i] + C1) * (2 * cxy + C2)) / ((mx[i] ** 2 + my[i] ** 2 + C1) * (vx + vy + C2)) / 3;
-    }
-  }
-  return out;
-}
-
-const LOSS_AT = [500, 30000];
-/** Section 8: a training photo, the Image of the Gaussians from its Camera, and how far apart they are, pixel by pixel, in each term of the loss. */
-export function lossFigure() {
-  const get = ready(['scene-500', 'scene']), shots: Photo[] = [], pics = new Map<string, HTMLImageElement>(), done = new Map<string, { tiles: ImageBitmap[]; l1: number; dssim: number }>();
-  let at = 1, which = 0, busy = false;
-  fetch(link('/3dgs/photos.json')).then(r => r.json()).then(d => shots.push(...d.photos));
-  const pick = (k: number) => { at = k; LOSS_AT.forEach((_, i) => $(`loss${i}`).setAttribute('aria-pressed', String(i === k))); };
-  LOSS_AT.forEach((_, i) => $(`loss${i}`).addEventListener('click', () => pick(i)));
-  $('lossNext').addEventListener('click', () => { if (shots.length) which = (which + 1) % shots.length; });
-  pick(at);
-  const photo = (p: Photo) => {
-    if (!pics.has(p.image_name)) { const im = new Image(); im.src = link(`/3dgs/photos/${p.image_name.replace('.png', '.jpg')}`); pics.set(p.image_name, im); }
-    const im = pics.get(p.image_name)!;
-    return im.complete && im.naturalWidth ? im : null;
-  };
-  const draw = (m: Mesh, p: Photo) => {
-    const { width: w, height: h } = p, r = renderer(), target = new THREE.WebGLRenderTarget(w, h), scene = new THREE.Scene(), eye = photoCamera(p);
-    scene.add(m.mesh); r.setScissorTest(false); r.setRenderTarget(target); r.setViewport(0, 0, w, h); r.setClearColor(0x000000, 0); r.clear(); m.sort(eye, r, h, w); r.render(scene, eye);
-    const out = new Uint8Array(4 * w * h);
-    r.readRenderTargetPixels(target, 0, 0, w, h, out); r.setRenderTarget(null); target.dispose(); scene.remove(m.mesh);
-    return out;
-  };
-  /** Compares only where the final Gaussians cover the photo, so that both iterations are measured on the same pixels. */
-  const measure = async (m: Mesh, last: Mesh, p: Photo, im: HTMLImageElement) => {
-    const { width: w, height: h } = p, drawn = draw(m, p), cover = draw(last, p);
-    const c = new OffscreenCanvas(w, h).getContext('2d')!;
-    c.drawImage(im, 0, 0, w, h);
-    const shot = c.getImageData(0, 0, w, h).data, a = new Float32Array(3 * w * h), b = new Float32Array(3 * w * h), inside = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x, j = (h - 1 - y) * w + x;
-      inside[i] = cover[4 * j + 3] > 240 ? 1 : 0;
-      for (let k = 0; k < 3; k++) { a[3 * i + k] = shot[4 * i + k] / 255; b[3 * i + k] = drawn[4 * j + k] / 255; }
-    }
-    const edge = inside.slice();
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!edge[y * w + x]) for (let v = -5; v <= 5; v++) for (let u = -5; u <= 5; u++) { const X = x + u, Y = y + v; if (X >= 0 && Y >= 0 && X < w && Y < h) inside[Y * w + X] = 0; }
-    const ssim = ssimMap(a, b, w, h), images = [0, 1, 2, 3].map(() => new ImageData(w, h));
-    let l1 = 0, dssim = 0, n = 0;
-    for (let i = 0; i < w * h; i++) {
-      const e = (Math.abs(a[3 * i] - b[3 * i]) + Math.abs(a[3 * i + 1] - b[3 * i + 1]) + Math.abs(a[3 * i + 2] - b[3 * i + 2])) / 3, d = 1 - ssim[i];
-      if (inside[i]) { l1 += e; dssim += d; n++; }
-      for (let k = 0; k < 3; k++) { images[0].data[4 * i + k] = a[3 * i + k] * 255; images[1].data[4 * i + k] = b[3 * i + k] * 255; }
-      const heat = (v: number, t: ImageData) => { const q = min(1, v); [224, 102, 47].forEach((c, k) => { t.data[4 * i + k] = inside[i] ? c * q : 40; }); };
-      heat(e * 4, images[2]); heat(d * 1.5, images[3]);
-      images.forEach(t => { t.data[4 * i + 3] = 255; });
-    }
-    return { tiles: await Promise.all(images.map(t => createImageBitmap(t))), l1: l1 / n, dssim: dssim / n };
-  };
-  return () => {
-    const { g, w, h } = canvas('lossFig'), meshes = get(), p = shots[which], im = p && photo(p);
-    if (!meshes || !p || !im) return loading(g, w, h);
-    const key = `${p.image_name}@${at}`, got = done.get(key);
-    if (!got) {
-      if (!busy) { busy = true; measure(meshes[at], meshes[1], p, im).then(v => { done.set(key, v); busy = false; }); }
-      return loading(g, w, h);
-    }
-    const gap = 10, iw = min((w - gap) / 2, ((h - 2 * 40) / 2) * (p.width / p.height)), ih = iw * p.height / p.width, x0 = (w - 2 * iw - gap) / 2;
-    const tiles: [string, string, string][] = [
-      [`The photo ${p.image_name.replace('.png', '')}`, WHITE, ''],
-      [`The Image from its Camera, iteration ${LOSS_AT[at].toLocaleString('en')}`, GREEN, ''],
-      ['|photo − Image|: the L1 term', ORANGE, `mean ${got.l1.toFixed(3)}`],
-      ['1 − SSIM: the D-SSIM term', ORANGE, `mean ${got.dssim.toFixed(3)}`],
-    ];
-    tiles.forEach(([title, color, value], k) => {
-      const x = x0 + (k % 2) * (iw + gap), y = 20 + (k >> 1) * (ih + 40);
-      label(g, title, [x + iw / 2, y - 8], color, 'center', iw);
-      g.drawImage(got.tiles[k], x, y, iw, ih);
-      if (value) label(g, value, [x + iw / 2, y + ih + 13], ORANGE, 'center', iw);
-    });
-    $('lossNow').textContent = t(`L = 0.8 × ${got.l1.toFixed(3)} + 0.2 × ${got.dssim.toFixed(3)} = ${(0.8 * got.l1 + 0.2 * got.dssim).toFixed(3)}. The brighter the orange, the more that pixel differs from the photo. The two maps use different scales. Measured here, with the Gaussians this page keeps and a JPEG of the photo, so not the loss of training. Grey: outside the part of the scene we kept, not counted.`);
-  };
-}
-
 /** Section 10: the scene at five moments of our training run. */
 export function runFigure() {
   const box = $('runFig'), view = orbit(box, -2.2, 0.45, 1.3), scene = new THREE.Scene();
