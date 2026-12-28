@@ -1,6 +1,6 @@
 # Robotics From Begin
 
-Robotics 的互動教學網頁，一個主題一個資料夾。
+Robotics 的互動教學網頁，用圖像把難懂、難想像的概念講得淺顯易懂，一個主題一個資料夾（[定位](docs/positioning.md)）。
 
 ## 使用
 
@@ -35,6 +35,16 @@ npm run dev
 ### 硬體
 
 - [jetson-thor-gpu](https://chenyuting3077.github.io/robotics-from-begin/jetson-thor-gpu/index.html)：Jetson AGX Thor GPU 的 top view 放大與 3D 爆炸圖、算力計算機、LLM roofline 估算（[設計取捨](public/jetson-thor-gpu/docs/design.md)）
+
+## 寫講義
+
+- [docs/lecture-pipeline.md](docs/lecture-pipeline.md)：寫一講的步驟
+- [docs/lecture-guidelines.md](docs/lecture-guidelines.md)：講義製作規範
+- [docs/zh-glossary.md](docs/zh-glossary.md)：中文版術語表
+- [CONTRIBUTING.md](CONTRIBUTING.md)：PR 的檢查與審查依據
+- [scripts/check-lecture.mjs](scripts/check-lecture.mjs)：一頁講義的機械檢查與截圖
+- [scripts/check-changed.mjs](scripts/check-changed.mjs)：檢查改動影響到的每一頁，CI 用
+- [scripts/naer.py](scripts/naer.py)：批次查樂詞網
 
 ## 引用來源
 

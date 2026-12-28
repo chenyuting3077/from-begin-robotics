@@ -1,7 +1,7 @@
 /* layout and typography of a lecture page */
 body{min-width:960px}
-/* wide enough that the text column reaches about 87 characters next to the default 52% figure column: see docs/lecture-layout.md */
-:root:has(.page){--edge:max(16px,5vw,calc((100vw - 1450px)/2))}
+/* wide screens give the extra width to the figure; the text column stays near 90 characters */
+:root:has(.page){--edge:max(16px,5vw,calc((100vw - 1700px)/2))}
 h1,h2{font-weight:800;font-stretch:108%;line-height:1.1;text-wrap:balance;margin:0}
 h1{font-size:clamp(30px,3.6vw,44px)}
 h2{font-size:clamp(24px,2.6vw,32px)}
@@ -59,8 +59,19 @@ header h1{margin-top:20px}
 .slider{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;font-variant-numeric:tabular-nums}
 .chart .slider{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-size:14px}
 .view .slider{position:absolute;right:18px;top:12px;width:min(260px,52%);z-index:1}
-main .slider{margin-top:14px;font-weight:700}
-input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--g)}
+main .slider{margin-top:14px}
+/* a quiet slider: the figures carry the eye, the slider only answers a hand; `--p` is set by Slider.astro */
+.slider{color:var(--mute)}
+.slider output{color:var(--g);font-weight:700}
+input[type=range]{width:100%;height:28px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,var(--g) calc(var(--p,0)*100%),#444 0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:18px;margin-top:-8px;border-radius:2px;background:var(--g);transition:width .15s,margin .15s}
+input[type=range]:is(:hover,:active,:focus-visible)::-webkit-slider-thumb{width:8px}
+input[type=range]::-moz-range-track{height:2px;background:#444}
+input[type=range]::-moz-range-progress{height:2px;background:var(--g)}
+input[type=range]::-moz-range-thumb{width:4px;height:18px;border:0;border-radius:2px;background:var(--g)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(118,185,0,.35)}
 #tip{position:fixed;z-index:5;pointer-events:none;background:#000;border:1px solid #444;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
 #tip div{display:grid;grid-template-columns:18px auto 1fr;gap:8px;align-items:center}
 #tip b{text-align:right}
@@ -95,14 +106,30 @@ button:hover{border-color:#555}
 .panel tbody th{font-weight:400;color:var(--mute)}
 .now{display:flex;gap:16px;align-items:center;min-height:76px}
 .now button{flex:none;background:#1c1c1c}
+/* play and pause of a figure that runs by itself */
+/* the play button sits against the start of the track, as on a media player: the label's parts join this grid around it */
+.ctrl{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:14px 12px;margin-top:14px;color:var(--mute);font-size:15px;font-variant-numeric:tabular-nums}
+.ctrl .slider{display:contents}
+.ctrl button.play{grid-column:2;grid-row:1}
+/* a second slider in the same box starts its track under the first one */
+.ctrl input[type=range]{grid-column:3}.ctrl output{grid-column:4}
+/* a small round play and pause: quiet while the figure plays, green once paused, to ask for a click */
+button.play{flex:none;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:1px solid #333;background:transparent;color:var(--mute);display:grid;place-items:center;transition:border-color .15s,color .15s,background .15s}
+button.play:hover{border-color:var(--g);color:var(--ink)}
+button.play[aria-label=Play]{border-color:rgba(118,185,0,.6);color:var(--g);background:rgba(118,185,0,.08)}
+button.play svg{width:9px;height:9px;fill:currentColor;display:block}
+button.play[aria-label=Play] svg{margin-left:2px}
+
 .now p{margin:0;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
 .sub{padding-top:56px;min-height:80vh}
 .pager{display:flex;padding:28px var(--edge)}
 .pager a,header .home{font-size:15px;color:var(--mute);text-decoration:none}
 .pager a:hover,header .home:hover{color:var(--ink)}
+/* the language switch stays in reach wherever the reader is, in the margin left of the text so it covers nothing */
+.lang{position:fixed;left:8px;bottom:16px;z-index:5;width:36px;height:36px;display:grid;place-items:center;border:1px solid #333;border-radius:50%;background:var(--bg);color:var(--mute);font-size:13px;font-weight:600;text-decoration:none}
+.lang:hover{color:var(--ink);border-color:#666}
 .pager .next{margin-left:auto;text-align:right}
 footer{padding:28px var(--edge) 48px;border-top:1px solid var(--line)}
-footer p{max-width:70ch}
 /* switch with two buttons, and the key of a line chart */
 .legend{margin-right:14px;white-space:nowrap}
 .legend i{display:inline-block;width:20px;margin-right:7px;vertical-align:4px;border-top:3px solid var(--c)}
@@ -131,3 +158,8 @@ main .fit{min-height:0;padding-bottom:0}
 main section.fit:not([data-step="1"]),main .fit + section{padding-top:clamp(100px,15vh,160px)}
 main.dim [data-step]{transition:opacity .3s}
 main.dim [data-step]:not(.here,:hover){opacity:.4}
+/* the part of the course a section belongs to, above its heading */
+.kicker{margin:0 0 -.4em;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g)}
+/* Chinese glyphs fill the em box, so the kicker no longer tucks into the space above the heading */
+:lang(zh) .kicker{margin-bottom:.5em;font-size:14px;letter-spacing:.12em}
+:lang(zh) :is(h1,h2){line-height:1.3;letter-spacing:.04em}

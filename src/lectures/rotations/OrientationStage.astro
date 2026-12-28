@@ -1,0 +1,150 @@
+---
+import Slider from '../../components/Slider.astro';
+import '../../styles/figures.css';
+const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>';
+---
+<div class="panel snug" id="headPanel">
+  <div class="scene3d" id="headFig" role="img" aria-label="The robot on the floor, turned by θ, with map's grid on the floor, base_link's grid in blue turned with the robot, and the LiDAR's beam to a crate, with the crate's map numbers and the LiDAR's reading"><canvas class="ov" id="headFigOv"></canvas></div>
+  <div class="ctrl"><Slider id="theta" label="Heading θ" min={-180} max={180} value={45} /></div>
+  <p class="cap"><b>One crate, two readings: on the map it stays at (1, 3); what the LiDAR reads changes with θ.</b> Drag the slider to turn the robot.</p>
+</div>
+<div class="panel snug" id="mat2Panel" hidden>
+  <div class="scene3d" id="mat2Fig" role="img" aria-label="The robot turned by 45 degrees with base_link's grid; a dot walks 2.83 along base_link x and then 1.41 along base_link y and ends on the crate, its map numbers shown as it goes"><canvas class="ov" id="mat2FigOv"></canvas></div>
+  <div class="ctrl"><button class="play" data-play="mat2" aria-label="Pause" set:html={PAUSE} /><Slider id="walk2" label="Walk" min={0} max={100} value={100} /></div>
+  <p class="cap"><b>Walk ᵇp along base_link’s arrows and add up map’s numbers: the walk ends on the crate, at (1, 3). The two arrows, in map’s numbers, are the columns of R.</b> It plays by itself; drag the slider or press pause to stop it.</p>
+</div>
+<div class="panel snug" id="orderPanel" hidden>
+  <div class="scene3d" id="orderFig" role="img" aria-label="Two robots side by side make the same two quarter turns, about x and about z, in opposite orders, and end up facing different ways"><canvas class="ov" id="orderFigOv"></canvas></div>
+  <div class="ctrl"><button class="play" data-play="order" aria-label="Pause" set:html={PAUSE} /><Slider id="turns" label="Turns made" min={0} max={200} value={200} /></div>
+  <div class="now"><p id="orderNow" aria-live="polite"></p></div>
+  <p class="cap"><b>The same two turns in the other order leave the robot facing another way.</b> The turns play by themselves; drag the slider or press pause to stop them.</p>
+</div>
+<div class="panel snug" id="lockPanel" hidden>
+  <div class="scene3d" id="lockFig" role="img" aria-label="The robot inside three rings, one for each Euler angle; as the pitch nears 90 degrees the roll ring and the yaw ring lie on top of each other"><canvas class="ov" id="lockFigOv"></canvas></div>
+  <div class="ctrl"><button class="play" data-play="lock" aria-label="Pause" set:html={PAUSE} /><Slider id="pitch2" label="Pitch" min={0} max={90} value={60} /><Slider id="yaw2" label="Yaw" min={-180} max={180} value={30} /><Slider id="roll2" label="Roll" min={-180} max={180} value={0} /></div>
+  <div class="now"><p id="lockNow" aria-live="polite"></p></div>
+  <p class="cap"><b>At a pitch of 90°, yaw and roll turn the robot the same way.</b> The pitch rises by itself; press pause near the top, then try yaw and roll.</p>
+</div>
+<div class="panel snug" id="matPanel" hidden>
+  <div class="scene3d" id="matFig" role="img" aria-label="The robot turned in 3D, with its x, y and z axes drawn as orange, green and blue arrows, and the world's axes in grey"><canvas class="ov" id="matFigOv"></canvas></div>
+  <div class="ctrl"><Slider id="yaw" label="Yaw" min={-180} max={180} value={40} /><Slider id="pitch" label="Pitch" min={-60} max={60} value={20} /><Slider id="roll" label="Roll" min={-60} max={60} value={0} /></div>
+  <div class="now"><table class="mat" id="matR" aria-live="polite"></table><p id="matNow" style="flex:1"></p><button id="mirror" aria-pressed="false">Mirror</button></div>
+  <p class="cap"><b>Each column of R is one of the robot’s axes, written in the world’s axes.</b> Drag a slider to turn the robot, or press Mirror.</p>
+</div>
+<div class="panel snug" id="vecPanel" hidden>
+  <div class="scene3d" id="vecFig" role="img" aria-label="The robot turning about one tilted axis, drawn as a white arrow, while the tip of its x axis draws an arc"><canvas class="ov" id="vecFigOv"></canvas></div>
+  <div class="ctrl"><button class="play" data-play="vec" aria-label="Pause" set:html={PAUSE} /><Slider id="angle" label="Angle θ" min={0} max={360} value={120} /><Slider id="tilt" label="Tilt of the axis" min={0} max={90} value={35} /></div>
+  <div class="now"><p id="vecNow" aria-live="polite"></p></div>
+  <p class="cap"><b>One arrow, the axis times the angle, says a whole rotation in three numbers.</b> The angle grows by itself; drag a slider or press pause to stop it.</p>
+</div>
+<div class="panel snug" id="qPanel" hidden>
+  <canvas class="qcircles" id="qFig" role="img" aria-label="On the left, the robot's heading seen from above, turned by theta; on the right, the two moving numbers of its quaternion, w and z, as a point on a circle that moves at half the angle, with minus q on the opposite side"></canvas>
+  <div class="ctrl"><button class="play" data-play="q" aria-label="Pause" set:html={PAUSE} /><Slider id="angle3" label="Angle θ" min={0} max={720} step={5} value={200} /></div>
+  <div class="now"><p id="qNow" aria-live="polite"></p></div>
+  <p class="cap"><b>The robot turns by θ, its quaternion by θ/2: one turn of the robot takes q to −q, the same rotation.</b> The angle grows by itself; drag the slider or press pause to stop it.</p>
+</div>
+<script>
+  import * as THREE from 'three';
+  import { input, $ } from '../../lib/dom';
+  import { runStage } from '../../lib/stage';
+  import { BLUE, GREEN, GREY, ORANGE, WHITE, YELLOW } from '../../lib/colors';
+  import { canvas } from '../../lib/canvas';
+  import { label } from '../../lib/figure';
+  import { P, apart, createRotationView, euler, tilted, type Step } from './figure';
+  import { autoplay } from './autoplay';
+  const view = createRotationView(), v = (id: string) => +input(id).value, show = (id: string, text: string) => { $(`${id}v`).textContent = text; };
+  const fig = (id: string, s: Step, knobs = {}) => view($(id), `${id}Ov`, s, knobs), f2 = (x: number) => (x < -0.005 ? '−' : '') + Math.abs(x).toFixed(2);
+  const play = autoplay({ walk2: 'mat2', turns: 'order', pitch2: 'lock', yaw2: 'lock', roll2: 'lock', angle: 'vec', tilt: 'vec', angle3: 'q' });
+  const COLS = [ORANGE, GREEN, BLUE];
+  let mirror = false;
+  $('mirror').onclick = () => { mirror = !mirror; $('mirror').setAttribute('aria-pressed', String(mirror)); };
+  const matrix = (id: string, R: THREE.Matrix4, n: number) => { $(id).innerHTML = [...Array(n).keys()].map(r => `<tr>${[...Array(n).keys()].map(c => `<td style="color:${COLS[c]}">${f2(R.elements[c * 4 + r])}</td>`).join('')}</tr>`).join(''); };
+  /** What the LiDAR reads, ahead and left, when the robot faces `deg`: the crate's map directions turned back by the heading. */
+  const reading = (deg: number) => { const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180); return [P[0] * c + P[1] * s, -P[0] * s + P[1] * c]; };
+  const side = (left: number) => `${f2(Math.abs(left))} m ${left < 0 ? 'right' : 'left'}`;
+  /** The robot's heading at θ and its quaternion's w and z at θ/2, each on its own circle; canvas y points down, so angles go up with −sin. */
+  const quatFig = (deg: number) => {
+    const { g, w, h } = canvas('qFig'), r = Math.min(w / 5, (h - 100) / 2.2), cy = 44 + r + 12, th = deg * Math.PI / 180;
+    const at = (cx: number, a: number, k = 1): [number, number] => [cx + k * r * Math.cos(a), cy - k * r * Math.sin(a)];
+    const stroke = (c: string, width: number, pts: [number, number][], dash: number[] = []) => { g.strokeStyle = c; g.lineWidth = width; g.setLineDash(dash); g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); g.setLineDash([]); };
+    const sweep = (cx: number, to: number, k: (a: number) => number) => Array.from({ length: 121 }, (_, i) => at(cx, to * i / 120, k(to * i / 120)));
+    const dot = (p: [number, number], c: string, hollow = false) => { g.fillStyle = hollow ? '#111' : c; g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.arc(...p, 6, 0, 7); g.fill(); g.stroke(); };
+    const L = w * 0.27, R = w * 0.73;
+    label(g, 'The robot turns by θ; its quaternion by θ/2', [w / 2, 16], WHITE);
+    for (const cx of [L, R]) { stroke('#333', 1, [[cx - r * 1.15, cy], [cx + r * 1.15, cy]]); stroke('#333', 1, [[cx, cy - r * 1.15], [cx, cy + r * 1.15]]); stroke('#3c3c3c', 1.5, sweep(cx, 2 * Math.PI, () => 1)); }
+    // left: the heading, with the angle turned so far as a spiral, so a second turn does not hide the first
+    if (deg > 0) stroke(YELLOW, 2.5, sweep(L, th, a => 0.28 + 0.14 * a / (2 * Math.PI)));
+    const tip = at(L, th), back = at(L, th, 0.15);
+    stroke(ORANGE, 4, [back, tip]);
+    const hd = 13, ux = Math.cos(th), uy = -Math.sin(th);
+    g.fillStyle = ORANGE; g.beginPath(); g.moveTo(tip[0] + ux * 4, tip[1] + uy * 4); g.lineTo(tip[0] - ux * hd - uy * 7, tip[1] - uy * hd + ux * 7); g.lineTo(tip[0] - ux * hd + uy * 7, tip[1] - uy * hd - ux * 7); g.fill();
+    label(g, 'x', [L + r * 1.15, cy + 14], GREY); label(g, 'θ', at(L, th / 2, 0.2), YELLOW);
+    label(g, 'the robot’s heading, seen from above', [L, cy + r * 1.15 + 22], ORANGE);
+    // right: q's w across and z up; the point and the one opposite it are the same rotation
+    if (deg > 0) stroke(GREEN, 4, sweep(R, th / 2, () => 1));
+    const qp = at(R, th / 2), qm = at(R, th / 2 + Math.PI);
+    stroke(GREY, 1.5, [qp, qm], [5, 5]);
+    dot(qm, GREY, true); dot(qp, WHITE);
+    label(g, 'q', at(R, th / 2, 1.28), WHITE); label(g, '−q', at(R, th / 2 + Math.PI, 1.3), GREY);
+    label(g, 'w', [R + r * 1.15, cy + 14], GREY); label(g, 'z', [R + 12, cy - r * 1.12], GREY);
+    label(g, 'q’s w and z: x and y stay 0 for a turn about z', [R, cy + r * 1.15 + 22], GREEN);
+  };
+  runStage(
+    ['headPanel', 'mat2Panel', 'orderPanel', 'lockPanel', 'matPanel', 'vecPanel', 'qPanel'],
+    {
+      headPanel: () => {
+        fig('headFig', 'grids', { angle: v('theta') });
+        show('theta', `${v('theta')}°`);
+        const [a, l] = reading(v('theta'));
+        ([['hA', f2(a)], ['hL', f2(Math.abs(l))], ['hS', l < 0 ? 'right' : 'left'], ['hT', String(v('theta'))]] as const).forEach(([id, text]) => { const e = document.getElementById(id); if (e) e.textContent = text; });
+      },
+      mat2Panel: () => {
+        play('mat2', 'walk2', 9);
+        const t = v('walk2') / 100, [u, w] = reading(45);
+        fig('mat2Fig', 'walk', { angle: 45, t });
+        show('walk2', `${f2(u * Math.min(1, 2 * t))} ahead, ${f2(w * Math.max(0, 2 * t - 1))} left`);
+      },
+      orderPanel: () => {
+        play('order', 'turns', 14);
+        fig('orderFig', 'order', { t: v('turns') / 100 });
+        show('turns', v('turns') < 100 ? 'first' : v('turns') < 200 ? 'second' : 'both');
+        $('orderNow').textContent = v('turns') < 200 ? 'Both robots make a quarter turn about x and one about z.' : 'Same two turns, different order: the left robot faces sideways, the right one faces up.';
+      },
+      lockPanel: () => {
+        play('lock', 'pitch2', 14, true);
+        fig('lockFig', 'euler', { yaw: v('yaw2'), pitch: v('pitch2'), roll: v('roll2') });
+        ['pitch2', 'yaw2', 'roll2'].forEach(id => show(id, `${v(id)}°`));
+        const roll = new THREE.Vector3(1, 0, 0).applyMatrix4(euler(v('yaw2'), v('pitch2'), 0)), gap = apart(roll, new THREE.Vector3(0, 0, 1));
+        $('lockNow').textContent = gap < 0.5 ? 'The roll axis lies on the yaw axis: yaw and roll do the same thing, and one way to turn is gone. This is gimbal lock.' : `The roll axis is ${gap.toFixed(0)}° from the yaw axis.`;
+      },
+      matPanel: () => {
+        const R = fig('matFig', 'matrix3', { yaw: v('yaw'), pitch: v('pitch'), roll: v('roll'), mirror }), m = new THREE.Matrix3().setFromMatrix4(R);
+        ['yaw', 'pitch', 'roll'].forEach(id => show(id, `${v(id)}°`));
+        matrix('matR', R, 3);
+        $('matNow').innerHTML = `Each column is one unit long, at right angles to the others: <i>R</i><sup>⊤</sup><i>R</i> = <i>I</i>, and det <i>R</i> = ${f2(m.determinant())}${mirror ? ': a mirror image, not a rotation.' : '.'}`;
+      },
+      vecPanel: () => {
+        play('vec', 'angle', 12);
+        const th = v('angle') * Math.PI / 180, u = tilted(v('tilt'));
+        fig('vecFig', 'vector', { angle: v('angle'), tilt: v('tilt') });
+        show('angle', `${v('angle')}°`); show('tilt', `${v('tilt')}°`);
+        const back = 360 - v('angle');
+        $('vecNow').innerHTML = `θ<b>u</b> = (${f2(th * u.x)}, ${f2(th * u.y)}, ${f2(th * u.z)}): it points along the axis, and its length is θ = ${th.toFixed(2)} rad.`
+          + (v('angle') === 180 ? ' At 180°, turning about −<b>u</b> ends the same: two opposite arrows, one rotation.'
+            : v('angle') === 360 ? ' A full turn ends where it started, the same as no turn.'
+            : v('angle') > 180 ? ` The robot ends as if turned ${back}° about −<b>u</b>, the shorter way.` : '');
+      },
+      qPanel: () => {
+        play('q', 'angle3', 16);
+        const deg = v('angle3'), q = (d: number) => `(${f2(Math.cos(d * Math.PI / 360))}, 0, 0, ${f2(Math.sin(d * Math.PI / 360))})`;
+        quatFig(deg);
+        show('angle3', `${deg}°`);
+        $('qNow').innerHTML = `Turned ${deg}° about z: <b>q</b> = ${q(deg)}.` + (deg === 720 ? ' Two full turns, and <b>q</b> is back where it started.'
+          : deg >= 360 ? ` The robot faces as it did at ${deg - 360}°, when <b>q</b> was ${q(deg - 360)}: every number has the opposite sign.` : '');
+      },
+    },
+    n => document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => s.classList.toggle('here', +s.dataset.step! === n)),
+    0.35,
+    330,
+  );
+</script>

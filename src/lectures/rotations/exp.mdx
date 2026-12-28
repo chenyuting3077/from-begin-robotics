@@ -1,0 +1,109 @@
+import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
+
+<Section step={1} fit>
+
+<p class="kicker">1 · The problem</p>
+
+## Adding to a rotation matrix breaks it
+
+An estimator never knows the robot's rotation for sure. It keeps a guess and corrects it, a little at a time, every time a scan or an IMU reading comes in. With a number, a correction is easy: add a small amount. With a rotation matrix it is not. Take two rotations $R_1$ and $R_2$ and blend them the way you would blend numbers,
+
+$$
+(1-t)\,R_1 + t\,R_2 ,
+$$
+
+and the three arrows grow shorter and stop being at right angles: the result is not a rotation any more. The same happens to any small amount added to $R$. The rest of this lecture builds a way to change a rotation that always gives a rotation.
+
+### Try it
+
+$t$ sweeps from $R_1$, the grey arrows, to $R_2$, the thin ones. The thick arrows are the blend; watch them shrink halfway.
+
+</Section>
+
+<Section step={2} fit>
+
+<p class="kicker">2 · Back on the floor</p>
+
+## A small turn is a step wrapped onto a circle
+
+Go back to the floor of the last lecture, where one angle was enough. Even there, headings cannot simply be averaged: the middle of 359° and 1° comes out as 180°, facing backwards, though the two are 2° apart and the answer is 0°. Headings do not lie on a line; they go round a circle.
+
+The tip of the robot's forward arrow always lies on a circle round the robot. A small change of heading can be drawn as a step $\tau$ along the line that touches the circle at the tip. Take that step straight, and the tip leaves the circle: the arrow grows longer, which no turn can do. Wrap the same length onto the circle instead, and the tip stays on it: the robot turns by $\tau$ radians. Wrapping a straight step onto the circle is called the **exponential map**, Exp; unwrapping a turn back into a step on the line is **Log**. Solà, Deray and Atchuthan introduce both with this same circle.
+
+Now the middle of 359° and 1° comes out right: Log gives the step from one to the other, 2°; take half of it, and Exp wraps it onto the circle from 359°, to 0°. In 3D the rotations do not lie on a circle, but the trick still works.
+
+### Try it
+
+Drag **Step τ**. The grey arrow takes it straight and leaves the circle; the orange arrow takes it wrapped, and the robot turns.
+
+</Section>
+
+<Section step={3} fit>
+
+<p class="kicker">3 · In 3D</p>
+
+## The straight step is the rotation vector
+
+In 3D, the straight step of the floor is the rotation vector of the last lecture: one turn by an angle $\theta$ about an axis $\mathbf{u}$, kept as the arrow $\theta\mathbf{u}$. It takes three numbers instead of one, and like the step on the line it can be added to and scaled. Exp wraps it into a rotation matrix, $R = \operatorname{Exp}(\theta\mathbf{u})$, and Log unwraps a matrix back into its arrow.
+
+A gyroscope reading gives such an arrow: turning at the angular velocity $\boldsymbol{\omega}$ for a short time $\Delta t$ is $\boldsymbol{\omega}\,\Delta t$. That is how FAST-LIO moves its rotation forward with every IMU reading:
+
+$$
+R_{i+1} = R_i \operatorname{Exp}\big((\boldsymbol{\omega}_m - \mathbf{b}_\omega)\,\Delta t\big),
+$$
+
+where $\boldsymbol{\omega}_m$ is the reading and $\mathbf{b}_\omega$ the gyroscope's bias, which <L n={10} /> is about. The new turn multiplies on the right because the gyroscope measures about the robot's own axes: "nose up" after a turn to the left is about the turned y axis, not the map's.
+
+### Try it
+
+The readings play by themselves: twelve that turn the robot left, then twelve that tip its nose up. Each white arrow is one reading's $\boldsymbol{\omega}\,\Delta t$, along the robot's own axis; the orange dots are where the tip of x is after each one, and the matrix under the figure is $R$ so far.
+
+</Section>
+
+<Section step={4} fit>
+
+<p class="kicker">4 · Changing a rotation</p>
+
+## Plus and minus for rotations
+
+Now a rotation can be changed by a small arrow $\boldsymbol{\tau}$, and stay a rotation: wrap the arrow and apply it. Solà et al. write this as a plus, and its opposite as a minus:
+
+$$
+\begin{aligned}
+R \oplus \boldsymbol{\tau} &= R \operatorname{Exp}(\boldsymbol{\tau}), \\
+R_2 \ominus R_1 &= \operatorname{Log}(R_1^\top R_2) .
+\end{aligned}
+$$
+
+$\oplus$ moves a rotation by an arrow; $\ominus$ gives the arrow from one rotation to another. Every estimator in this course corrects its rotation with $\oplus$: it works out a small arrow, never a new matrix. FAST-LIO and FAST-LIO2, in lectures <L n={16}>16</L> and <L n={17}>17</L>, write the same thing $\boxplus$ and $\boxminus$, and apply it to the whole state at once. Even the blend of two rotations works now: $R_1 \oplus t\,(R_2 \ominus R_1)$ goes from $R_1$ to $R_2$ and stays a rotation all the way. <L n={4}>Lecture 4</L> does the same for where the robot is.
+
+### Try it
+
+$t$ sweeps from $R_1$ to $R_2$ and back. The thick arrows follow $\oplus$; the thin ones are the average from the first section.
+
+### The names
+
+$$
+\operatorname{Exp}(\theta\mathbf{u}) = I + \sin\theta\, [\mathbf{u}]_\times + (1-\cos\theta)\, [\mathbf{u}]_\times^2 ,
+$$
+
+where $[\mathbf{u}]_\times$ is the matrix that takes the cross product with $\mathbf{u}$: $[\mathbf{u}]_\times \mathbf{v} = \mathbf{u} \times \mathbf{v}$.
+
+</Section>
+
+<Section step={5} fit>
+
+<p class="kicker">5 · Optional: quaternions</p>
+
+## Blending two quaternions
+
+In <L n={2} />, a rotation was kept as a unit quaternion, $\mathbf{q} = \big(\cos\tfrac{\theta}{2},\ \mathbf{u}\sin\tfrac{\theta}{2}\big)$; in this lecture's terms, it is Exp of the rotation vector $\theta\mathbf{u}$, with the half angle inside. Because of the half angle, $\mathbf{q}$ and $-\mathbf{q}$ are the same rotation.
+
+That matters when two rotations are blended. The blend of section 4, $R_1 \oplus t\,(R_2 \ominus R_1)$, done on quaternions is called **slerp** (spherical linear interpolation): it walks $\mathbf{q}$ from $\mathbf{q}_1$ to $\mathbf{q}_2$ at a steady rate. Given $-\mathbf{q}_2$ instead, the same pose, it walks the other way round, and the robot turns $360° - \theta$ instead of $\theta$. So slerp first checks the dot product $\mathbf{q}_1 \cdot \mathbf{q}_2$ and, if it is negative, uses $-\mathbf{q}_2$; for the same reason, a Log first makes the first number positive.
+
+### Try it
+
+The blend plays by itself. Both robots start at $\mathbf{q}_1$ and end in the same pose, the thin arrows; the left one is blended towards $\mathbf{q}_2$, the right one towards $-\mathbf{q}_2$. The plot under the figure is the first number of $\mathbf{q}$ over two full turns: $\mathbf{q}_2$ and $-\mathbf{q}_2$ are 360° apart on it, and each robot's $\mathbf{q}$ walks from $\mathbf{q}_1$ to its own one.
+
+</Section>

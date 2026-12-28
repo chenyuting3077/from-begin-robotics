@@ -1,0 +1,106 @@
+import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
+
+<Section step={1} fit>
+
+<p class="kicker">1 · The problem</p>
+
+## Where am I, and what is around me?
+
+A robot is switched on in a building it has never seen. There is no map, and indoors no GPS (Global Positioning System) to say where it is. To drive anywhere, it needs two answers: where it is, and where the walls are.
+
+Many systems add an IMU (inertial measurement unit), which measures how the robot turns and speeds up; a LiDAR-inertial odometry (LIO) such as FAST-LIO2 uses both, and lectures <L n={16}>16</L> and <L n={17}>17</L> build one. Every such system has two halves. The **front end** turns each scan and the IMU readings into where the robot is now. The **back end** goes back over the whole path and corrects it, as <L n={18} /> does.
+
+Every figure in this lecture is in 3D: drag it to turn the view.
+
+</Section>
+
+<Section step={2} sub fit>
+
+### A LiDAR measures time, and time is distance
+
+A LiDAR fires a short pulse of laser light and waits for it to bounce back. The pulse goes there and back, so the distance $d$ is half of the round-trip time $t$ times the speed of light $c$:
+
+$$
+d = \frac{c\,t}{2}
+$$
+
+Light covers about 30 cm in a nanosecond, so a wall 3 m away answers in about 20 ns.
+
+### Try it
+
+The pulse flies by itself. Drag **Time since the pulse left**, or press pause, to stop it anywhere; play starts it again: the distance is known only once the pulse is back.
+
+</Section>
+
+<Section step={3} sub fit>
+
+### Spin the beams, and you get a scan
+
+A spinning LiDAR turns its beam round and collects one turn of points into a **scan**. A Velodyne Puck (VLP-16) stacks 16 beams, 2° apart from −15° to +15°, turns 5 to 20 times a second, and gives about 300,000 points a second. The beams aimed down draw rings on the floor; the rest draw lines up the walls.
+
+### Try it
+
+The beam turns by itself; drag **Beam angle** to turn it yourself. The scan is all the robot gets: points, measured from where it stands.
+
+</Section>
+
+<Section step={4} sub fit>
+
+### Every point has its own time
+
+Each point is measured from where the robot was at that instant. Draw them all from where the turn ended, as if the robot had stood still, and the walls come out bent: **motion distortion**. <L n={15}>Lecture 15</L> undoes it with the poses the IMU gives, as FAST-LIO does with its **Backward Propagation**.
+
+### Try it
+
+The figure looks down on one turn while the robot drives from the green ring. The LiDAR does not record where a point is, only a ray: an angle and a distance from itself, at that instant. The points are coloured by when they were measured, orange first, green last, and four of their rays are drawn going out to a wall and back. Then every ray is started from where the turn ends, as if the robot had stood there all along. The angle and the distance stay the same, so each point moves by how far the robot drove since its ray: the orange ones furthest. Drag **Distance driven in one turn** to 0 and nothing moves.
+
+</Section>
+
+<Section step={5} fit>
+
+<p class="kicker">2 · Odometry</p>
+
+## Chain scan to scan, and errors pile up
+
+Slide each new scan until it lines up with the last, and the slide is how far the robot moved. Chaining these moves is **odometry**. Every small error is carried into all the steps after it, so the path drifts and the map doubles. FAST-LIO and FAST-LIO2 are odometry; the FAST-LIO2 paper calls itself "an odometry without any loop detection or correction".
+
+### Try it
+
+The robot drives the loop by itself. Change the **Turn error per step**, or drag **Distance driven** to stop it. At 0% the paths agree; a few percent is enough to double the walls.
+
+</Section>
+
+<Section step={6} fit>
+
+<p class="kicker">3 · Loop closure</p>
+
+## I have been here before
+
+Back at its start, the robot's scan looks just like its first one. That match says how far it drifted, and **loop closure** spreads the error back along the path. As Cadena et al. put it, "if we sacrifice loop closures, SLAM reduces to odometry". The back end that does this is <L n={14} /> on a floor and <L n={18} /> in 3D.
+
+### Try it
+
+The loop closes and opens by itself. Press **Close the loop** or **Reset** to take over. The spreading here is a sketch, not solved.
+
+</Section>
+
+<Section step={7} fit>
+
+<p class="kicker">4 · The problem, written down</p>
+
+## SLAM: the pose and the map, together
+
+To localize, the robot needs a map; to map, it needs its location. So SLAM works out both at once. Durrant-Whyte and Bailey write it as one probability, of the pose now $x_k$ and the map $m$, given every scan $Z_{0:k}$, every move $U_{0:k}$ and the start $x_0$:
+
+$$
+P(x_k,\, m \mid Z_{0:k},\, U_{0:k},\, x_0)
+$$
+
+Their $m$ is a set of landmarks; ours is points, and their $U$ is the control input, which in FAST-LIO is what the IMU measured. Early answers kept many guesses with particles, as FastSLAM and gmapping do. Today, Cadena et al. note, the de-facto standard is maximum a posteriori estimation: we look for the one pose and the one map that are most likely. <L n={7}>Lecture 7</L> shows why the most likely answer is a least-squares problem, and <L n={18} /> solves it for the whole path at once.
+
+### Try it
+
+The symbols under the figure light up one by one, and so does what each stands for. Click a symbol to hold it; play starts the round again.
+
+</Section>
