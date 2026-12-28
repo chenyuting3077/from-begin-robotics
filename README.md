@@ -34,7 +34,7 @@ npm run dev
 
 ## 寫講義
 
-- [docs/lecture-pipeline.md](docs/lecture-pipeline.md)：寫一講的步驟
+- [.claude/skills/lecture](.claude/skills/lecture/SKILL.md)：寫一講的步驟與檢查
 - [docs/lecture-guidelines.md](docs/lecture-guidelines.md)：講義製作規範
 - [docs/zh-glossary.md](docs/zh-glossary.md)：中文版術語表
 - [CONTRIBUTING.md](CONTRIBUTING.md)：PR 的檢查與審查依據
