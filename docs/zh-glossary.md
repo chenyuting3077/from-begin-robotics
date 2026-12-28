@@ -1,14 +1,16 @@
-# 中英對照術語表（FAST-LIO 課程）
+# 中英對照術語表
 
-> 用途：第 16 講中文版（FAST-LIO）的術語翻譯依據。查詢順序如下；第 1、2、4 項出自黃敬群 [it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary) 的「參考資訊」，第 3 項是本課程加的：
-> 1. 國家教育研究院 [樂詞網](https://terms.naer.edu.tw/)，選最接近狀態估計的領域；
+> 用途：所有講義中文版的術語翻譯依據。查詢順序如下；第 1、2、4 項出自黃敬群 [it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary) 的「參考資訊」，第 3 項是本站加的：
+> 1. 國家教育研究院 [樂詞網](https://terms.naer.edu.tw/)，選最接近該講主題的領域；
 > 2. [L10N TW 詞彙對照表](https://hackmd.io/@l10n-tw/glossaries)，偏軟體用語；
 > 3. 前兩者都查無的 SLAM 專業詞，參考高翔《視覺 SLAM 十四講》（雷射 SLAM 的詞參考同作者的《自動駕駛與機器人中的 SLAM 技術》）的用詞，但**有台灣用語就用台灣用語**：簡體轉正體之外，詞也要換成台灣說法（噪声→雜訊、扩展卡尔曼→延伸型卡爾曼、数据→資料）。出處註明章節；
 > 4. 都查無時，用教育部[《重編國語辭典修訂本》](https://dict.revised.moe.edu.tw/)辨析字義，改用白話描述，不自創術語。
 
-## 本講採用
+## 各講採用
 
-第 16 講中文版實際用的譯名；理由與出處見下方各表。
+每講中文版實際用的譯名，一講一小節；理由與出處見下方各表。
+
+### LiDAR SLAM 第 16 講（FAST-LIO）
 
 | English | 中文 | 依據 |
 |---|---|---|
@@ -20,7 +22,7 @@
 | field of view | 視野 | 樂詞網 |
 | extrinsics | 外部參數 | 樂詞網查無 |
 | bias | 偏差 | 樂詞網（航空太空、測量學） |
-| state / prior / guess | 狀態／先驗／估計 | prior：樂詞網先驗機率（數學）；guess 在本講指目前的估計值 |
+| state / prior / guess | 狀態／先驗／估計 | prior：樂詞網先驗機率（數學）；guess 在 FAST-LIO 指目前的估計值 |
 | covariance | 共變異數 | 樂詞網（數學、統計學） |
 | noise | 雜訊 | 樂詞網；避免「噪聲」 |
 | Kalman filter / gain | 卡爾曼濾波器／增益 | 樂詞網（電子工程等）；gain 整詞查無 |
@@ -249,7 +251,7 @@
 | error state | **誤差狀態** | 航空太空名詞、航空太空名詞 | 樂詞網僅有 error state{=ERST}＝錯誤狀態（電子計算機名詞，指錯誤狀態碼，語意不同，不採）。「誤差狀態」為建議（無官方出處） | — | https://terms.naer.edu.tw/detail/81ae3ea9688be3ee037abfb9fc56da1b/<br>https://terms.naer.edu.tw/detail/e673f6faa57ecd88ff6a032c2cf8e7ea/ |
 | Kalman gain | **卡爾曼增益** | 電機工程名詞、航空太空名詞、電子工程名詞 | 樂詞網僅有 suboptimal Kalman gain＝次最佳卡門增益（電機工程名詞）。整詞建議「卡爾曼增益」（無官方出處，與上列濾波器用字一致）；卡門增益（電機工程） | — | https://terms.naer.edu.tw/detail/f2c8fdec4e89ded0cd95e0f0a8051834/<br>https://terms.naer.edu.tw/detail/3b72cf29240ed1985630ea0cb9c974f1/<br>https://terms.naer.edu.tw/detail/5a870fb00fb9c8469a162b188b3dd36e/ |
 | covariance | **共變異數** | 數學名詞、統計學名詞 | 協方差（測量學、電機工程）；共方差（電子工程）；協變性（機械工程、力學）。**衝突**：採「共變異數」——數學名詞、統計學名詞（含兩岸數學名詞）。避免：協方差（大陸「协方差」，雖樂詞網電機／測量學有收） | — | https://terms.naer.edu.tw/detail/80b1663879f55e88a7b043d514798095/<br>https://terms.naer.edu.tw/detail/66c4d7ad84a42fdf5e476aa361a2bb4f/ |
-| covariance matrix | **共變異數矩陣** | 電機工程名詞、電子工程名詞、統計學名詞 | 共變異方陣（數學名詞）；協方差矩陣（測量學）。**衝突**：採「共變異數矩陣」——電機、電子、統計學一致；數學名詞的「方陣」亦可，但本課程統一用「矩陣」 | — | https://terms.naer.edu.tw/detail/7aab3b211a74fa833895183847ef4fb7/<br>https://terms.naer.edu.tw/detail/877ec3ec5bd6967dc71fbbb358f389eb/<br>https://terms.naer.edu.tw/detail/86d54596c22e7df9931a55eec8e2d19c/ |
+| covariance matrix | **共變異數矩陣** | 電機工程名詞、電子工程名詞、統計學名詞 | 共變異方陣（數學名詞）；協方差矩陣（測量學）。**衝突**：採「共變異數矩陣」——電機、電子、統計學一致；數學名詞的「方陣」亦可，但本站統一用「矩陣」 | — | https://terms.naer.edu.tw/detail/7aab3b211a74fa833895183847ef4fb7/<br>https://terms.naer.edu.tw/detail/877ec3ec5bd6967dc71fbbb358f389eb/<br>https://terms.naer.edu.tw/detail/86d54596c22e7df9931a55eec8e2d19c/ |
 | prior / prior estimate | **先驗／先驗估計** | 數學名詞、電子工程名詞 | 樂詞網僅有 prior probability＝事前機率；先驗機率（數學名詞）；prior distribution＝事前分布（兩岸數學名詞）。**衝突**：「事前」vs「先驗」——採「先驗」，與「後驗」、「最大後驗」成對；「先驗估計」整詞為建議 | — | https://terms.naer.edu.tw/detail/ade34a81e4cba6ac366916bac834e997/<br>https://terms.naer.edu.tw/detail/df734d17f784a00fe506d5aed06ae52d/ |
 | posterior | **後驗** | 數學名詞、電機工程名詞 | 事後機率（統計學；數學名詞同列）。**衝突**：採「後驗」——數學名詞、電機工程；與 MAP「最大後驗」一致 | — | https://terms.naer.edu.tw/detail/054b6bd4ae8844ea3ad9511947aa4849/<br>https://terms.naer.edu.tw/detail/739637fdbc7af0933e56661bada13f9b/ |
 | maximum a posteriori (MAP) estimate | **最大後驗估計** | 電機工程名詞、電子工程名詞 | 最大後驗機率（電機、電子、電子計算機）；最大後置機率（判定）法則（通訊工程）。「估計」二字為補上（建議） | — | https://terms.naer.edu.tw/detail/62e4746f01452577f7452edc3557172c/<br>https://terms.naer.edu.tw/detail/c669fb09d3bcc60329fa52c57c7ffe5f/ |

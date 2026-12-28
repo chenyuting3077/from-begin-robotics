@@ -1,16 +1,16 @@
-# Robotics From Begin
+# From Begin Robotics
 
 Robotics 的互動教學網頁，用圖像把難懂、難想像的概念講得淺顯易懂，一個主題一個資料夾（[定位](docs/positioning.md)）。
 
 ## 使用
 
-直接用瀏覽器開 https://chenyuting3077.github.io/robotics-from-begin/ 。
+直接用瀏覽器開 https://chenyuting3077.github.io/from-begin-robotics/ 。
 
 在自己的電腦執行需要 Node 22.23.4 以上，啟動後開 http://localhost:4321 ：
 
 ```bash
-git clone https://github.com/chenyuting3077/robotics-from-begin.git
-cd robotics-from-begin
+git clone https://github.com/chenyuting3077/from-begin-robotics.git
+cd from-begin-robotics
 npm install
 npm run dev
 ```
@@ -19,26 +19,30 @@ npm run dev
 
 ### Locomotion：MuJoCo 課程
 
-- [mujoco/1-model-and-pd](https://chenyuting3077.github.io/robotics-from-begin/mujoco/1-model-and-pd/)：第 1 講，用 PD 控制讓機器人的腿停在目標姿勢
-- [mujoco/2-integrators](https://chenyuting3077.github.io/robotics-from-begin/mujoco/2-integrators/)：第 2 講，比較六種數值積分器的能量誤差、精度階數與 stiffness
-- [mujoco/3-optimization](https://chenyuting3077.github.io/robotics-from-begin/mujoco/3-optimization/)：第 3 講，用 KKT 條件與 Newton 法找出機器人站著不動的姿勢
-- [mujoco/4-lqr](https://chenyuting3077.github.io/robotics-from-begin/mujoco/4-lqr/)：第 4 講，用 LQR 算出回授，讓機器人被推也不倒
-- [mujoco/5-walking](https://chenyuting3077.github.io/robotics-from-begin/mujoco/5-walking/)：第 5 講，規劃雙足機器人什麼時候踏、踏在哪裡，以及身體怎麼跟著移動
-- [mujoco/6-reference-motion](https://chenyuting3077.github.io/robotics-from-begin/mujoco/6-reference-motion/)：第 6 講，用逆向運動學把走路規劃換成每個關節的角度，存成 reference motion
-- [mujoco/7-mpc](https://chenyuting3077.github.io/robotics-from-begin/mujoco/7-mpc/)：第 7 講，用 MPC 往前預測並遵守限制，讓機器人被推也不會滾下桌
-- [mujoco/8-rl](https://chenyuting3077.github.io/robotics-from-begin/mujoco/8-rl/)：第 8 講，不用模型，用 PPO 從試誤中學會讓倒單擺站穩，在瀏覽器裡就能訓練
+- [mujoco/1-model-and-pd](https://chenyuting3077.github.io/from-begin-robotics/mujoco/1-model-and-pd/)：第 1 講，用 PD 控制讓機器人的腿停在目標姿勢
+- [mujoco/2-integrators](https://chenyuting3077.github.io/from-begin-robotics/mujoco/2-integrators/)：第 2 講，比較六種數值積分器的能量誤差、精度階數與 stiffness
+- [mujoco/3-optimization](https://chenyuting3077.github.io/from-begin-robotics/mujoco/3-optimization/)：第 3 講，用 KKT 條件與 Newton 法找出機器人站著不動的姿勢
+- [mujoco/4-lqr](https://chenyuting3077.github.io/from-begin-robotics/mujoco/4-lqr/)：第 4 講，用 LQR 算出回授，讓機器人被推也不倒
+- [mujoco/5-walking](https://chenyuting3077.github.io/from-begin-robotics/mujoco/5-walking/)：第 5 講，規劃雙足機器人什麼時候踏、踏在哪裡，以及身體怎麼跟著移動
+- [mujoco/6-reference-motion](https://chenyuting3077.github.io/from-begin-robotics/mujoco/6-reference-motion/)：第 6 講，用逆向運動學把走路規劃換成每個關節的角度，存成 reference motion
+- [mujoco/7-mpc](https://chenyuting3077.github.io/from-begin-robotics/mujoco/7-mpc/)：第 7 講，用 MPC 往前預測並遵守限制，讓機器人被推也不會滾下桌
+- [mujoco/8-rl](https://chenyuting3077.github.io/from-begin-robotics/mujoco/8-rl/)：第 8 講，不用模型，用 PPO 從試誤中學會讓倒單擺站穩，在瀏覽器裡就能訓練
 
 ### Computer Vision：3D Gaussian Splatting
 
-- [3dgs/1-overview](https://chenyuting3077.github.io/robotics-from-begin/3dgs/1-overview/)：第 1 講，照論文 Fig. 2 走一遍整條 pipeline：頂端流程列標出讀到哪一步，開頭拖動新相機圖解 novel-view synthesis，接著拖動視角比較點、沿光線查詢（NeRF 的做法，在 worker 裡算）與 splatting 跟不跟得上，再以橢球顯示 3DGS 場景並 rasterize 進相機，看 3D Gaussian 變成 2D splat，之後右側用 2D 版本操作每一步，並在瀏覽器裡擬合一張圖（[版面取捨](docs/lecture-layout.md)）
+- [3dgs/1-overview](https://chenyuting3077.github.io/from-begin-robotics/3dgs/1-overview/)：第 1 講，照論文 Fig. 2 走一遍整條 pipeline：頂端流程列標出讀到哪一步，開頭拖動新相機圖解 novel-view synthesis，接著拖動視角比較點、沿光線查詢（NeRF 的做法，在 worker 裡算）與 splatting 跟不跟得上，再以橢球顯示 3DGS 場景並 rasterize 進相機，看 3D Gaussian 變成 2D splat，之後右側用 2D 版本操作每一步，並在瀏覽器裡擬合一張圖（[版面取捨](docs/lecture-layout.md)）
 
 ### 硬體
 
-- [jetson-thor-gpu](https://chenyuting3077.github.io/robotics-from-begin/jetson-thor-gpu/index.html)：Jetson AGX Thor GPU 的 top view 放大與 3D 爆炸圖、算力計算機、LLM roofline 估算（[設計取捨](public/jetson-thor-gpu/docs/design.md)）
+- [jetson-thor-gpu](https://chenyuting3077.github.io/from-begin-robotics/jetson-thor-gpu/index.html)：Jetson AGX Thor GPU 的 top view 放大與 3D 爆炸圖、算力計算機、LLM roofline 估算（[設計取捨](public/jetson-thor-gpu/docs/design.md)）
 
 ## 寫講義
 
-- [docs/lecture-pipeline.md](docs/lecture-pipeline.md)：寫一講的步驟
+- [.claude/skills/lecture](.claude/skills/lecture/SKILL.md)：寫一講的步驟與檢查
+- [.claude/skills/design-figure](.claude/skills/design-figure/SKILL.md)：設計一張圖
+- [.claude/skills/zh-terms](.claude/skills/zh-terms/SKILL.md)：定中文術語
+- [.claude/skills/scene-data](.claude/skills/scene-data/SKILL.md)：圖的真實資料
+- [.claude/agents](.claude/agents)：審查、讀論文、寫與審中文版的 agent
 - [docs/lecture-guidelines.md](docs/lecture-guidelines.md)：講義製作規範
 - [docs/zh-glossary.md](docs/zh-glossary.md)：中文版術語表
 - [CONTRIBUTING.md](CONTRIBUTING.md)：PR 的檢查與審查依據
