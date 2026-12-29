@@ -128,12 +128,12 @@ export function createRotationView() {
       tags.push(['map x', X.clone().multiplyScalar(4.1).add(C), GREY], ['map y', Y.clone().multiplyScalar(4.05).add(C), GREY]);
       const f1 = (n: number) => n.toFixed(1).replace('-', '−'), f2 = (n: number) => (n < -0.005 ? '−' : '') + Math.abs(n).toFixed(2), side = (text: string, at: THREE.Vector3, down: number, c: string, right = 1.35) => tags.push([text, at.clone().add(new THREE.Vector3(right, -down, 0.3)), c]);
       const named = (n: string, d: THREE.Vector3) => s === 'walk' ? `${n} = (${f2(d.x)}, ${f2(d.y)})` : n;
-      tags.push([named('base_link x', bx), bx.clone().multiplyScalar(arm + 0.55).addScaledVector(by, -0.3).add(C), ORANGE], [named('base_link y', by), by.clone().multiplyScalar(arm + 0.4).addScaledVector(bx, 0.35).add(C), GREEN]);
+      tags.push([named('base_link x', bx), (s === 'walk' ? bx.clone().multiplyScalar(0.5).addScaledVector(by, -0.7) : bx.clone().multiplyScalar(arm + 0.55).addScaledVector(by, -0.3)).add(C), ORANGE], [named('base_link y', by), by.clone().multiplyScalar(arm + 0.4).addScaledVector(bx, 0.35).add(C), GREEN]);
       if (s === 'grids') {
         side('map: (1, 3)', crateAt, 0, GREY, 2.0); side(`LiDAR: ${f2(u)} ahead, ${f2(Math.abs(v))} ${v < 0 ? 'right' : 'left'}`, crateAt, 0.42, WHITE, 2.0);
         title = 'One crate, read in two grids';
       } else {
-        side(`(${f1(point.x)}, ${f1(point.y)}) in map`, point, 0.2, WHITE);
+        side(`(${f1(point.x)}, ${f1(point.y)}) in map`, point, 0.55, WHITE);
         title = 'Walk ᵇp along base_link, add up map’s numbers';
       }
     } else if (s === 'order') {

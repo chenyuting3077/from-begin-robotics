@@ -230,7 +230,7 @@ export function createSlamView() {
     for (const line of [truePath, estPath, gap, rays]) line.material.resolution.set(w, vh);
     controls.update(); renderer.render(scene, camera);
     const { g } = canvas(overlay);
-    label(g, title, [w / 2, 18], WHITE);
+    label(g, title, [w / 2, 18], WHITE, 'center', w - 24);
     if (step === 0) tag = ['?', [START[0], START[1], 1.1]];
     if (tag) {
       const q = new THREE.Vector3(...tag[1]).project(camera);

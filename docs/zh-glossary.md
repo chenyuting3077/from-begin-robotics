@@ -1,10 +1,11 @@
 # 中英對照術語表
 
-> 用途：所有講義中文版的術語翻譯依據。查詢順序如下；第 1、2、4 項出自黃敬群 [it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary) 的「參考資訊」，第 3 項是本站加的：
+> 用途：所有講義中文版的術語翻譯依據。查詢順序如下；第 1、2、4 項出自黃敬群 [it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary) 的「參考資訊」，第 3、5 項是本站加的：
 > 1. 國家教育研究院 [樂詞網](https://terms.naer.edu.tw/)，選最接近該講主題的領域；
 > 2. [L10N TW 詞彙對照表](https://hackmd.io/@l10n-tw/glossaries)，偏軟體用語；
-> 3. 前兩者都查無的 SLAM 專業詞，參考高翔《視覺 SLAM 十四講》（雷射 SLAM 的詞參考同作者的《自動駕駛與機器人中的 SLAM 技術》）的用詞，但**有台灣用語就用台灣用語**：簡體轉正體之外，詞也要換成台灣說法（噪声→雜訊、扩展卡尔曼→延伸型卡爾曼、数据→資料）。出處註明章節；
-> 4. 都查無時，用教育部[《重編國語辭典修訂本》](https://dict.revised.moe.edu.tw/)辨析字義，改用白話描述，不自創術語。
+> 3. 前兩者都查無的 SLAM 專業詞，參考高翔《視覺 SLAM 十四講》（雷射 SLAM 的詞參考同作者的《自動駕駛與機器人中的 SLAM 技術》）的用詞，但**有台灣用語就用台灣用語**：簡體轉正體之外，詞也要換成台灣說法（噪声→雜訊、数据→資料）。出處註明章節；
+> 4. 都查無時，用教育部[《重編國語辭典修訂本》](https://dict.revised.moe.edu.tw/)辨析字義，改用白話描述，不自創術語；
+> 5. 最後參考[維基百科](https://zh.wikipedia.org/)的**台灣正體**（網址用 `zh.wikipedia.org/zh-tw/`，看條目標題與首段）：確認前面選的詞在台灣通不通用，樂詞網各領域譯法衝突時拿來比較；被樂詞網兩岸對照標為「中國大陸譯名」的寫法不採，例如雅可比矩陣（12-26 使用者提議加入，排最後）。
 
 ## 各講採用
 
@@ -16,7 +17,7 @@
 |---|---|---|
 | LiDAR | 光達 | 樂詞網（電子工程、一般性常見術語） |
 | solid-state / spinning LiDAR | 固態光達／旋轉式光達 | 組合詞 |
-| IMU (inertial measurement unit) | 慣性量測單元 | 樂詞網（電子、航空太空、機械） |
+| IMU (inertial measurement unit) | 慣性測量單元 | 維基台灣版；樂詞網為慣性量測單元（電子、航空太空、機械）；12-26 使用者定案 |
 | odometry | 里程計 | 樂詞網 visual odometry＝視覺里程計 |
 | pose | 位姿（位置與姿態） | 官方「姿態」也是 attitude，改用位姿；12-26 定案 |
 | field of view | 視野 | 樂詞網 |
@@ -32,7 +33,7 @@
 | degeneration | 退化 | 樂詞網（電子計算機、電子、機械） |
 | loosely / tightly coupled | 鬆耦合／緊耦合 | 樂詞網 |
 | feature point / extraction | 特徵點／特徵萃取 | 樂詞網 |
-| fusion | 融合 | 樂詞網（資料融合：電機、電子、統計；感測器融合：測量及圖學） |
+| (sensor) fusion | 感測器融合；動詞「融合」 | 樂詞網（感測器融合：測量及圖學；資料融合：電機、電子、統計）；維基台灣版作感測器整合，不採；12-26 使用者定案 |
 | reconstruction / insert | 重建／加入 | 重建：樂詞網（電子計算機）；insert 在圖上寫「加入」，和正文一致 |
 | neighbour (point) | 鄰點 | 樂詞網 neighbor＝鄰（電子計算機）＋點，組合詞 |
 | block (of the system figure) | 方塊 | 樂詞網 block diagram＝方塊圖（核能、工業工程等） |
@@ -85,6 +86,12 @@
 | signed distance | 不用術語，寫「距離，帶正負號」 | 樂詞網查無 |
 | frame | 座標系 | 樂詞網（航空太空、電子計算機用「座標」） |
 | ⊞ / ⊟ | 不另取中文名，寫成符號 | 論文只用符號 |
+| Jacobian (matrix) | Jacobian 矩陣 | 樂詞網五種音譯衝突，「雅可比」是樂詞網標的大陸譯名；12-26 定案保留英文 |
+| extended Kalman filter (EKF) / iterated EKF | 擴展卡爾曼濾波器／迭代擴展卡爾曼濾波器 | 維基台灣版；樂詞網延伸型（電子）與增廣型（電機）衝突；12-26 使用者定案 |
+| rolling shutter | 捲簾快門 | 維基台灣版；12-26 使用者定案 |
+| prior / posterior | 先驗／後驗 | 樂詞網數學名詞；維基台灣版作事前／事後機率，不採；12-26 使用者定案 |
+| iterate / iteration | 迭代 | 樂詞網數學名詞；維基台灣版作疊代，不採；12-26 使用者定案 |
+| accelerometer | 加速度計 | 樂詞網（天文；物理化學儀器作加速[度]計）；加速計（生產自動化等）、維基台灣版的加速規，不採；12-26 使用者定案 |
 
 
 查詢方式：樂詞網搜尋頁 `https://terms.naer.edu.tw/search/`（欄位：中英文名詞，片語比對）；「出處」欄連結到各筆條目頁。黃敬群筆記僅讀取 [it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary)（臺灣／大陸用語對照表），其他筆記與 blog.linux.org.tw/~jserv 無相關詞彙（見文末）。
@@ -223,6 +230,40 @@
 | frustum | 備查：視錐 | viewing frustum＝視見平截頭體（電子計算機）、視體；視景體；視錐（測量及圖學）；frustum＝錐臺（數學） |
 | Blender、COLMAP、gsplat、Plenoxels、InstantNGP、Mip-NeRF360、Zwicker et al. | 保留英文 | 軟體、方法與人名 |
 
+### LiDAR SLAM 第 9 講（卡爾曼濾波器，12-26 定案）
+
+| English | 中文 | 依據 |
+|---|---|---|
+| belief | 信念 | 樂詞網（電子計算機） |
+| likelihood | 概似 | 樂詞網（統計）；維基台灣版概似函數 |
+| Gaussian (distribution) | 高斯分布 | 樂詞網；原文寫 Gaussian 不寫 normal，故不用常態分布 |
+| Bayes' rule / Bayes filter | 貝氏定理／貝氏濾波器 | 樂詞網 Bayes theorem＝貝氏定理；Bayes filter 查無，貝氏＋濾波器組合；樂詞網 Bayesian filter＝貝氏過濾器指資訊過濾，不採 |
+| prediction step / update step | 預測步驟／更新步驟 | 組合詞 |
+| motion model / measurement model | 運動模型／量測模型 | 樂詞網（測量及圖學／電子工程） |
+| process noise / measurement noise | 過程雜訊／量測雜訊 | 本表 |
+| mean / mode | 平均值／眾數 | 樂詞網（數學／工業工程） |
+| standard deviation | 標準差 | 樂詞網（數學） |
+| probability density | 機率密度 | 樂詞網（數學） |
+| normalize | 正規化 | 樂詞網（資通訊大辭典） |
+| correlated | 相關 | 樂詞網 |
+| sample (n.) | 樣本 | 樂詞網（工業工程） |
+| (2σ) ellipse | （2σ）橢圓 | 樂詞網 |
+| shear | 剪切 | 樂詞網 shear transformation＝剪切變換（電子計算機）；維基台灣版錯切，樂詞網查無，不採 |
+| operating point | 工作點 | 樂詞網（通訊、計量、電機）；維基 EKF 條目兩岸都寫工作點 |
+| range (a measured distance) | 距離 | 樂詞網 range measurement＝距離量測（機械、電機） |
+| complete the square | 配方法 | 樂詞網（數學） |
+| tangent / slope | 切線／斜率 | 樂詞網（數學） |
+| parabola | 拋物線 | 樂詞網（數學） |
+| information matrix | 資訊矩陣 | 樂詞網（電子計算機、工業工程） |
+| weighted least squares | 加權最小平方法 | 樂詞網（數學、統計） |
+| cost | 成本函數（首次）／成本 | 本表；圖上標籤和後文寫「成本」 |
+| relinearize | 重新線性化 | 組合詞 |
+| stack | 堆疊 | 樂詞網（礦物學）；指把多個量測排成一個向量 |
+| propagate / carry (P) | 傳播；狀態用「移動」 | 本表 forward propagation＝前向傳播；不寫「推進」 |
+| spread / narrow | 散開／變窄 | 白話，全講統一 |
+| fit (a parabola) | 擬合 | 本表 fit (a plane) |
+| innovation | 不用；英文版也拿掉，一律寫殘差 | 12-26 使用者定案 |
+
 ## 感測器
 
 | English | 中文（採用） | 樂詞網領域 | 其他譯名／說明 | 黃敬群筆記 | 出處 (URL) |
@@ -233,12 +274,12 @@
 | field of view (FOV) | **視野** | 航空太空名詞、電機工程名詞 | 視域（電子工程）；視場，視野（通訊工程）；視場；視野（測量學）；視角（兩岸對照名詞-航天）；可見區；視界（電子計算機）。**衝突**：採「視野」——航空太空、電機工程、通訊工程皆收，字面最直覺 | — | https://terms.naer.edu.tw/detail/e484786a8c2fa437db6f23dec93d52ce/<br>https://terms.naer.edu.tw/detail/2d5323349da970d1d712fe693649e717/ |
 | scan (one LiDAR sweep) | **掃描** | 電機工程名詞、電子工程名詞、機械工程名詞 | 掃瞄（兩岸對照名詞-計算機、測量學，異體）。名詞「一次掃描」可說「一幀掃描」，見查無清單 | — | https://terms.naer.edu.tw/detail/f36d0a604f4585155100e0709316ab46/<br>https://terms.naer.edu.tw/detail/7015b1a5868aa573fc09816980d3e3e0/<br>https://terms.naer.edu.tw/detail/48417ca2411df49fd013dc4b1fd1f9ad/ |
 | point cloud | **點雲** | 電機工程名詞、電子工程名詞、機械工程名詞 | 無衝突 | — | https://terms.naer.edu.tw/detail/ffa885f8c0b15ac85eac0ebb67a21695/<br>https://terms.naer.edu.tw/detail/50e0031cc50e239c07d194bf3fa7c1b1/<br>https://terms.naer.edu.tw/detail/caeac8ca278b2f4f69fd04dc7b37c080/ |
-| IMU / inertial measurement unit | **慣性量測單元** | 電子工程名詞、航空太空名詞、機械工程名詞 | 慣性量測元件（兩岸對照名詞-航天）；慣性量測裝置（電子計算機）；慣性量測組（力學名詞）；慣性測量單元（土木工程、海洋科技）。**衝突**：採「慣性量測單元」——電子、航空太空、機械三領域一致；「測量」寫法見於土木／海洋，不採 | — | https://terms.naer.edu.tw/detail/0a57d03c8a46df1daabcddb90cdd73a6/<br>https://terms.naer.edu.tw/detail/9431372b34a78cd5e443019cdc334e67/<br>https://terms.naer.edu.tw/detail/339ce437a4ab98e077a27ee4da5eedd7/ |
+| IMU / inertial measurement unit | **慣性測量單元**（12-26 使用者定案，同維基台灣版） | 電子工程名詞、航空太空名詞、機械工程名詞 | 慣性量測元件（兩岸對照名詞-航天）；慣性量測裝置（電子計算機）；慣性量測組（力學名詞）；慣性測量單元（土木工程、海洋科技）。**衝突**：採「慣性量測單元」——電子、航空太空、機械三領域一致；「測量」寫法見於土木／海洋，不採 | — | https://terms.naer.edu.tw/detail/0a57d03c8a46df1daabcddb90cdd73a6/<br>https://terms.naer.edu.tw/detail/9431372b34a78cd5e443019cdc334e67/<br>https://terms.naer.edu.tw/detail/339ce437a4ab98e077a27ee4da5eedd7/ |
 | gyroscope | **陀螺儀** | 力學名詞、一般性常見術語 | 迴轉儀（電機工程）；迴轉儀；陀螺儀（電子工程）；速率迴轉儀（航空太空、機械工程）。**衝突**：採「陀螺儀」——力學名詞與一般性常見術語收錄，台灣日常與 MEMS 規格書常見（推測，未逐一驗證） | — | https://terms.naer.edu.tw/detail/9f9d7147941fefcc5c3631b1cea92bee/<br>https://terms.naer.edu.tw/detail/c9e8831a2867d8c0d9ed66905847fd3b/ |
 | accelerometer | **加速度計** | 航空太空名詞 | 加速儀；加速錶（力學名詞）；加速表；加速儀（兩岸對照名詞-航空）；加速計（生產自動化）。**衝突**：採「加速度計」，與「陀螺儀」同為「～計／儀」；航空太空名詞列有此寫法 | — | https://terms.naer.edu.tw/detail/b0422c6ce08c638ce9a3461befda7073/ |
 | bias (sensor bias) | **偏差** | 航空太空名詞、測量學 | 偏壓（電子電路的 bias voltage，不用於感測器）；偏移（兩岸對照名詞-計算機）。**衝突**：感測器零偏採「偏差」；「sensor bias」整詞樂詞網查無，「零偏」為建議（無官方出處） | — | https://terms.naer.edu.tw/detail/1e55cc95ea225e5948974bc16f44fcc9/<br>https://terms.naer.edu.tw/detail/f0d460f0af78c616a85dd9efc0b56495/ |
-| global-shutter camera | **全域快門相機** | 電子工程名詞、電子工程名詞 | 樂詞網：global shutter＝全面曝光（電子工程名詞）。改用「全域快門」：「全面曝光」描述的是曝光方式，讀者查相機規格時看到的多是「全域快門」（推測，可抽查台灣廠商的中文規格頁驗證）；對照 rolling shutter＝滾動式快門（電子工程） | — | https://terms.naer.edu.tw/detail/8d61049a7159f3a1ef0bd6f61342f487/<br>https://terms.naer.edu.tw/detail/918a91b6a3e3be61c3adad8617fb03ac/ |
-| rolling shutter（對照用） | **滾動式快門** | 電子工程名詞、電機工程名詞 | 滾動快門（機械工程） | — | https://terms.naer.edu.tw/detail/07774395996941af6a3f0501513410be/<br>https://terms.naer.edu.tw/detail/dfee7efbea27622c60852dc4453edb51/ |
+| global-shutter camera | **全域快門相機** | 電子工程名詞、電子工程名詞 | 樂詞網：global shutter＝全面曝光（電子工程名詞）。改用「全域快門」：「全面曝光」描述的是曝光方式，讀者查相機規格時看到的多是「全域快門」（推測，可抽查台灣廠商的中文規格頁驗證）；對照 rolling shutter＝捲簾快門（本表定案；樂詞網為滾動式快門） | — | https://terms.naer.edu.tw/detail/8d61049a7159f3a1ef0bd6f61342f487/<br>https://terms.naer.edu.tw/detail/918a91b6a3e3be61c3adad8617fb03ac/ |
+| rolling shutter（對照用） | **捲簾快門**（12-26 使用者定案，同維基台灣版；樂詞網為滾動式快門） | 電子工程名詞、電機工程名詞 | 滾動快門（機械工程） | — | https://terms.naer.edu.tw/detail/07774395996941af6a3f0501513410be/<br>https://terms.naer.edu.tw/detail/dfee7efbea27622c60852dc4453edb51/ |
 | MEMS / micro-electro-mechanical system | **微機電系統（MEMS）** | 電子工程名詞、資訊與通訊術語大辭典 | 無衝突；縮寫 MEMS 保留英文 | — | https://terms.naer.edu.tw/detail/612b4a89b032cb029547e5f50bcba78e/<br>https://terms.naer.edu.tw/detail/ee898f34db8f209f3ea6de281bdd16c7/ |
 | prism (rotating prism) | **稜鏡** | 電子工程名詞、機械工程名詞、電機工程名詞 | 棱鏡（電子計算機，異體字）；稜柱（數學名詞，指幾何柱體，不用）。**衝突**：光學元件採「稜鏡」 | — | https://terms.naer.edu.tw/detail/fca3aa81f82f14bf3f5ee433b09ccbbe/<br>https://terms.naer.edu.tw/detail/19da3b54fd894bf1adde440c4b543b8c/<br>https://terms.naer.edu.tw/detail/fdb02a21beb60cdb931324eab0db8517/ |
 | drone / unmanned aerial vehicle (UAV) | **無人機** | 電子工程名詞、電機工程名詞、一般性常見術語 | 無人航空載具（兩岸對照名詞-航空，UAV）；無人飛行載具（電子計算機）；空拍機（電機工程，drone）；無人靶機（航空太空，drone 的軍用靶機義，不用）。**衝突**：採「無人機」——電子、電機、一般性常見術語皆收；正式文件可寫「無人航空載具」 | —（他的筆記未涵蓋） | https://terms.naer.edu.tw/detail/f848225aa45f73c88d95ee930467f572/<br>https://terms.naer.edu.tw/detail/8b44269c99ea3c75e5d57b0631c0fa88/<br>https://terms.naer.edu.tw/detail/8e16099f9ba00ab031684a4b36774db3/ |
@@ -252,8 +293,8 @@
 | SLAM / simultaneous localization and mapping | **同時定位與地圖建構（SLAM）** | 電子工程名詞 | 即時定位與地圖建構（電機工程）；同步定位與映射（電子計算機）；同步定位與地圖構建；同步定位與製圖；同步定位與測繪（土木工程-測量及圖學）。**衝突**：採「同時定位與地圖建構」——電子工程直接收錄 SLAM 並列「建圖」簡稱；「同步／即時」不採 | — | https://terms.naer.edu.tw/detail/f269698a04a4bd8ff1f5e31a59d87cd7/ |
 | state estimation | **狀態估計** | 電機工程名詞、機械工程名詞、電子工程名詞 | 無衝突 | — | https://terms.naer.edu.tw/detail/9147aaeec606115c99fd5a5de37831ca/<br>https://terms.naer.edu.tw/detail/6c7e8c24720955aa2961161291458e8e/<br>https://terms.naer.edu.tw/detail/91590d6643351e3a97521915c258af00/ |
 | Kalman filter | **卡爾曼濾波器** | 電子工程名詞、統計學名詞 | 卡門濾波器（通訊工程、兩岸對照名詞-計算機）；卡耳曼濾波器（電子計算機）；卡爾曼濾波法（氣象學名詞）。**衝突**：採「卡爾曼濾波器」——電子工程、統計學、地球物理、海洋等多領域一致 | — | https://terms.naer.edu.tw/detail/5a870fb00fb9c8469a162b188b3dd36e/<br>https://terms.naer.edu.tw/detail/8dd21de8151fd0c193c0d056be9e69cb/ |
-| extended Kalman filter (EKF) | **延伸型卡爾曼濾波器** | 電子工程名詞 | 增廣型卡爾曼濾波器（電機工程）。**衝突**：兩領域譯法不同；暫採電子工程「延伸型」（與 extended 字面一致）。「擴展式」為坊間常見寫法但樂詞網未收。電機領域慣用何者未驗證，建議交由使用者定奪 | — | https://terms.naer.edu.tw/detail/a9f42e639d5f14f9c76502a429d9ce2c/ |
-| iterated extended Kalman filter (IEKF) | **迭代延伸型卡爾曼濾波器** | 電子工程名詞、電子工程名詞 | 整詞樂詞網查無；由 iteration＝迭代＋EKF 組合，建議（無官方出處）。避免：疊代（「疊」≠「迭」，見黃敬群筆記） | iterate 一節：依樂詞網採「迭代」，並說明「疊」與「迭」語意不同 → [[it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary)] | https://terms.naer.edu.tw/detail/ddb3f1c5d9497d4d03a8139a8e440173/<br>https://terms.naer.edu.tw/detail/a9f42e639d5f14f9c76502a429d9ce2c/ |
+| extended Kalman filter (EKF) | **擴展卡爾曼濾波器**（12-26 使用者定案，同維基台灣版） | 電子工程名詞 | 增廣型卡爾曼濾波器（電機工程）。**衝突**：兩領域譯法不同；暫採電子工程「延伸型」（與 extended 字面一致）。「擴展式」為坊間常見寫法但樂詞網未收。電機領域慣用何者未驗證，建議交由使用者定奪 | — | https://terms.naer.edu.tw/detail/a9f42e639d5f14f9c76502a429d9ce2c/ |
+| iterated extended Kalman filter (IEKF) | **迭代擴展卡爾曼濾波器** | 電子工程名詞、電子工程名詞 | 整詞樂詞網查無；由 iteration＝迭代＋EKF 組合，建議（無官方出處）。避免：疊代（「疊」≠「迭」，見黃敬群筆記） | iterate 一節：依樂詞網採「迭代」，並說明「疊」與「迭」語意不同 → [[it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary)] | https://terms.naer.edu.tw/detail/ddb3f1c5d9497d4d03a8139a8e440173/<br>https://terms.naer.edu.tw/detail/a9f42e639d5f14f9c76502a429d9ce2c/ |
 | error state | **誤差狀態** | 航空太空名詞、航空太空名詞 | 樂詞網僅有 error state{=ERST}＝錯誤狀態（電子計算機名詞，指錯誤狀態碼，語意不同，不採）。「誤差狀態」為建議（無官方出處） | — | https://terms.naer.edu.tw/detail/81ae3ea9688be3ee037abfb9fc56da1b/<br>https://terms.naer.edu.tw/detail/e673f6faa57ecd88ff6a032c2cf8e7ea/ |
 | Kalman gain | **卡爾曼增益** | 電機工程名詞、航空太空名詞、電子工程名詞 | 樂詞網僅有 suboptimal Kalman gain＝次最佳卡門增益（電機工程名詞）。整詞建議「卡爾曼增益」（無官方出處，與上列濾波器用字一致）；卡門增益（電機工程） | — | https://terms.naer.edu.tw/detail/f2c8fdec4e89ded0cd95e0f0a8051834/<br>https://terms.naer.edu.tw/detail/3b72cf29240ed1985630ea0cb9c974f1/<br>https://terms.naer.edu.tw/detail/5a870fb00fb9c8469a162b188b3dd36e/ |
 | covariance | **共變異數** | 數學名詞、統計學名詞 | 協方差（測量學、電機工程）；共方差（電子工程）；協變性（機械工程、力學）。**衝突**：採「共變異數」——數學名詞、統計學名詞（含兩岸數學名詞）。避免：協方差（大陸「协方差」，雖樂詞網電機／測量學有收） | — | https://terms.naer.edu.tw/detail/80b1663879f55e88a7b043d514798095/<br>https://terms.naer.edu.tw/detail/66c4d7ad84a42fdf5e476aa361a2bb4f/ |
@@ -261,7 +302,7 @@
 | prior / prior estimate | **先驗／先驗估計** | 數學名詞、電子工程名詞 | 樂詞網僅有 prior probability＝事前機率；先驗機率（數學名詞）；prior distribution＝事前分布（兩岸數學名詞）。**衝突**：「事前」vs「先驗」——採「先驗」，與「後驗」、「最大後驗」成對；「先驗估計」整詞為建議 | — | https://terms.naer.edu.tw/detail/ade34a81e4cba6ac366916bac834e997/<br>https://terms.naer.edu.tw/detail/df734d17f784a00fe506d5aed06ae52d/ |
 | posterior | **後驗** | 數學名詞、電機工程名詞 | 事後機率（統計學；數學名詞同列）。**衝突**：採「後驗」——數學名詞、電機工程；與 MAP「最大後驗」一致 | — | https://terms.naer.edu.tw/detail/054b6bd4ae8844ea3ad9511947aa4849/<br>https://terms.naer.edu.tw/detail/739637fdbc7af0933e56661bada13f9b/ |
 | maximum a posteriori (MAP) estimate | **最大後驗估計** | 電機工程名詞、電子工程名詞 | 最大後驗機率（電機、電子、電子計算機）；最大後置機率（判定）法則（通訊工程）。「估計」二字為補上（建議） | — | https://terms.naer.edu.tw/detail/62e4746f01452577f7452edc3557172c/<br>https://terms.naer.edu.tw/detail/c669fb09d3bcc60329fa52c57c7ffe5f/ |
-| measurement | **量測** | 力學名詞、數學名詞 | 度量；衡量；測定；測量（兩岸機械名詞）。**衝突**：感測器讀數採「量測」（力學名詞、與 IMU「慣性量測單元」一致）；「測量」偏測繪（measuring／surveying） | — | https://terms.naer.edu.tw/detail/67c61ba6afb9f157949d276c0b84a857/<br>https://terms.naer.edu.tw/detail/c18841d120e2a24e73a4d8bebcbf4641/ |
+| measurement | **量測** | 力學名詞、數學名詞 | 度量；衡量；測定；測量（兩岸機械名詞）。**衝突**：感測器讀數採「量測」（力學名詞；IMU 例外，12-26 定案為慣性測量單元）；「測量」偏測繪（measuring／surveying） | — | https://terms.naer.edu.tw/detail/67c61ba6afb9f157949d276c0b84a857/<br>https://terms.naer.edu.tw/detail/c18841d120e2a24e73a4d8bebcbf4641/ |
 | measurement noise | **量測雜訊** | 電子工程名詞 | noise＝雜訊（數學名詞、兩岸數學名詞、電子計算機）；噪音（航空太空、兩岸機械，偏聲學）。避免：噪聲（大陸，見樂詞網兩岸電力學名詞） | — | https://terms.naer.edu.tw/detail/73dfccc1698dfc1cccb58ddaca68db92/ |
 | process noise | **過程雜訊** | 數學名詞 | 「process noise」樂詞網查無；system noise＝系統雜訊（通訊工程、電子計算機）可作別名。「過程雜訊」為建議（無官方出處）；黃敬群筆記對 process：行程（作業系統）、程序／過程（procedure） | process 一節：作業系統語境→「行程」；procedure→臺灣「程序」大陸「過程」。控制領域的 process 語意不同，此為推測，見查無清單 → [[it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary)] | https://terms.naer.edu.tw/detail/3bf17783eea7465b84821f6c51ae20cf/ |
 | white noise | **白雜訊** | 航空太空名詞、力學名詞、統計學名詞 | 白噪音（數學名詞、兩岸機械、電子計算機）；白色雜訊（電子工程）。**衝突**：採「白雜訊」——航空太空、力學、統計學；與「量測雜訊」用字一致 | — | https://terms.naer.edu.tw/detail/c441b350f7c33c995c84ba3aa2cf4bc9/<br>https://terms.naer.edu.tw/detail/d5530f2104955106a5c20f2118f73af8/<br>https://terms.naer.edu.tw/detail/040587b56422fecbfa4fadb068bb7346/ |
@@ -321,7 +362,7 @@
 | English | 中文（採用） | 樂詞網領域 | 其他譯名／說明 | 黃敬群筆記 | 出處 (URL) |
 |---|---|---|---|---|---|
 | matrix inversion lemma | **矩陣反轉引理** | 樂詞網查無 | 樂詞網查無；見查無清單 | — | — |
-| Jacobian matrix | **賈可比矩陣** | 力學名詞、電子計算機名詞 | Jacobi矩陣（數學名詞）；亞可比矩陣（電機工程）；捷可比矩陣（通訊工程）。**衝突**：五種音譯。採「賈可比矩陣」（力學名詞），數學名詞作「Jacobi矩陣」可於首次出現時並註 | — | https://terms.naer.edu.tw/detail/162821bf2925b12fc5ff993da1bbea49/<br>https://terms.naer.edu.tw/detail/6a02f3aecf6476060143e35e3395f7e9/ |
+| Jacobian matrix | **Jacobian 矩陣** | 保留英文 | 樂詞網五種音譯互相衝突：賈可比矩陣（力學、化工）、亞可比矩陣（電機、電力）、Jacobi矩陣（數學）、捷可比矩陣（通訊）、賈可賓矩陣（經濟）；維基台灣版的「雅可比矩陣」被樂詞網兩岸對照標為中國大陸譯名。12-26 定案保留英文，和數學名詞「Jacobi矩陣」保留原文的作法一致 | — | https://terms.naer.edu.tw/detail/995efca047c41e7b564596b021a38374/ |
 | linearization | **線性化** | 數學名詞、電子工程名詞、機械工程名詞 | 直線化（電機工程）。**衝突**：採「線性化」——數學、電子、機械 | — | https://terms.naer.edu.tw/detail/d75ac529c5523b5136e74ec39a9841b7/<br>https://terms.naer.edu.tw/detail/da431e612a42d6dc0aeeff6a8a18b2da/<br>https://terms.naer.edu.tw/detail/b1e8d30fde00db63fdd1f1dff3a94b99/ |
 | first-order approximation | **一階近似** | 數學名詞、電子計算機名詞 | 整詞樂詞網查無；approximation＝逼近；近似（數學名詞）。「一階近似」為建議 | — | https://terms.naer.edu.tw/detail/f30230230cc355b8aa58be2e277335a5/<br>https://terms.naer.edu.tw/detail/cad102622a7db4e069874714100048c5/ |
 | Gauss-Newton method | **高斯－牛頓法** | 統計學名詞 | 無衝突（僅統計學名詞一領域有收） | — | https://terms.naer.edu.tw/detail/e1847654d9e83d8d2ceac8a6bd591d12/ |
@@ -352,7 +393,7 @@
 
 | English | 建議譯名 | 依據 |
 |---|---|---|
-| iterated extended Kalman filter | 迭代延伸型卡爾曼濾波器 | 迭代（數學名詞）＋延伸型卡爾曼濾波器（電子工程名詞） |
+| iterated extended Kalman filter | 迭代擴展卡爾曼濾波器 | 迭代（數學名詞）＋擴展卡爾曼濾波器（12-26 使用者定案） |
 | error state | 誤差狀態 | 誤差、狀態（航空太空名詞）；樂詞網的 error state＝錯誤狀態語意不同 |
 | Kalman gain | 卡爾曼增益 | 僅查到 suboptimal Kalman gain（電機工程，作「卡門」） |
 | process noise | 過程雜訊 | 備選：系統雜訊（樂詞網 system noise，通訊工程）；製程雜訊 |
@@ -386,14 +427,14 @@
 | LOAM、LOAM-Livox、LINS | — | 演算法／專案名 |
 | Livox | — | 廠牌 |
 | LiDAR | 光達 | 縮寫保留亦可 |
-| IMU | 慣性量測單元 | 樂詞網：電子工程、航空太空、機械工程 |
+| IMU | 慣性測量單元 | 12-26 使用者定案；樂詞網為慣性量測單元 |
 | MEMS | 微機電系統 | 樂詞網：電子工程名詞 |
 | SLAM | 同時定位與地圖建構 | 樂詞網：電子工程名詞 |
-| EKF／IEKF | （延伸型）卡爾曼濾波器 | 縮寫保留 |
+| EKF／IEKF | （迭代）擴展卡爾曼濾波器 | 縮寫保留 |
 | MAP | 最大後驗 | 樂詞網：電機、電子工程 |
 | UAV | 無人機（無人航空載具） | 樂詞網：電子、電機工程；兩岸對照名詞-航空 |
 | k-d tree | k-d 樹 | 資料結構名 |
-| Jacobian | 賈可比 | 人名音譯，見上表 |
+| Jacobian | Jacobian（矩陣） | 見上表；不用雅可比（大陸譯名）、賈可比、亞可比 |
 
 ## 避免（大陸用語）
 
@@ -412,6 +453,20 @@
 | 最小二乘 | 最小平方法 | 樂詞網電機工程作最小平方法；機械、土木亦收「最小二乘法」 |
 | 噪聲 | 雜訊 | 樂詞網兩岸電力學名詞列「噪聲」；採「雜訊」 |
 | 視頻 | 視訊、影片 | 黃敬群筆記 |
+
+## 避免（本課程定案不用）
+
+`scripts/check-lecture.mjs` 會在中文頁和圖上抓兩個「避免」表第一欄的詞；帶括號限定的（如「數據（指 data）」）要看上下文，留給審查。
+
+| 避免 | 改用 | 依據 |
+|---|---|---|
+| 賈可比、亞可比、雅可比 | Jacobian 矩陣 | 12-26 使用者定案 |
+| 慣性量測單元 | 慣性測量單元 | 12-26 使用者定案 |
+| 新息 | 殘差 | 12-26 使用者定案，innovation 不用 |
+| 線性化點 | 工作點 | 樂詞網 operating point |
+| 拉斜 | 剪切 | 樂詞網 shear |
+| 點團 | 這團點 | 第 9 講中文審查：自造詞 |
+| 常態分布 | 高斯分布 | 原文寫 Gaussian |
 
 ## 黃敬群筆記（reference）
 
