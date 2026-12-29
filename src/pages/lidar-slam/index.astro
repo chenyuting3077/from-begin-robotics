@@ -5,9 +5,9 @@ import { slamLectures } from '../../lib/lectures';
 const parts = ['Foundations', 'One sensor at a time', 'Adding a camera'].map((name, i) => ({ name: `Part ${i + 1} · ${name}`, lectures: slamLectures.map((l, k) => ({ ...l, n: k + 1 })).filter(l => l.part === i + 1) }));
 import '../../styles/home.css';
 ---
-<Base title="LiDAR SLAM · From Begin Robotics">
+<Base title="LiDAR SLAM · From Begin: Robotics">
 <main>
-<a href={link('/')}>← From Begin Robotics</a>
+<a href={link('/')}>← From Begin: Robotics</a>
 <h1>LiDAR SLAM</h1>
 <p>SLAM is Simultaneous Localization and Mapping: a robot works out where it is and builds the map around it, at the same time. Here it does so with a LiDAR (Light Detection and Ranging), a sensor that measures distance with laser light. The first part builds the tools every system uses; the second follows the chapters of Gao Xiang's <a href="https://github.com/gaoxiang12/slam-in-ad-en">SLAM in Autonomous Driving</a>, adding one sensor at a time, up to LiDAR-inertial odometry and mapping; the third adds a camera, as FAST-LIVO2 does. The lectures are written from the last one back, so a lecture may point to one still to come.</p>
 {parts.map(p => <>
