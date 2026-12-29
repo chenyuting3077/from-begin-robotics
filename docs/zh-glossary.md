@@ -120,7 +120,7 @@
 | threshold | 閾值 | 使用者定案；樂詞網（電子計算機、數學） |
 | view-space positional gradient | 白話「螢幕上的位置梯度」，第一次附英文 | 樂詞網查無 |
 | floaters | 漂浮物，第一次附英文 | 教育部辭典「漂浮」；非術語 |
-| frames per second (fps) | 每秒框數 (fps) | 樂詞網（資訊與通訊術語大辭典） |
+| frames per second (fps) / frame | 每秒影格數 (fps)；frame＝影格 | 維基百科台灣正體「影格速率」、內文「每秒顯示影格數」；樂詞網 frame rate＝影格率（視覺藝術）；樂詞網「每秒框數」（資訊與通訊術語大辭典）不採，「框」易聯想成方框；幀為中國大陸與港澳用法；12-29 使用者定案 |
 | volumetric representation | 容體表示法 | 樂詞網 volume rendering＝容體繪製（電子計算機） |
 | structural similarity (SSIM) index | 結構相似性指數 (SSIM) | 組合詞：similarity index＝相似性指數（統計） |
 | sample point | 取樣點 | 和本表 sampling＝取樣一致 |
@@ -146,7 +146,7 @@
 | gradient | 梯度 | 電子計算機、數學、電子工程等一致 |
 | project / projection | 投影 | 投影；推演（電子計算機）、投影（電子工程）、射影；投影（數學）。project 單詞在電子計算機為「專案」，動詞用「投影」 |
 | sparse / sparse point cloud | 稀疏點雲 | sparse point cloud＝稀疏點雲（電機）；point cloud＝點雲（表已有） |
-| system overview / pipeline | 系統總覽；pipeline＝管線 | system architecture＝系統架構（表已有）；pipeline＝管線（電子計算機、電子工程、電機、資訊與通訊）；graphics pipeline＝圖形管線（電子計算機） |
+| system overview / pipeline | 系統總覽；pipeline 指一個方法的整體步驟時譯「整體流程」，指圖形管線時才譯「管線」 | system architecture＝系統架構（表已有）；pipeline＝管線（電子計算機、電子工程、電機、資訊與通訊）；graphics pipeline＝圖形管線（電子計算機）；單用「管線」當標題易聯想到水管，12-29 使用者定案 |
 | Initialization / initialize | 初始化 | 電子計算機、電子工程 |
 | Projection | 投影 | 同上 |
 | Image（block） | 影像 | 影像（電子計算機）；影像；圖像（資訊與通訊） |
@@ -186,6 +186,11 @@
 | projective transformation | 投影變換 | 投影變換（電子計算機）、射影變換（數學）；取電子計算機，和「投影」一致 |
 | confidence interval | 信賴區間 | 信賴區間（數學、統計）；可信區間（電子計算機）、可靠區間（電子工程）。取數學，和「標準差」成對 |
 | instance | 實例 | 電子計算機、電子工程、資訊與通訊一致 |
+| copy (of a Gaussian or an instance) | 複本 | 樂詞網 複製品;複本（測繪學）；副本（電力工程，與抄本等並列）不採，全講統一用複本 |
+| luminance (SSIM) | 亮度 | 樂詞網（通訊工程、氣象學、紡織科技）；輝度（工業工程）、光度（航空太空）不採 |
+| normalized device coordinates | 正規化裝置座標 | 樂詞網 正規化裝置坐標（電子工程）；「座標」與本站其他地方一致 |
+| unstructured | 無結構 | 樂詞網（電子計算機） |
+| visibility-aware | 考慮可見性 | 樂詞網 visibility＝可見性（工程圖學）；整詞查無，以白話描述 |
 | overlap | 重疊 | 重疊；交疊（電子計算機） |
 | sort / sorting | 排序 | 排序；分類（電子計算機）、排序（數學） |
 | graphics processor (GPU) | 圖形處理器 (GPU) | graphics processor＝圖形處理機（電子計算機）、圖形處理器（電子工程、機械、電機）；graphics processing unit＝圖形處理單元（電子計算機）、圖形處理器（電子工程）。取電子工程：兩條英文都對到同一譯名 |

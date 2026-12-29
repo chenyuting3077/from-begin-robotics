@@ -100,10 +100,10 @@ function begin(box: HTMLElement, overlay: string) {
   return { r, w, h, vh: h - TOP - BOTTOM, g: canvas(overlay).g };
 }
 
-/** Renders `scene` from `camera` into the strip from `x` to `x + vw` between the title and the key, sorting `mesh` for it first. */
-function shot(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, x: number, vw: number, vh: number, mesh?: Mesh) {
+/** Renders `scene` from `camera` into the strip from `x` to `x + vw`, `y` up from the bottom (by default between the title and the key), sorting `mesh` for it first. */
+function shot(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, x: number, vw: number, vh: number, mesh?: Mesh, y = BOTTOM) {
   camera.aspect = vw / vh; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-  r.setViewport(x, BOTTOM, vw, vh); r.setScissor(x, BOTTOM, vw, vh); r.setScissorTest(true);
+  r.setViewport(x, y, vw, vh); r.setScissor(x, y, vw, vh); r.setScissorTest(true);
   if (mesh) {
     scene.children.filter(o => o.userData.splats && o !== mesh.mesh).forEach(o => scene.remove(o));
     scene.add(mesh.mesh); mesh.sort(camera, r, vh * r.getPixelRatio());
@@ -123,13 +123,8 @@ function frusta(list: Photo[], depth: number, color: string, opacity: number) {
   return new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
 }
 
-const keys = (g: CanvasRenderingContext2D, w: number, h: number, text: string, hint = '↻ drag to turn') => {
-  label(g, hint, [w - 12, h - 13], GREY, 'right');
-  const room = w - 40 - g.measureText(hint).width;
-  g.font = '700 9px sans-serif';
-  // Too long beside the hint even at the smallest font: one line above it.
-  if (g.measureText(text).width > room) label(g, text, [12, h - 31], GREY, 'left', w - 24); else label(g, text, [12, h - 13], GREY, 'left', room);
-};
+/** The drag hint in the corner; what the colours mean is a `p.key` under the figure, where it can wrap instead of shrinking. */
+const keys = (g: CanvasRenderingContext2D, w: number, h: number, hint = '↻ drag to turn') => label(g, hint, [w - 12, h - 13], GREY, 'right', w - 24);
 const loading = (g: CanvasRenderingContext2D, w: number, h: number) => label(g, 'Loading the trained Gaussians…', [w / 2, h / 2], GREY);
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -159,14 +154,175 @@ export function taskFigure() {
     over.place();
     shot(r, scene, over.camera, 0, half - 4, vh, meshes[0]);
     shot(r, viewScene, eye, half + 4, half - 4, vh, meshes[0]);
-    label(g, `${photos.filter(p => p.split === 'train').length} photos and a new Camera`, [half / 2, 18], WHITE, 'center', half - 12);
-    label(g, 'What the new Camera sees', [half * 1.5, 18], GREEN, 'center', half - 12);
-    label(g, 'white: photo Cameras · green: the new one', [12, h - 13], GREY, 'left', half - 20);
-    label(g, '↔ drag: move the new Camera, left half: turn', [w - 12, h - 13], GREEN, 'right', half - 20);
+    label(g, `${photos.filter(p => p.split === 'train').length} photos, a new Camera`, [half / 2, 18], WHITE, 'center', half - 12);
+    label(g, 'The new Camera’s view', [half * 1.5, 18], GREEN, 'center', half - 12);
+    label(g, '↔ drag: move the new Camera, left half: turn', [w - 12, h - 13], GREEN, 'right', w - 24);
   };
 }
 
 /** The Gaussians of `s` whose centres lie in the cube of side `side` around the target. */
+const line = (g: CanvasRenderingContext2D, pts: [number, number][], color: string) => { g.strokeStyle = color; g.lineWidth = 2; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.stroke(); };
+type V3 = THREE.Vector3;
+/** The radiance field of the trained scene, queried as section 1 describes it: density as the opacity of the Gaussians summed at a point, and colour as the scene rendered from a direction. */
+function fieldOf(s: Splats) {
+  const inv = new Float32Array(6 * s.n), reach = new Float32Array(s.n);
+  for (let i = 0; i < s.n; i++) {
+    const [a, b, c, d, e, f] = covariance(s, i), A = d * f - e * e, B = c * e - b * f, C = b * e - c * d, det = a * A + b * B + c * C;
+    inv.set([A / det, B / det, C / det, (a * f - c * c) / det, (b * c - a * e) / det, (a * d - b * b) / det], 6 * i);
+    reach[i] = 3 * max(s.scale[3 * i], s.scale[3 * i + 1], s.scale[3 * i + 2]);
+  }
+  const quad = (i: number, x: number, y: number, z: number) => { const m = inv.subarray(6 * i, 6 * i + 6); return m[0] * x * x + 2 * m[1] * x * y + 2 * m[2] * x * z + m[3] * y * y + 2 * m[4] * y * z + m[5] * z * z; };
+  const opacity = (i: number) => s.rgba[4 * i + 3] / 255;
+  const density = (p: V3) => {
+    let sum = 0;
+    for (let i = 0; i < s.n; i++) {
+      const x = p.x - s.pos[3 * i], y = p.y - s.pos[3 * i + 1], z = p.z - s.pos[3 * i + 2];
+      if (x * x + y * y + z * z < reach[i] * reach[i]) sum += opacity(i) * Math.exp(-0.5 * quad(i, x, y, z));
+    }
+    return sum;
+  };
+  /** Along the ray o + t d up to `far`: the density at `n` samples, and each Gaussian it passes, front to back, blended as the rasterizer would. */
+  const along = (o: V3, d: V3, far: number, n: number) => {
+    const near: number[] = [];
+    for (let i = 0; i < s.n; i++) {
+      const qx = s.pos[3 * i] - o.x, qy = s.pos[3 * i + 1] - o.y, qz = s.pos[3 * i + 2] - o.z, t = qx * d.x + qy * d.y + qz * d.z;
+      if (t > 0 && t < far && qx * qx + qy * qy + qz * qz - t * t < reach[i] * reach[i]) near.push(i);
+    }
+    const dens = Array.from({ length: n }, (_, k) => {
+      const t = (far * (k + 0.5)) / n;
+      let sum = 0;
+      for (const i of near) sum += opacity(i) * Math.exp(-0.5 * quad(i, o.x + t * d.x - s.pos[3 * i], o.y + t * d.y - s.pos[3 * i + 1], o.z + t * d.z - s.pos[3 * i + 2]));
+      return sum;
+    });
+    const hits = near.map(i => {
+      const m = inv.subarray(6 * i, 6 * i + 6), qx = s.pos[3 * i] - o.x, qy = s.pos[3 * i + 1] - o.y, qz = s.pos[3 * i + 2] - o.z;
+      const Ad = [m[0] * d.x + m[1] * d.y + m[2] * d.z, m[1] * d.x + m[3] * d.y + m[4] * d.z, m[2] * d.x + m[4] * d.y + m[5] * d.z];
+      const t = (Ad[0] * qx + Ad[1] * qy + Ad[2] * qz) / (Ad[0] * d.x + Ad[1] * d.y + Ad[2] * d.z);
+      return { i, t, a: min(0.99, opacity(i) * Math.exp(-0.5 * quad(i, o.x + t * d.x - s.pos[3 * i], o.y + t * d.y - s.pos[3 * i + 1], o.z + t * d.z - s.pos[3 * i + 2]))) };
+    }).filter(h => h.a > 1 / 255).sort((x, y) => x.t - y.t);
+    let T = 1;
+    const light: [number, number][] = [[0, 1]], rgb = [0, 0, 0];
+    for (const h of hits) {
+      for (let c = 0; c < 3; c++) rgb[c] += T * h.a * (s.rgba[4 * h.i + c] / 255);
+      T *= 1 - h.a; light.push([h.t, T]);
+    }
+    return { dens, light, rgb };
+  };
+  return { density, along };
+}
+
+/** Section 1, played in two parts: a probe walks the ray of one pixel and reads the density, then the pixel adds the colours up along its ray and the whole image appears. */
+export function fieldFigure() {
+  const box = $('fieldFig'), get = ready(['scene']), scene = new THREE.Scene();
+  let built = false, parts: Parts | null = null, asked = false, time = 0;
+  const mid = new THREE.Vector3(), span = { r: 1 };
+  const view = orbit(box, 0, 0.25, 1.15, 45, undefined, () => mid, () => span.r);
+  let eye: THREE.PerspectiveCamera, onVase = new THREE.Vector3(), cells: V3[] = [], ray: ReturnType<ReturnType<typeof fieldOf>['along']> | null = null, far = 1, hit = 1, stop = 1;
+  const css = (c: number[]) => `rgb(${c.map(v => Math.round(255 * v)).join(',')})`;
+  // Seconds at which each part ends; the last one holds before the loop starts again.
+  const WALK = 3.5, RAY = 9, FILL = 15, END = 17;
+  const COLS = 16, ROWS = 10;
+  const ease = (a: number) => a * a * (3 - 2 * a), clamp = (a: number) => min(1, Math.max(0, a));
+  // A step button plays its part once and holds the last frame; "Play all" loops the three.
+  const SPANS: [number, number][] = [[0, WALK], [WALK, END], [0, END]], BUTTONS = ['fStep1', 'fStep2', 'fAll'];
+  let chosen = 2;
+  BUTTONS.forEach((id, n) => { $(id).onclick = () => { chosen = n; time = SPANS[n][0]; BUTTONS.forEach((b, k) => $(b).setAttribute('aria-pressed', String(k === n))); }; });
+  return (dt: number) => {
+    const f = begin(box, 'fieldOv'), meshes = get();
+    if (!f) return;
+    if (!asked) { asked = true; fetch(link('/3dgs/parts.json')).then(r => r.json()).then(p => { parts = p; }); }
+    const { r, w, h, g } = f, m = meshes?.[0];
+    if (!m || !photos.length || !parts) return loading(g, w, h);
+    if (!built) {
+      built = true;
+      const at = (p: number[]) => new THREE.Vector3(...(p as [number, number, number])).applyMatrix4(toWorld);
+      eye = newCamera(1.5);
+      const vase = at(parts.vase.center), o = eye.position;
+      const field = fieldOf(m.data), d = vase.clone().sub(o).normalize();
+      far = vase.distanceTo(o) * 1.9;
+      ray = field.along(o, d, far, 240);
+      stop = ray.light.find(([, T]) => T < 0.02)?.[0] ?? far;
+      // The densest point before the light is gone, found along the ray: the parts' radii are only rough.
+      const densest = (r: ReturnType<typeof field.along>) => {
+        const gone = r.light.find(([, T]) => T < 0.02)?.[0] ?? far;
+        let best = 0;
+        r.dens.forEach((v, i) => { if ((far * (i + 0.5)) / r.dens.length < gone && v > r.dens[best]) best = i; });
+        return (far * (best + 0.5)) / r.dens.length;
+      };
+      hit = densest(ray);
+      onVase = o.clone().addScaledVector(d, hit);
+      // Where the ray of each cell of the image stops: few samples suffice, only the blended hits are used.
+      cells = Array.from({ length: COLS * ROWS }, (_, k) => {
+        const dir = new THREE.Vector3((((k % COLS) + 0.5) / COLS) * 2 - 1, 1 - ((Math.floor(k / COLS) + 0.5) / ROWS) * 2, 0.5).unproject(eye).sub(o).normalize();
+        const q = field.along(o, dir, far * 1.5, 4), end = q.light.find(([, T]) => T < 0.02)?.[0] ?? far * 1.5;
+        return o.clone().addScaledVector(dir, end);
+      });
+      mid.copy(o).lerp(vase, 0.5).setZ(vase.z); span.r = hit;
+      view.at.yaw = Math.atan2(d.y, d.x) - Math.PI / 2;
+      const e = eye.matrixWorld.elements, fake: Photo = { image_name: '', split: '', fx: 1, fy: 1, cx: 0.75, cy: 0.5, width: 1.5, height: 1, camera_to_world: [[e[0], -e[4], -e[8], e[12]], [e[1], -e[5], -e[9], e[13]], [e[2], -e[6], -e[10], e[14]], [0, 0, 0, 1]] };
+      scene.add(frusta([fake], hit * 0.18, GREEN, 1));
+    }
+    if (!ray) return;
+    time = chosen === 2 ? (time + dt) % END : min(SPANS[chosen][1] - 0.01, time + dt);
+    m.look({ bands: 4, shrink: 1, solid: false });
+    view.place();
+    const mh = (h - TOP - BOTTOM) * 0.6;
+    shot(r, scene, view.camera, 0, w, mh, m, h - TOP - mh);
+    const screen = (p: V3): [number, number] => { const v = p.clone().project(view.camera); return [((v.x + 1) / 2) * w, TOP + ((1 - v.y) / 2) * mh]; };
+    // Rays are drawn only inside the view of the scene, not across the plot or the image below it.
+    const inScene = (draw: () => void) => { g.save(); g.beginPath(); g.rect(0, TOP, w, mh); g.clip(); draw(); g.restore(); };
+    const o = screen(eye.position), dirW = onVase.clone().sub(eye.position).normalize(), on = (t: number) => screen(eye.position.clone().addScaledVector(dirW, t));
+    label(g, 'new Camera', [8, o[1] - 30], GREEN, 'left');
+    const part = time < WALK ? 0 : 1;
+    label(g, ['1 · The density along the line of sight', '2 · One pixel, along its ray'][part], [w / 2, 18], WHITE, 'center', w - 16);
+    const y0 = TOP + mh + 14, L = 16, R = w - 16, B = h - BOTTOM - 24, H = B - y0 - 30, X = (t: number) => L + ((R - L) * t) / far, peak = max(...ray.dens);
+    const curve = (upto: number) => line(g, ray!.dens.slice(0, Math.max(1, Math.round((upto / far) * ray!.dens.length))).map((v, k) => [X((far * (k + 0.5)) / ray!.dens.length), B - (H * v) / peak] as [number, number]), WHITE);
+    const axis = () => { g.strokeStyle = GREY; g.lineWidth = 1; g.beginPath(); g.moveTo(L, B); g.lineTo(R, B); g.stroke(); label(g, 'distance →', [L, B + 14], GREY, 'left'); };
+    const ring = (p: [number, number]) => { g.strokeStyle = WHITE; g.lineWidth = 2.5; g.beginPath(); g.arc(...p, 7, 0, 7); g.stroke(); };
+    if (part === 0) {
+      // The probe walks the ray; the density there is read off the samples of the same ray.
+      const tt = ease(clamp(time / (WALK - 0.8))) * hit, k = min(ray.dens.length - 1, Math.floor((tt / far) * ray.dens.length)), p = on(tt);
+      inScene(() => { g.strokeStyle = GREY; g.setLineDash([5, 5]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(...o); g.lineTo(...on(far)); g.stroke(); g.setLineDash([]); });
+      ring(p);
+      label(g, `density ${ray.dens[k].toFixed(2)}`, [p[0], p[1] + 22], WHITE);
+      axis(); curve(tt);
+    } else {
+      // The ray grows to where the light is gone; the light still reaching the pixel is drawn as it goes.
+      const tt = ease(clamp((time - WALK) / (RAY - WALK - 2.2))) * far, lit = min(tt, stop);
+      if (time < RAY) inScene(() => { g.lineWidth = 2.5; g.strokeStyle = GREEN; g.beginPath(); g.moveTo(...o); g.lineTo(...on(lit)); g.stroke(); });
+      if (time < RAY) inScene(() => { if (tt > stop) { g.strokeStyle = GREY; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(...on(stop)); g.lineTo(...on(tt)); g.stroke(); g.setLineDash([]); } });
+      if (time >= RAY) {
+        // Every pixel does the same, one ray after another; the image fills in cell by cell.
+        const ih = B + 14 - y0, iw = min(w - 32, ih * 1.5), x0 = (w - iw) / 2, iy = y0 + 22, ch = ih - 22;
+        shot(r, scene, eye, x0, iw, ch, m, h - iy - ch);
+        const done = min(COLS * ROWS, Math.floor(clamp((time - RAY) / (FILL - RAY)) * COLS * ROWS));
+        g.fillStyle = '#151515';
+        for (let k = done; k < COLS * ROWS; k++) g.fillRect(x0 + ((k % COLS) * iw) / COLS, iy + (Math.floor(k / COLS) * ch) / ROWS, iw / COLS + 0.5, ch / ROWS + 0.5);
+        for (let k = max(0, done - 6); k < done; k++) {
+          g.globalAlpha = 1 - (done - 1 - k) / 6; g.strokeStyle = GREEN; g.lineWidth = 1.5;
+          inScene(() => { g.beginPath(); g.moveTo(...o); g.lineTo(...screen(cells[k])); g.stroke(); });
+          g.strokeRect(x0 + ((k % COLS) * iw) / COLS, iy + (Math.floor(k / COLS) * ch) / ROWS, iw / COLS, ch / ROWS);
+        }
+        g.globalAlpha = 1;
+        g.strokeStyle = GREEN; g.lineWidth = 1.5; g.strokeRect(x0, iy, iw, ch);
+        label(g, 'Every pixel does the same', [w / 2, y0 + 8], GREEN, 'center', w - 16);
+        return;
+      }
+      axis(); curve(far);
+      const steps: [number, number][] = [];
+      ray.light.forEach(([t0, T], k) => { if (t0 > tt) return; if (k) steps.push([X(t0), steps[steps.length - 1][1]]); steps.push([X(t0), B - H * T]); });
+      steps.push([X(tt), steps[steps.length - 1][1]]);
+      g.setLineDash([6, 4]); line(g, steps, GREEN); g.setLineDash([]);
+      label(g, 'density', [X(stop) + 8, y0 + 34], WHITE, 'left', R - X(stop) - 16);
+      label(g, 'light reaching the pixel', [X(stop) - 8, y0 + 34], GREEN, 'right', X(stop) - L - 16);
+      if (tt >= stop) {
+        g.fillStyle = css(ray.rgb.map(v => min(1, v))); g.fillRect(R - 22, y0 - 4, 22, 22); g.strokeStyle = WHITE; g.lineWidth = 1; g.strokeRect(R - 22, y0 - 4, 22, 22);
+        label(g, 'the pixel', [R - 30, y0 + 7], WHITE, 'right');
+      }
+    }
+  };
+}
+
 function inside(s: Splats, side: number): Splats {
   const t = look.target, keep: number[] = [];
   for (let i = 0; i < s.n; i++) if ([0, 1, 2].every(k => Math.abs(s.pos[3 * i + k] - t.getComponent(k)) < side / 2)) keep.push(i);
@@ -216,13 +372,13 @@ export function blobFigure() {
     g.textAlign = 'left'; g.fillStyle = GREEN;
     lines.forEach((line, i) => g.fillText(line, x0, TOP + 44 + i * (px + 5)));
     const by = TOP + 90 + min(130, vh * 0.45), bw = sw - 36, bh = min(80, vh * 0.3);
-    label(g, 'G along the dashed axis', [x0, by - bh - 16], WHITE, 'left', sw - 20);
+    label(g, 'G on the dashed axis', [x0, by - bh - 16], WHITE, 'left', sw - 20);
     g.strokeStyle = '#555'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, by); g.lineTo(x0 + bw, by); g.stroke();
     g.strokeStyle = GAUSS; g.lineWidth = 2; g.beginPath();
     for (let i = 0; i <= 80; i++) { const t = -2 + i / 20, x = x0 + ((t + 2) / 4) * bw, y = by - bh * Math.exp(-0.5 * (t / it.sx) ** 2); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
     g.stroke();
     label(g, 'μ', [x0 + bw / 2, by + 11], GREY);
-    keys(g, w, h, 'white wire: where G = e^(−1/2); opacity α = 0.92');
+    keys(g, w, h);
   };
 }
 
@@ -267,9 +423,9 @@ export function gridFigure() {
     view.place();
     shot(r, grid, view.camera, 0, half - 4, vh);
     shot(r, splats, view.camera, half + 4, half - 4, vh, cut);
-    label(g, `${N}³ fixed cells: ${Math.round(100 * (1 - cells / N ** 3))}% empty (grey dots)`, [half / 2, 18], WHITE, 'center', half - 12);
-    label(g, `${fmt(cut.data.n)} Gaussians, where something is`, [half * 1.5, 18], GREEN, 'center', half - 12);
-    keys(g, w, h, 'The same cube of the scene on both sides; a sketch, not Plenoxels or InstantNGP');
+    label(g, `${N}³ cells: ${Math.round(100 * (1 - cells / N ** 3))}% empty`, [half / 2, 18], WHITE, 'center', half - 12);
+    label(g, `${fmt(cut.data.n)} Gaussians`, [half * 1.5, 18], GREEN, 'center', half - 12);
+    keys(g, w, h);
   };
 }
 
@@ -352,14 +508,14 @@ export function rayFigure() {
     view.place();
     shot(r, left, view.camera, 0, half - 4, vh, m);
     shot(r, right, view.camera, half + 4, half - 4, vh, m);
-    label(g, 'NeRF: samples along every pixel’s ray', [half / 2, 18], WHITE, 'center', half - 12);
-    label(g, 'Gaussians: each projected once', [half * 1.5, 18], GREEN, 'center', half - 12);
-    label(g, `samples queried: ${fmt(done * SAMPLES)} for ${GW} × ${GH} pixels`, [half / 2, h - 13], WHITE, 'center', half - 12);
-    label(g, `Gaussians projected: ${fmt(s.n)}, once each`, [half * 1.5, h - 13], GREEN, 'center', half - 12);
+    label(g, 'NeRF: samples along rays', [half / 2, 18], WHITE, 'center', half - 12);
+    label(g, 'Gaussians: projected once', [half * 1.5, 18], GREEN, 'center', half - 12);
+    label(g, `${fmt(done * SAMPLES)} samples queried`, [half / 2, h - 13], WHITE, 'center', half - 12);
+    label(g, `Projected: ${fmt(s.n)}`, [half * 1.5, h - 13], GREEN, 'center', half - 12);
   };
 }
 
-interface Parts { stems: number[][][]; vase: { center: number[]; radius: number } }
+interface Parts { stems: number[][][]; vase: { center: number[]; radius: number }; brass: { center: number[]; radius: number } }
 /** Section 2, geometry from MVS: points as MVS gives them, with the errors the paper names, beside the trained 3D Gaussians. */
 export function mvsFigure() {
   const box = $('mvsFig'), get = ready(['scene']), left = new THREE.Scene(), right = new THREE.Scene();
@@ -370,7 +526,7 @@ export function mvsFigure() {
   return () => {
     const f = begin(box, 'mvsOv'), meshes = get();
     if (!f) return;
-    if (!parts) { fetch(link('/3dgs/parts.json')).then(r => r.json()).then(p => { parts = p; }); parts = { stems: [], vase: { center: [0, 0, 0], radius: 0 } }; }
+    if (!parts) { fetch(link('/3dgs/parts.json')).then(r => r.json()).then(p => { parts = p; }); parts = { stems: [], vase: { center: [0, 0, 0], radius: 0 }, brass: { center: [0, 0, 0], radius: 0 } }; }
     const { r, w, h, vh, g } = f, half = w / 2;
     if (!meshes || !photos.length || !parts.stems.length) return loading(g, w, h);
     const s = meshes[0].data;
@@ -409,10 +565,10 @@ export function mvsFigure() {
     for (const [a, b] of ends) { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
     g.restore();
     const tip = ends.flat().reduce((a, b) => (b[1] < a[1] ? b : a));
-    label(g, 'thin stems missing', [min(half - 70, max(70, tip[0])), max(TOP + 14, tip[1] - 14)], ERROR, 'center', half * 0.45);
-    label(g, 'points that are not there', [gx, gy - 26], ERROR, 'center', half * 0.45);
+    label(g, 'stems missing', [min(half - 70, max(70, tip[0])), max(TOP + 14, tip[1] - 14)], ERROR, 'center', half * 0.6);
+    label(g, 'false points', [gx, gy - 26], ERROR, 'center', half * 0.6);
     g.strokeStyle = ERROR; g.lineWidth = 2; g.beginPath(); g.arc(gx, gy, 18, 0, 2 * Math.PI); g.stroke();
-    keys(g, w, h, 'Left: drawn with the errors the paper names for MVS, not from a real MVS run');
+    keys(g, w, h);
   };
 }
 
@@ -436,8 +592,8 @@ export function sfmFigure() {
     }
     view.place();
     shot(r, scene, view.camera, 0, w, vh);
-    label(g, `${fmt(s.n)} of the ${fmt(TOTAL[0])} SfM Points, those near the table, and the Cameras`, [w / 2, 18], WHITE, 'center', w - 16);
-    keys(g, w, h, 'dots: SfM Points, in the colour of the photos · white: Cameras');
+    label(g, `SfM Points near the table: ${fmt(s.n)} of ${fmt(TOTAL[0])}`, [w / 2, 18], WHITE, 'center', w - 16);
+    keys(g, w, h);
   };
 }
 
@@ -457,27 +613,34 @@ export function gaussFigure() {
     view.place();
     shot(r, scene, view.camera, 0, w, vh, m);
     m.look({ bands: 4, shrink: 1, solid: false });
-    label(g, trained ? 'After training: each Gaussian stretched and turned to fit what it draws' : 'Initialization: a sphere on every SfM point', [w / 2, 18], trained ? GREEN : WHITE, 'center', w - 16);
-    keys(g, w, h, 'each 3D Gaussian drawn as a solid ellipsoid, one standard deviation wide');
+    label(g, trained ? 'After training: stretched and turned to fit' : 'Initialization: a sphere on every SfM point', [w / 2, 18], trained ? GREEN : WHITE, 'center', w - 16);
+    keys(g, w, h);
   };
 }
 
 /** Section 5, the colour: the same Gaussians with band 0 of the spherical harmonics only, and with all 4 bands, turned together. */
 export function shFigure() {
-  const box = $('shFig'), get = ready(['scene']), view = orbit(box, -2.0, 0.35, 0.9), a = new THREE.Scene(), b = new THREE.Scene();
+  // Close on the brass ball: from the usual distance its highlights are a few pixels and the halves look alike.
+  const brass = new THREE.Vector3(), reach = { r: 0, asked: false };
+  const aim = () => fetch(link('/3dgs/parts.json')).then(r => r.json()).then((p: Parts) => cameras().then(() => {
+    brass.set(...(p.brass.center as [number, number, number])).applyMatrix4(toWorld);
+    reach.r = p.brass.radius * new THREE.Vector3().setFromMatrixScale(toWorld).x;
+  }));
+  const box = $('shFig'), get = ready(['scene']), view = orbit(box, -2.0, 0.35, 7, 50, undefined, () => brass, () => reach.r), a = new THREE.Scene(), b = new THREE.Scene();
   return () => {
     const f = begin(box, 'shOv'), meshes = get();
     if (!f) return;
+    if (!reach.asked) { reach.asked = true; aim(); }
     const { r, w, h, vh, g } = f, half = w / 2, m = meshes?.[0];
-    if (!m || !photos.length) return loading(g, w, h);
+    if (!m || !photos.length || !reach.r) return loading(g, w, h);
     view.place();
     m.look({ bands: 1, shrink: 1, solid: false });
     shot(r, a, view.camera, 0, half - 4, vh, m);
     m.look({ bands: 4, shrink: 1, solid: false });
     shot(r, b, view.camera, half + 4, half - 4, vh, m);
-    label(g, 'Band 0: one colour from every side', [half / 2, 18], WHITE, 'center', half - 12);
-    label(g, 'All 4 bands: colour by direction', [half * 1.5, 18], GREEN, 'center', half - 12);
-    keys(g, w, h, 'Turn slowly: only the Gaussians on the right change colour with direction');
+    label(g, 'Band 0: one colour', [half / 2, 18], WHITE, 'center', half - 12);
+    label(g, '4 bands: by direction', [half * 1.5, 18], GREEN, 'center', half - 12);
+    keys(g, w, h);
   };
 }
 
@@ -504,7 +667,7 @@ export function runFigure() {
     view.place();
     shot(r, scene, view.camera, 0, w, vh, m);
     label(g, `${MOMENTS[k] ? `After ${fmt(MOMENTS[k])} iterations` : 'Initialization'}: ${fmt(TOTAL[k])} Gaussians, ${fmt(m.data.n)} of them near the table`, [w / 2, 18], k === 4 ? GREEN : WHITE, 'center', w - 16);
-    keys(g, w, h, 'our run, drawn by this page’s renderer; before 30,000 with band 0 only, to keep the page small');
+    keys(g, w, h);
   };
 }
 

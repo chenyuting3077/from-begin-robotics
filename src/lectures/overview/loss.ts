@@ -12,7 +12,7 @@ import { backward, Fit, gaussian, MX, MY, render, seeded, shape, sigmoid } from 
 const { min, max, sqrt, log, cos, PI, hypot } = Math;
 type Ctx = CanvasRenderingContext2D;
 
-/** The SSIM of each pixel, from 11 × 11 Gaussian windows of σ 1.5 as gsplat's fused_ssim, averaged over the three channels. */
+/** The SSIM of each pixel, from 11 × 11 Gaussian windows of σ 1.5 as gsplat's fused_ssim, averaged over the three channels; the edges repeat the border pixel instead of fused_ssim's valid padding, which changes D-SSIM by about 0.01. */
 export function ssimMap(a: Float32Array, b: Float32Array, w: number, h: number) {
   const k = Array.from({ length: 11 }, (_, i) => Math.exp(-((i - 5) ** 2) / 4.5)), ks = k.reduce((x, y) => x + y);
   const blur = (f: Float32Array) => {
@@ -39,13 +39,18 @@ function glow(q: number): [number, number, number] {
   const v = min(1, max(0, q)) ** (1 / 2.2);
   return [v, v, v];
 }
+/** Labels keep their size while the pictures scale with the width, so the height a figure needs is set after each draw. */
+function need(id: string, w: number, h: number) {
+  const ar = (w / h).toFixed(3), c = $(id);
+  if (c.style.getPropertyValue('--ar') !== ar) c.style.setProperty('--ar', ar);
+}
 const LAMBDA = 0.2, CROP = { x: 150, y: 100, w: 240, h: 135 };
 /** Both error maps share one scale, so that their brightness can be compared. */
 const HEAT = 2.5, SSIM_PART = '#f8e2a6';
 const KINDS = [
-  { button: 'errBright', name: 'Brighter', now: 'Brighter: every pixel is offset by the same small amount, so L1 is large; edges and texture are preserved, so D-SSIM stays small.' },
-  { button: 'errBlur', name: 'Blurred', now: 'Blurred: most pixels keep nearly their colour, so L1 stays small; edges and the joints of the bricks are lost, so D-SSIM is large.' },
-  { button: 'errNoise', name: 'Noisy', now: 'Noisy: both terms register it, L1 in every pixel and D-SSIM as texture absent from the photo.' },
+  { button: 'errBright', name: 'Brighter', now: 'Every pixel is offset by the same small amount, so L1 is large; edges and texture are preserved, so D-SSIM stays small.' },
+  { button: 'errBlur', name: 'Blurred', now: 'Most pixels keep nearly their colour, so L1 stays small; edges and the joints of the bricks are lost, so D-SSIM is large.' },
+  { button: 'errNoise', name: 'Noisy', now: 'Both terms register it, L1 in every pixel and D-SSIM as texture absent from the photo.' },
 ];
 
 function spoil(a: Float32Array, w: number, h: number, kind: number) {
@@ -75,7 +80,9 @@ function bitmap(w: number, h: number, rgb: (i: number) => [number, number, numbe
 export function termsFigure() {
   const { w, h } = CROP, done: ({ tiles: ImageBitmap[]; l1: number; dssim: number } | undefined)[] = [];
   let kind = 0, photo: Float32Array | undefined;
-  const pick = (k: number) => { kind = k; KINDS.forEach((s, i) => $(s.button).setAttribute('aria-pressed', String(i === k))); $('lossNow').textContent = t(KINDS[k].now); };
+  const notes = KINDS.map(s => { const e = document.createElement('span'); e.textContent = t(s.now); return e; });
+  $('lossNow').append(...notes);
+  const pick = (k: number) => { kind = k; KINDS.forEach((s, i) => { $(s.button).setAttribute('aria-pressed', String(i === k)); notes[i].style.visibility = i === k ? '' : 'hidden'; }); };
   KINDS.forEach((s, i) => $(s.button).addEventListener('click', () => pick(i)));
   pick(0);
   const im = new Image();
@@ -122,8 +129,9 @@ export function termsFigure() {
       g.drawImage(got.tiles[k], x, y, tw, th);
       if (k > 1) label(g, `mean ${(k === 2 ? got.l1 : got.dssim).toFixed(3)}`, [x + tw / 2, y + th + 13], ERROR, 'center', tw);
     });
+    label(g, `black: no error · white: ${(1 / HEAT).toFixed(1)} or more`, [W / 2, top + 2 * (th + 44) - 6], GREY, 'center', W);
     // The loss as a bar of its two parts, on a fixed scale for all three kinds of error.
-    const by = top + 2 * (th + 44) + 8, full = 0.25, scale = (W - 140) / full, a = (1 - LAMBDA) * got.l1, b = LAMBDA * got.dssim;
+    const by = top + 2 * (th + 44) + 16, full = 0.25, scale = (W - 140) / full, a = (1 - LAMBDA) * got.l1, b = LAMBDA * got.dssim;
     g.font = font(12, '700'); g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = WHITE;
     g.fillText(t('L ='), 0, by + 9);
     g.fillStyle = ERROR; g.fillRect(40, by, a * scale, 18);
@@ -132,6 +140,7 @@ export function termsFigure() {
     g.fillStyle = WHITE; g.fillText((a + b).toFixed(3), 48 + full * scale, by + 9);
     label(g, `0.8 × L1 = ${a.toFixed(3)}`, [40, by + 34], ERROR, 'left', (W - 60) / 2);
     label(g, `0.2 × D-SSIM = ${b.toFixed(3)}`, [W / 2 + 10, by + 34], SSIM_PART, 'left', (W - 60) / 2);
+    need('lossFig', W, by + 46);
   };
 }
 
@@ -164,18 +173,19 @@ export function gradFigure() {
     g.imageSmoothingEnabled = false; g.drawImage(c, x, y, s, s);
   };
   return (dt: number) => {
-    if (running && fit.done < 400) { clock += dt; while (clock > 0.05) { clock -= 0.05; step(); } }
+    if (running && fit.done >= 400) stop();
+    if (running) { clock += dt; while (clock > 0.05) { clock -= 0.05; step(); } }
     const { g, w: W } = canvas('gradFig'), gap = 10, s = (W - 2 * gap) / 3, y = 24, u = s / N;
     const img = render(fit.gs, N, N);
     label(g, 'The photo, C*', [s / 2, y - 12], PHOTO, 'center', s);
-    label(g, 'The Image, C, and its Gaussians', [s * 1.5 + gap, y - 12], DRAWN, 'center', s);
-    label(g, '|C − C*|: where the loss pushes', [s * 2.5 + 2 * gap, y - 12], ERROR, 'center', s);
+    label(g, 'The Image, C', [s * 1.5 + gap, y - 12], DRAWN, 'center', s);
+    label(g, '|C − C*|', [s * 2.5 + 2 * gap, y - 12], ERROR, 'center', s);
     paint(g, target, 0, y, s);
     paint(g, img, s + gap, y, s);
     paint(g, img, 2 * (s + gap), y, s, k => { const e = (Math.abs(img[3 * k] - target[3 * k]) + Math.abs(img[3 * k + 1] - target[3 * k + 1]) + Math.abs(img[3 * k + 2] - target[3 * k + 2])) / 3; return glow(e * 2); });
     const most = Math.max(1e-9, ...fit.gs.map(q => hypot(q.grad[MX], q.grad[MY])));
-    for (const q of fit.gs) {
-      const f = shape(q.p), cx = s + gap + q.p[MX] * u, cy = y + q.p[MY] * u;
+    for (const q of fit.gs) for (const left of [s + gap, 2 * (s + gap)]) {
+      const f = shape(q.p), cx = left + q.p[MX] * u, cy = y + q.p[MY] * u;
       g.save(); g.translate(cx, cy); g.rotate(Math.atan2(f.s, f.c));
       g.strokeStyle = GAUSS; g.globalAlpha = 0.4 + 0.6 * sigmoid(q.p[5]); g.lineWidth = 1.5;
       g.beginPath(); g.ellipse(0, 0, Math.exp(q.p[2]) * u, Math.exp(q.p[3]) * u, 0, 0, 2 * PI); g.stroke(); g.restore();
@@ -183,6 +193,8 @@ export function gradFigure() {
       if (n > 1e-12) arrow(g, [[cx, cy], [cx + (gx / n) * len, cy + (gy / n) * len]], GRAD, 2.5);
     }
     label(g, `iteration ${fit.done} · L1 = ${fit.loss.toFixed(4)}`, [W / 2, y + s + 16], WHITE, 'center', W);
-    label(g, 'orange: each Gaussian, one standard deviation · blue: −∂L/∂μ, the push on its centre', [W / 2, y + s + 36], GREY, 'center', W);
+    label(g, 'orange: one standard deviation of each Gaussian', [W / 2, y + s + 36], GAUSS, 'center', W);
+    label(g, 'blue: −∂L1/∂μ, the push on its centre (length scaled)', [W / 2, y + s + 54], GRAD, 'center', W);
+    need('gradFig', W, y + s + 64);
   };
 }

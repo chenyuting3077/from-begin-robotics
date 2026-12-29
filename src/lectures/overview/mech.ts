@@ -56,9 +56,9 @@ const PIXEL: Pt = [1.5, 1.5], HERE = 5, STOP = 1e-4;
 export function tileFigure() {
   const BUTTONS = ['tileTiles', 'tileSort', 'tileBlend'];
   const NOW = [
-    'Tiles: each splat gets an instance, a copy, for every tile it overlaps.',
-    'One sort: every instance gets the key tile | depth, and one sort of all the keys puts each tile’s splats together, nearest first.',
-    'Blending: the ringed pixel adds up its tile’s splats front to back, each weighted by its α and the transmittance T in front of it, and stops before a splat would take T below 10⁻⁴.',
+    'Each splat gets an instance, a copy, for every tile it overlaps.',
+    'Every instance gets the key tile | depth, and one sort of all the keys puts each tile’s splats together, nearest first.',
+    'The ringed pixel adds up its tile’s splats front to back, each weighted by its α and the transmittance T in front of it, and stops before a splat would take T below 10⁻⁴.',
   ];
   let step = 0, time = 0;
   const choose = (s: number) => {
@@ -218,8 +218,8 @@ export function densityFigure() {
   const OP = 1, PHI = 1.6;
   const SAMPLES: Pt[] = [[-0.47, -0.18], [0.45, 0.22]];
   const NOW = [
-    'Before: both Gaussians have a view-space positional gradient above τₚₒₛ; the small one cannot cover its shape, and the large one blurs the detail under it.',
-    'After, as the paper describes it: the small Gaussian has a copy of the same size, moved along the gradient; the large one is replaced by two, placed by sampling it, each with its scale divided by φ = 1.6.',
+    'Both Gaussians have a view-space positional gradient above τₚₒₛ; the small one cannot cover its shape, and the large one blurs the detail under it.',
+    'The small Gaussian has a copy of the same size, moved along the gradient; the large one is replaced by two, placed by sampling it, each with its scale divided by φ = 1.6.',
   ];
   let after = false, time = 0;
   const choose = (on: boolean) => {

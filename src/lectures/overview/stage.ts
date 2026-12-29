@@ -3,9 +3,9 @@ import { $ } from '../../lib/dom';
 import { runStage } from '../../lib/stage';
 import './zh';
 import { densityFigure, tileFigure } from './mech';
-import { basisFigure, projectionFigure } from './panels';
+import { basisFigure, projectionFigure, shExampleFigure } from './panels';
 import { gradFigure, termsFigure } from './loss';
-import { blobFigure, gaussFigure, gridFigure, mvsFigure, rayFigure, runFigure, sfmFigure, shFigure, taskFigure } from './real';
+import { blobFigure, fieldFigure, gaussFigure, gridFigure, mvsFigure, rayFigure, runFigure, sfmFigure, shFigure, taskFigure } from './real';
 
 const TROUBLES = [
   { button: 'pMvs', box: 'mvsBox', draw: mvsFigure() },
@@ -21,8 +21,8 @@ TROUBLES.forEach((t, i) => { $(t.button).onclick = () => pick(i); });
 pick(0);
 
 runStage(
-  ['taskPanel', 'probPanel', 'loopPanel', 'sfmPanel', 'blobPanel', 'gaussPanel', 'basisPanel', 'shPanel', 'projPanel', 'tilePanel', 'lossPanel', 'gradPanel', 'adcPanel2', 'runPanel'],
-  { taskPanel: taskFigure(), blobPanel: blobFigure(), probPanel: (dt: number) => TROUBLES[trouble].draw(dt), loopPanel: () => {}, sfmPanel: sfmFigure(), gaussPanel: gaussFigure(), basisPanel: basisFigure(), shPanel: shFigure(), projPanel: projectionFigure(), tilePanel: tileFigure(), lossPanel: termsFigure(), gradPanel: gradFigure(), adcPanel2: densityFigure(), runPanel: runFigure() },
+  ['taskPanel', 'fieldPanel', 'probPanel', 'loopPanel', 'sfmPanel', 'blobPanel', 'gaussPanel', 'shExPanel', 'basisPanel', 'shPanel', 'projPanel', 'tilePanel', 'lossPanel', 'gradPanel', 'adcPanel2', 'runPanel'],
+  { taskPanel: taskFigure(), fieldPanel: fieldFigure(), blobPanel: blobFigure(), probPanel: (dt: number) => TROUBLES[trouble].draw(dt), loopPanel: () => {}, sfmPanel: sfmFigure(), gaussPanel: gaussFigure(), shExPanel: shExampleFigure(), basisPanel: basisFigure(), shPanel: shFigure(), projPanel: projectionFigure(), tilePanel: tileFigure(), lossPanel: termsFigure(), gradPanel: gradFigure(), adcPanel2: densityFigure(), runPanel: runFigure() },
   n => {
     document.querySelector('main')!.classList.add('dim');
     document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => s.classList.toggle('here', +s.dataset.step! === n));
