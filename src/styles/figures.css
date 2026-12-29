@@ -46,3 +46,8 @@ main section:last-of-type{min-height:100vh}
 .panel.map{flex:none;padding:6px 10px}
 .panel.map canvas{width:100%;aspect-ratio:3.4;display:block}
 .stage:has(.panel.map:not([hidden])) .scene3d{max-height:calc(100vh - 500px)}
+/* notes that swap with a button share one cell, so the panel keeps the height of the longest */
+.swap{display:grid}
+.swap>span{grid-area:1/1}
+/* what the colours of a 3D figure mean, under it: a sentence wraps here, on the canvas it shrank to 9 px */
+.panel p.figkey{margin:6px 2px 0;font-size:13px;line-height:1.45;color:var(--mute)}

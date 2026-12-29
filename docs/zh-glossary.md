@@ -97,6 +97,139 @@
 查詢方式：樂詞網搜尋頁 `https://terms.naer.edu.tw/search/`（欄位：中英文名詞，片語比對）；「出處」欄連結到各筆條目頁。黃敬群筆記僅讀取 [it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary)（臺灣／大陸用語對照表），其他筆記與 blog.linux.org.tw/~jserv 無相關詞彙（見文末）。
 
 
+### 3DGS 第 1 講新增（12-28 定案）
+
+爭議詞由使用者定案；其餘為 agent 用 naer.py 實際查過樂詞網的結果。
+
+| English | 中文 | 依據 |
+|---|---|---|
+| novel-view synthesis | 新視角合成 | 使用者定案；樂詞網整詞查無，view＝視角（使用者選），image synthesis＝影像合成（電子計算機） |
+| radiance field / Neural Radiance Field (NeRF) | 輻射場／神經輻射場 (NeRF) | 組合詞：radiance＝輻射率（電子計算機）、field＝場（物理） |
+| 3D Gaussian Splatting | 保留英文 | 論文名 |
+| a (3D) Gaussian | 3D 高斯 | 樂詞網 Gaussian＝高斯（電子工程） |
+| eigenvalue / eigenvector | 特徵值／特徵向量 | 樂詞網 eigenvalue＝特徵值；特性值（電子計算機），eigenvector＝特徵向量（通訊工程、電工學）；數學名詞作固有值／固有向量，不採 |
+| splat | 第一次寫「螢幕上的 2D 高斯 (splat)」，之後寫「2D 高斯」 | 樂詞網單詞查無，用白話 |
+| render / rendering / renderer | 渲染／渲染器 | 使用者定案；樂詞網 real-time rendering＝即時渲染（視覺藝術、測量及圖學） |
+| rasterize / rasterizer | 光柵化／光柵化器 | 使用者定案；樂詞網 rasterization＝光柵化（電子工程） |
+| tile / Differentiable Tile Rasterizer | 影像塊／可微分影像塊光柵化器 | 使用者定案；樂詞網 image block＝影像塊（電子計算機）；tile 單詞只有地磚、磚 |
+| Structure-from-Motion (SfM) / SfM Points | 保留 SfM／SfM 點 | 使用者定案；樂詞網 運動恢復結構（電機）不採 |
+| multi-view stereo (MVS) | 保留 MVS | 使用者定案 |
+| Operation Flow / Gradient Flow | 作業流程／梯度流 | 樂詞網 operation flow＝作業流程（電機）；gradient flow＝梯度流（氣象、航太） |
+| loss | 損失 | 樂詞網 loss function＝損失函數（統計、機械、視覺藝術、測量及圖學） |
+| anisotropic / isotropic | 非等向／等向 | 樂詞網電子計算機：anisotropy＝非等向性、isotropic＝等向；成對同領域 |
+| sigmoid | 保留 sigmoid | 使用者定案；樂詞網只有造船工程「S形函數」 |
+| activation function | 激活函數 | 使用者定案；樂詞網（電機） |
+| spherical harmonics (SH) | 球諧函數 | 樂詞網（測量學、物理、力學） |
+| band (of spherical harmonics) | 階（第 0 階） | 樂詞網 degree、order＝階（數學、電子計算機）；band 直譯「頻帶」不採 |
+| viewing transformation | 視角變換 | 使用者定案；樂詞網 景轉換、檢視變換（電子計算機）不採 |
+| footprint | 覆蓋區 | 樂詞網（電子計算機） |
+| key / sort key | 排序鍵值 | 樂詞網 sort key＝排序鍵值（資訊與通訊） |
+| threshold | 閾值 | 使用者定案；樂詞網（電子計算機、數學） |
+| view-space positional gradient | 白話「螢幕上的位置梯度」，第一次附英文 | 樂詞網查無 |
+| floaters | 漂浮物，第一次附英文 | 教育部辭典「漂浮」；非術語 |
+| frames per second (fps) / frame | 每秒影格數 (fps)；frame＝影格 | 維基百科台灣正體「影格速率」、內文「每秒顯示影格數」；樂詞網 frame rate＝影格率（視覺藝術）；樂詞網「每秒框數」（資訊與通訊術語大辭典）不採，「框」易聯想成方框；幀為中國大陸與港澳用法；12-29 使用者定案 |
+| volumetric representation | 容體表示法 | 樂詞網 volume rendering＝容體繪製（電子計算機） |
+| structural similarity (SSIM) index | 結構相似性指數 (SSIM) | 組合詞：similarity index＝相似性指數（統計） |
+| sample point | 取樣點 | 和本表 sampling＝取樣一致 |
+| library | 程式庫 | 樂詞網（數學）、L10N |
+| density（how dense） | 密度 | 電子計算機、數學、電子工程等一致 |
+| colour | 顏色（日常敘述）；術語組合時用「色彩」 | color＝色彩；彩色（電子計算機）、色；色彩；顏色（一般性常見術語） |
+| pixel | 像素 | 電子計算機、電子工程、資訊與通訊 |
+| photo | 照片 | photograph＝攝影；照相；照片；相片（電子工程）；照相（電子計算機） |
+| Camera / camera | 相機 | 相機（電子工程）；相機；攝影機；照相機（一般性常見術語）；攝影機（電子計算機）。與表中「全域快門相機」一致 |
+| scene | 場景 | 場面；場景（電子計算機）、場景；景物（電子工程） |
+| surface | 表面 | 面；表面（電機、物理、一般性）；電子計算機與數學為「曲面」（數學曲面義），這裡指物體外表，取「表面」 |
+| geometry | 幾何 | 電子計算機、電子工程、電機 |
+| neural network | 類神經網路 | 電子工程、電機、統計、資訊與通訊 |
+| query (v./n.) | 查詢 | 查詢；詢問（電子計算機） |
+| ray | 射線 | 線；射線；半直線（電子計算機）、射線（數學、電子工程）；ray tracing＝射線追蹤（電子計算機、電子工程、電機）；電機、一般性另有「光線」 |
+| training / train | 訓練 | 電子計算機、電機、一般性 |
+| grid | 網格 | 網格；格子（數學）、網格（統計、GIS）；電子計算機「柵；格子」的「柵」為電極義，不採 |
+| cell (of a grid) | 格子 | cell＝胞腔；格子（數學）、格（統計）；grid cell＝網格（GIS） |
+| represent / representation | 表示法（名詞）；表示（動詞） | 表示法（電子計算機、電子工程、資訊與通訊） |
+| empty space | 空白空間 | 電子計算機名詞 |
+| blob | 白話：「模糊的小團」，不當術語 | blob＝斑；斑點（一般性）；電子計算機 blob＝二進制大型物件（資料庫義，不同） |
+| differentiable | 可微分（的） | 可微[分][的]（數學）、可微分的（機械）；differentiable function＝可微[分]函數（數學） |
+| gradient | 梯度 | 電子計算機、數學、電子工程等一致 |
+| project / projection | 投影 | 投影；推演（電子計算機）、投影（電子工程）、射影；投影（數學）。project 單詞在電子計算機為「專案」，動詞用「投影」 |
+| sparse / sparse point cloud | 稀疏點雲 | sparse point cloud＝稀疏點雲（電機）；point cloud＝點雲（表已有） |
+| system overview / pipeline | 系統總覽；pipeline 指一個方法的整體步驟時譯「整體流程」，指圖形管線時才譯「管線」 | system architecture＝系統架構（表已有）；pipeline＝管線（電子計算機、電子工程、電機、資訊與通訊）；graphics pipeline＝圖形管線（電子計算機）；單用「管線」當標題易聯想到水管，12-29 使用者定案 |
+| Initialization / initialize | 初始化 | 電子計算機、電子工程 |
+| Projection | 投影 | 同上 |
+| Image（block） | 影像 | 影像（電子計算機）；影像；圖像（資訊與通訊） |
+| Adaptive Density Control | 適應性密度控制（組合詞） | adaptive control＝適應性控制（數學、統計）、可適應性控制（電子工程）、適應控制（電機）；density control＝密度控制（電子工程） |
+| forward path | 前向路徑 | forward path＝前向路徑（電子工程）、正向路徑；前向路徑（電機）、正向路徑（電子計算機）；取「前向」和表中「前向傳播」成對 |
+| Algorithm (Algorithm 1) | 演算法 | 數學、電子工程、電機、資訊與通訊 |
+| focal length | 焦距 | 數學、電子工程、電機、測量學一致 |
+| match (points across photos) | 匹配 | matching＝匹配；符合；比較；微調（電子計算機）、匹配（電子工程、電機、統計）；feature matching 查無。表中 registration 用「比對」、fit 用「吻合」，語意不同 |
+| texture | 紋理 | 電子計算機、電子工程、資訊與通訊 |
+| Gaussian distribution（若要說「機率分布」） | 高斯分布 | 數學「高斯分布；高斯分配」、電子工程、統計、電機 |
+| bell curve | 鐘形曲線 | bell curve＝鐘形曲線（電子計算機、GIS）；bell-shaped curve＝鐘形曲線（統計） |
+| centre / mean (μ) | 中心；平均值 | mean＝平均值；平均（電子計算機）、平均；平均值；平均數（數學） |
+| standard deviation | 標準差 | 標準差（數學、物理、GIS）；標準偏差（電子計算機、電子工程、電機）。取數學，和表中「變異數」（數學）成對 |
+| axis | 軸 | 數學、電子計算機、電機 |
+| ellipsoid | 橢球體 | 橢球面；橢球體（數學）、橢球體（測量學、力學、GIS）、橢球（物理）、橢圓體（電機）。電子計算機無條目 |
+| wire frame | 線框 | wireframe＝線框（電子計算機、一般性） |
+| sphere | 球體 | 球；球體（電機）、球體；球面（機械）、球體（GIS）；數學為「球形；球面」（指曲面） |
+| opacity | 不透明度 | 不透明度（視覺藝術、測量學、一般性、電機）；電子計算機、電子工程為「不透明性；暗度」 |
+| transparent / opaque | 透明／不透明 | opaque＝不透明（電子計算機、電子工程）；transparent＝透明（一般性）；電子計算機「透通」為網路傳輸義，不採 |
+| positive semi-definite | 半正定 | positive semidefinite＝半正定（數學）；positive semidefinite matrix＝半正定方陣（數學） |
+| scaling vector / scale | 尺度向量（組合詞）／尺度 | scaling vector、scale vector 查無；scale＝比例尺；尺度；標度（數學）、標度；尺度（電子計算機）、尺度；量表（統計）；scale factor＝尺度因子（數學、統計） |
+| unit quaternion | 單位四元數（組合詞） | unit quaternion 查無；比照表中 unit vector＝單位向量 |
+| normalize | 正規化 | normalization＝正規化；規格化；規範化（電子計算機）、正規化（電子工程）；normalized＝正規化（電子計算機、電機）；normalize＝歸一化（電機）、正常化；正規化（資訊與通訊） |
+| exponential (function) | 指數函數 | 數學、電子計算機、電子工程、電機 |
+| radius | 半徑 | 數學、電子計算機 |
+| 3 × 3 / 2D / 3D | 保留 2D、3D | 3D reconstruction＝3D 重建（電子工程）、三維重建（電機、測量及圖學） |
+| direction / viewing direction | 方向／觀看方向（白話） | direction＝方向；流向（電子計算機）；viewing direction 只有「視向」（工程圖學）；view-dependent 查無 |
+| coefficient | 係數 | 數學、電子計算機等一致 |
+| pattern（SH 的固定圖樣） | 白話「圖樣」，不當術語 | 對應術語 basis function＝基礎函數（電子計算機）、基函數（物理）；正文刻意不用術語 |
+| RGB | RGB（首次寫「紅綠藍 (RGB)」） | 紅綠藍三原色（電機）、色光三顏色（電子工程） |
+| official code | 官方程式碼（白話） | source code＝原始碼（電子計算機） |
+| clip at 0 | 白話「小於 0 的取 0」 | clipping＝截割；限幅（電子計算機）、截波（電子工程）；clamp＝鉤；鉗位；夾（電子計算機）。皆為訊號處理義，改白話 |
+| highlight | 亮點 | 亮點（視覺藝術）；最精采的部份；重點；亮點（電機）；強調；亮點；強光（一般性）；specular highlight 查無 |
+| screen | 螢幕 | 螢幕；屏幕；篩選（電子計算機）、螢幕（電子工程） |
+| linear / nonlinear | 線性／非線性 | 電子計算機、數學 |
+| affine approximation | 仿射近似（組合詞） | 查無；affine＝仿射[的]（數學）；affine transformation＝仿射變換（數學、電子計算機、電子工程）；approximation＝近似（電子計算機）、逼近；近似（數學） |
+| projective transformation | 投影變換 | 投影變換（電子計算機）、射影變換（數學）；取電子計算機，和「投影」一致 |
+| confidence interval | 信賴區間 | 信賴區間（數學、統計）；可信區間（電子計算機）、可靠區間（電子工程）。取數學，和「標準差」成對 |
+| instance | 實例 | 電子計算機、電子工程、資訊與通訊一致 |
+| copy (of a Gaussian or an instance) | 複本 | 樂詞網 複製品;複本（測繪學）；副本（電力工程，與抄本等並列）不採，全講統一用複本 |
+| luminance (SSIM) | 亮度 | 樂詞網（通訊工程、氣象學、紡織科技）；輝度（工業工程）、光度（航空太空）不採 |
+| normalized device coordinates | 正規化裝置座標 | 樂詞網 正規化裝置坐標（電子工程）；「座標」與本站其他地方一致 |
+| unstructured | 無結構 | 樂詞網（電子計算機） |
+| visibility-aware | 考慮可見性 | 樂詞網 visibility＝可見性（工程圖學）；整詞查無，以白話描述 |
+| overlap | 重疊 | 重疊；交疊（電子計算機） |
+| sort / sorting | 排序 | 排序；分類（電子計算機）、排序（數學） |
+| graphics processor (GPU) | 圖形處理器 (GPU) | graphics processor＝圖形處理機（電子計算機）、圖形處理器（電子工程、機械、電機）；graphics processing unit＝圖形處理單元（電子計算機）、圖形處理器（電子工程）。取電子工程：兩條英文都對到同一譯名 |
+| blend / blending | 混合 | blending＝混合（電子計算機）；blend＝融接（電子計算機，指物件融接） |
+| α-blending | α 混合 | alpha blending＝alpha 混合（電子計算機、測量及圖學） |
+| front to back | 由前往後（白話） | front-to-back 查無 |
+| transmittance | 透射率 | 透射率（電子計算機、電子工程、測量學） |
+| differentiable（Differentiable means…） | 可微分 | 同上 |
+| mean absolute difference (L1) | 平均絕對差 | mean absolute error＝平均絕對差（統計）、平均絕對誤差（數學）；absolute difference＝絕對差（電子工程、機械、電機）；L1 loss、L1 norm 查無 |
+| dissimilarity | 相異性 | 統計、一般性 |
+| brightness | 亮度 | 亮度（電子工程、資訊與通訊、物理）；luminance＝亮度（電子計算機） |
+| contrast | 對比 | 對比（電子計算機、數學、統計） |
+| structure | 結構 | 電子計算機、數學 |
+| window (local window) | 窗 | window＝視窗；窗；窗口（電子計算機）；sliding window＝滑動窗（電子工程、電機）。不用「視窗」以免和 GUI 視窗混淆 |
+| colour channel | 色彩通道（組合詞） | colour channel 查無；channel＝通道（電子計算機、電子工程）；alpha channel＝alpha 通道（電子計算機） |
+| constant | 常數 | 數學、電子計算機 |
+| chain rule | 連鎖律 | 連鎖律；連鎖規則；鏈式法則（數學）、鍊規則；連鎖律（電子計算機） |
+| parameter | 參數 | 電子計算機、數學 |
+| partial derivative (∂) | 偏導數 | 偏導數（數學、電子工程、電機）、偏導數；偏微分（電子計算機） |
+| optimizer | 最佳化器 | 電子計算機、資訊與通訊 |
+| Adam | 保留 Adam | 樂詞網只有人名音譯；演算法名照規範保留 |
+| gradient descent | 梯度下降 | 數學、測量及圖學 |
+| clone | 複製 | cloning＝複製（電子計算機）；clone＝仿製品（電子計算機，名詞）、複製（測量及圖學）；copy＝複製；拷貝（電子計算機） |
+| split | 分裂 | 分裂（電子計算機、資訊與通訊、測量及圖學）；splitting＝分裂（數學、電子計算機、電子工程） |
+| under-reconstruction / over-reconstruction | 低度重建／過度重建 | 土木工程－測量及圖學（兩詞同一領域成對） |
+| remove / prune | 移除 | remove＝移除（電子工程）、removal＝移除（電機、一般性）；pruning＝修剪法；裁剪法（電子計算機）、修剪（電子工程、電機）。正文用 remove，取「移除」 |
+| densify / densification | 備查：稠密化 | densification＝稠密化（物理）、緻密化（電子工程）、密度化（電機）、加密（測量及圖學，台灣多指 encryption，不採）；densify 查無 |
+| ghost（MVS 多出來的點） | 重影 | ghost＝重影（電子計算機）、重像（電子工程）；ghosting＝鬼影（電子計算機）。real.ts 用白話「不存在的點」 |
+| resolution | 解析度 | 電子計算機、資訊與通訊；L10N 同 |
+| frustum | 備查：視錐 | viewing frustum＝視見平截頭體（電子計算機）、視體；視景體；視錐（測量及圖學）；frustum＝錐臺（數學） |
+| Blender、COLMAP、gsplat、Plenoxels、InstantNGP、Mip-NeRF360、Zwicker et al. | 保留英文 | 軟體、方法與人名 |
+
 ### LiDAR SLAM 第 9 講（卡爾曼濾波器，12-26 定案）
 
 | English | 中文 | 依據 |
@@ -229,7 +362,7 @@
 | English | 中文（採用） | 樂詞網領域 | 其他譯名／說明 | 黃敬群筆記 | 出處 (URL) |
 |---|---|---|---|---|---|
 | matrix inversion lemma | **矩陣反轉引理** | 樂詞網查無 | 樂詞網查無；見查無清單 | — | — |
-| Jacobian matrix | **Jacobian 矩陣** | 保留英文 | 樂詞網五種音譯互相衝突：賈可比矩陣（力學、化工）、亞可比矩陣（電機、電力）、Jacobi矩陣（數學）、捷可比矩陣（通訊）、賈可賓矩陣（經濟）；維基台灣版的「雅可比矩陣」被樂詞網兩岸對照標為中國大陸譯名。12-26 定案保留英文，和數學名詞「Jacobi矩陣」保留原文的作法一致 | — | https://terms.naer.edu.tw/detail/995efca047c41e7b564596b021a38374/ |
+| Jacobian matrix | **Jacobian 矩陣** | 保留英文 | 樂詞網五種音譯互相衝突：賈可比矩陣（力學、化工）、亞可比矩陣（電機、電力）、Jacobi矩陣（數學）、捷可比矩陣（通訊）、賈可賓矩陣（經濟）；維基台灣版的「雅可比矩陣」被樂詞網兩岸對照標為中國大陸譯名。12-26 定案保留英文，和數學名詞「Jacobi矩陣」保留原文的作法一致 | — | https://terms.naer.edu.tw/detail/995efca047c41e7b564596b021a38374/；台灣的《線代啟示錄》（黃敬群 it-vocabulary 所附的兩岸線性代數用詞連結）也寫「Jacobian 矩陣」，例如〈Jacobian 矩陣與行列式〉；it-vocabulary 本身沒有收這個詞 |
 | linearization | **線性化** | 數學名詞、電子工程名詞、機械工程名詞 | 直線化（電機工程）。**衝突**：採「線性化」——數學、電子、機械 | — | https://terms.naer.edu.tw/detail/d75ac529c5523b5136e74ec39a9841b7/<br>https://terms.naer.edu.tw/detail/da431e612a42d6dc0aeeff6a8a18b2da/<br>https://terms.naer.edu.tw/detail/b1e8d30fde00db63fdd1f1dff3a94b99/ |
 | first-order approximation | **一階近似** | 數學名詞、電子計算機名詞 | 整詞樂詞網查無；approximation＝逼近；近似（數學名詞）。「一階近似」為建議 | — | https://terms.naer.edu.tw/detail/f30230230cc355b8aa58be2e277335a5/<br>https://terms.naer.edu.tw/detail/cad102622a7db4e069874714100048c5/ |
 | Gauss-Newton method | **高斯－牛頓法** | 統計學名詞 | 無衝突（僅統計學名詞一領域有收） | — | https://terms.naer.edu.tw/detail/e1847654d9e83d8d2ceac8a6bd591d12/ |

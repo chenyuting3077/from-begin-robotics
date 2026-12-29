@@ -1,0 +1,17 @@
+---
+import '../../styles/figures.css';
+import { t, type Lang } from '../../lib/i18n';
+import './zh';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+---
+<div class="panel snug" id="tilePanel" hidden>
+  <h3>{t("The Differentiable Tile Rasterizer, step by step, on a screen of 4 × 3 tiles", lang)}</h3>
+  <canvas class="fill" id="tileFig" style="--ar:0.9" role="img" aria-label={t("A screen of 4 by 3 tiles with eight overlapping splats. Tiles: each splat lights the tiles it overlaps and gets an instance in each. One sort: the instances become keys of tile and depth and are sorted at once. Blending: one pixel walks its tile's splats front to back while its transmittance falls, and stops before a splat would take it below one in ten thousand.", lang)}></canvas>
+  <div class="now"><p id="tileNow" aria-live="polite"></p><div class="choice"><button id="tileTiles" aria-pressed="true">{t("1 · Tiles", lang)}</button><button id="tileSort" aria-pressed="false">{t("2 · One sort", lang)}</button><button id="tileBlend" aria-pressed="false">{t("3 · Blending", lang)}</button></div></div>
+</div>
+<div class="panel snug" id="adcPanel2" hidden>
+  <h3>{t("Adaptive Density Control on Gaussians that the gradient keeps pushing: a small one is cloned, a large one is split", lang)}</h3>
+  <canvas class="fill" id="adcFig2" style="--ar:1.25" role="img" aria-label={t("Left: a small Gaussian at one end of a longer dashed shape, with its positional gradient; a copy of the same size moves along the gradient. Right: one large Gaussian over two small dashed shapes splits into two smaller ones placed at samples inside it.", lang)}></canvas>
+  <div class="now"><p id="adcNow2" aria-live="polite"></p><div class="choice"><button id="adcBefore" aria-pressed="true">{t("Before", lang)}</button><button id="adcAfter" aria-pressed="false">{t("After", lang)}</button></div></div>
+</div>

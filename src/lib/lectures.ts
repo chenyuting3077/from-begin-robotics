@@ -12,6 +12,11 @@ export const lectures: Lecture[] = [
   { slug: '8-rl', title: 'Reinforcement learning', summary: 'No model this time: PPO learns to balance the cart-pole by trial, right in your browser.' },
 ];
 
+/** The lectures of the 3DGS course, in order. */
+export const splattingLectures: Lecture[] = [
+  { slug: '1-overview', title: 'Overview', summary: 'Follow Fig. 2 of the paper block by block: from SfM Points to 3D Gaussians, to an Image, and back with the gradients.' },
+];
+
 /** The SLAM lectures in course order, with their part: 1 the foundations, 2 the chapters of Gao's book, 3 the camera. Those without a slug are still to come; they are written from the last one back, so the numbers stay put. */
 export const slamLectures: Lecture[] = [
   { part: 1, slug: '1-what-is-slam', title: 'Simultaneous Localization and Mapping', summary: 'What a LiDAR measures, why odometry drifts, and how loop closure pulls the path back: the problem of the whole course.' },
@@ -38,5 +43,5 @@ export const slamLectures: Lecture[] = [
   { part: 3, slug: '22-fast-livo2', title: 'FAST-LIVO2', summary: 'A LiDAR, an IMU and a camera in one iterated error-state filter, sharing one map of voxels.' },
 ];
 
-export const courses: Record<string, Lecture[]> = { mujoco: lectures, 'lidar-slam': slamLectures };
-export const courseNames: Record<string, string> = { mujoco: 'MuJoCo course', 'lidar-slam': 'LiDAR SLAM' };
+export const courses: Record<string, Lecture[]> = { mujoco: lectures, 'lidar-slam': slamLectures, '3dgs': splattingLectures };
+export const courseNames: Record<string, string> = { mujoco: 'MuJoCo course', 'lidar-slam': 'LiDAR SLAM', '3dgs': '3D Gaussian Splatting' };

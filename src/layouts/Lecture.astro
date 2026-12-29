@@ -16,6 +16,7 @@ const built = (courses[course] ?? []).map((l, i) => ({ ...l, n: i + 1 })).filter
 const k = built.findIndex(l => l.slug === slug), prev = k > 0 ? built[k - 1] : undefined, next = k >= 0 ? built[k + 1] : undefined;
 ---
 <Base title={title} lang={lang}>
+  {Astro.slots.has('flow') && <div class="flowbar"><slot name="flow" /></div>}
   <div class="page">
     <header>
       {courseNames[course] ? <a class="home" href={link(`/${course}/`)}>← {courseNames[course]}</a> : <a class="home" href={link('/')}>← From Begin Robotics</a>}

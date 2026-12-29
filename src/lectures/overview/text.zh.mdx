@@ -1,0 +1,316 @@
+import Section from '../../components/Section.astro';
+
+<Section step={1} fit>
+
+<p class="kicker">1 · 背景</p>
+
+## 背景：新視角合成
+
+在許多位置拍下同一個場景。**新視角合成** (novel-view synthesis) 是從沒拍過照片的位置，畫出新相機看到的場景。
+
+新相機的影像要一個像素一個像素畫出來。每個像素對應從相機出發的一條**射線** (ray)，也就是這個像素的視線；要畫出這個像素，就得知道射線上有什麼、從這個方向看是什麼顏色。照片卻只記錄了從拍攝位置看到的顏色。
+
+</Section>
+
+<Section step={2} sub fit>
+
+### 輻射場 (radiance field)：每一點的密度與各方向的顏色
+
+因此近年的方法從照片學出一個**輻射場**：空間中每一點的密度（擋住多少光），以及往各方向發出什麼顏色（顏色為什麼隨方向而變，見第 5 節）。從新相機畫出這個場，就得到新相機的影像：每個像素沿著自己的射線進入場景，累加沿途各點的顏色，直到碰上密度高、擋住光的地方。
+
+目標是**即時** (real time) 畫出輻射場，畫質和最好的方法相當；即時指在 1080p（1920 × 1080 像素）下，每秒影格數 (frames per second, fps) 達 30 以上。
+
+</Section>
+
+<Section step={3} fit>
+
+<p class="kicker">2 · 先前的方法</p>
+
+## 先前的方法和 3D Gaussian Splatting 比較
+
+在此之前有三類方法，每一類都在解決前一類的問題。
+
+1. **從照片重建幾何**，2007 年起：MVS (multi-view stereo) 重建出表面，再依表面把照片重新投影到新相機，並把看得到同一點的幾張照片的顏色加權平均。它只能重建在多張照片間匹配得到的部分，因此細小或反光的部分會缺漏，也可能多出不存在的幾何。
+2. **神經輻射場** (Neural Radiance Field, NeRF)，2020 年：不重建表面，而以類神經網路直接從照片學出輻射場。但每個像素都要沿著自己的射線（從相機穿過像素的直線），在許多取樣點查詢網路，因此很慢：後繼方法中最好的 Mip-NeRF360（2022）訓練最長需 48 小時，之後每張影像仍需約 10 秒。
+3. **網格** (grid)，2022 年：Plenoxels 和 InstantNGP 把輻射場存在網格的格子裡：Plenoxels 直接存每個格子的密度與顏色，不用類神經網路；InstantNGP 存的則是一組數字，再由一個小型網路轉成密度與顏色。訓練因此從數小時縮短到數分鐘。但畫質不及 Mip-NeRF360，難以有效表示空白空間，且每條射線仍要取樣，每秒只能畫 10 到 15 張影像。
+
+3D Gaussian Splatting 以三項貢獻回答，各對應整體流程的一部分（流程圖見第 3 節，以及頁面頂端的一列方塊）：
+
+1. **表示法**：非等向的 **3D 高斯** (3D Gaussian)，即一組無結構 (unstructured)、不依附網格的模糊小團，共同構成輻射場，且只位於有東西的地方（第 5 節）。
+2. **最佳化** (optimization)：以梯度從照片學出 3D 高斯，並交錯執行適應性密度控制，增加和移除 3D 高斯（第 8、9 節）。
+3. **快速、考慮可見性 (visibility-aware) 且可微分的渲染器**：每個 3D 高斯只投影一次，成為非等向的 2D 高斯；每張影像只在圖形處理器 (GPU) 上把這些 2D 高斯排序一次，因此不必沿射線取樣；梯度也能經由渲染器傳回（第 6、7 節）。
+
+這正是兩全其美：3D 高斯帶來最好方法的畫質與較短的訓練時間，以影像塊為單位的 splatting 則能即時畫出它們。
+
+</Section>
+
+<Section step={4} fit>
+
+<p class="kicker">3 · 系統</p>
+
+## 系統總覽
+
+整個方法可以畫成一張圖；這裡依論文重畫，每個方塊標上講解它的節號。圖中有兩個方向：
+
+- **白色箭頭，作業流程** (Operation Flow)：從 SfM（Structure-from-Motion，第 4 節）點經過初始化 (Initialization) 得到 3D 高斯；再針對一台相機，經過投影 (Projection) 和可微分影像塊光柵化器 (Differentiable Tile Rasterizer) 得到影像 (Image)。
+- **藍色箭頭，梯度流** (Gradient Flow)：從損失 (loss)，也就是影像和照片的差異（第 8 節）出發，反向經過光柵化器和投影，傳回每個 3D 高斯，也傳到適應性密度控制 (Adaptive Density Control)。
+
+訓練只更新 3D 高斯。SfM 點和相機來自照片，投影和光柵化器是固定的公式。訓練結束後只剩前向路徑：3D 高斯、投影和光柵化器，可用於任何新相機。
+
+</Section>
+
+<Section step={5} flow="sfm camera" fit>
+
+<p class="kicker">4 · SfM 點與相機</p>
+
+## 找出照片的拍攝位置
+
+訓練開始之前，先以 **SfM** (Structure-from-Motion) 在各張照片間匹配同一個點，找出每張照片的**相機**：位置、朝向與焦距。之後每張影像都要和同一台相機拍的照片比較（第 8 節），因此必須知道相機。SfM 也同時得到匹配點的 3D 位置，即**稀疏點雲** (sparse point cloud)，圖中的 *SfM 點*：點集中在照片有紋理可匹配的地方，其他地方則沒有點。這只是起點，其餘由適應性密度控制補上（第 9 節）。
+
+</Section>
+
+<Section step={6} flow="gaussians" fit>
+
+<p class="kicker">5 · 初始化與 3D 高斯</p>
+
+## 一個 3D 高斯
+
+**高斯** (Gaussian) 就是鐘形曲線 (bell curve)：中心最高，往兩側平滑下降。3D 高斯在空間中也是這樣：它在點 $\mathbf{x}$ 的值 $G(\mathbf{x})$，在中心 $\boldsymbol{\mu}$ 為 1，離中心越遠越接近 0，距離依高斯的形狀 $\Sigma$ 計算：
+
+$$
+G(\mathbf{x}) = e^{-\frac12 (\mathbf{x}-\boldsymbol{\mu})^\top \Sigma^{-1} (\mathbf{x}-\boldsymbol{\mu})}
+$$
+
+一維時是 $e^{-\frac12 (x-\mu)^2/\sigma^2}$：距離以標準差 $\sigma$ 為單位來算。在 3D 中 $\Sigma$ 扮演 $\sigma^2$ 的角色，所以乘上 $\Sigma^{-1}$ 就是除以 $\Sigma$。
+
+| 符號 | 意義 |
+|---|---|
+| $\mathbf{x}$ | 空間中的一點 |
+| $\boldsymbol{\mu}$ | 位置（平均值 (mean)）：中心，$G = 1$ 的地方 |
+| $\Sigma$ | 3 × 3 共變異數矩陣 (covariance matrix)：高斯沿各軸延伸多遠，以及各軸指向哪裡 |
+
+$G$ 降到 $e^{-1/2}$ 的地方，也就是離中心一個標準差處，構成一個橢球體。橢球體的軸沿著 $\Sigma$ 的特徵向量 (eigenvector)，半長為特徵值 (eigenvalue) 的平方根。$\Sigma$ 是單位矩陣的倍數時，橢球體就是球體；對角線上的數彼此不同，橢球體會沿各軸拉長；對角線以外有非零的數，橢球體就會旋轉。延伸範圍並非各方向皆相同的高斯稱為**非等向** (anisotropic)。
+
+$G$ 只描述高斯的位置與範圍。要畫出來，每個高斯還需要擋住多少光，即**不透明度** (opacity) $\alpha$，從 0（完全透明）到 1（不透明）；以及顏色。所以一個高斯由 $\boldsymbol{\mu}$、$\Sigma$、$\alpha$ 和顏色組成，整個場景就是許多這樣的高斯。
+
+### 動手試試
+
+切換形狀：只有旋轉過的那個，$\Sigma$ 的對角線以外才有非零的數。
+
+</Section>
+
+<Section step={7} sub flow="init gaussians" fit>
+
+### 形狀的表示法與第一批高斯
+
+訓練時不直接學 $\Sigma$ 的九個數。訓練每次只把每個數微調少許（第 8 節），微調卻可能讓某個方向的寬度平方變成負數，這樣的 $\Sigma$ 不對應任何橢球體：$\Sigma$ 必須保持半正定。所以改學尺度向量 (scaling vector) $\mathbf{s}$ 和四元數 (quaternion) $\mathbf{q}$（四個數，表示一個旋轉），再組成
+
+$$
+\Sigma = R S S^\top R^\top
+$$
+
+其中 $S$ 是由 $\mathbf{s}$ 構成的對角矩陣，把球體沿三個軸拉長；$R$ 是 $\mathbf{q}$ 正規化成單位四元數後的旋轉矩陣，把拉長的球體轉向。因為 $\Sigma = (RS)(RS)^\top$，任何 $\mathbf{s}$ 和正規化後的 $\mathbf{q}$ 都會得到有效的 $\Sigma$。訓練改的是不受限制的數 $\hat{\mathbf s}$ 和 $\hat\alpha$，再分別經過指數函數和 sigmoid 這兩個激活函數 (activation function)，把任意數轉成允許的值：正的尺度，以及介於 0 和 1 之間的不透明度：
+
+$$
+\mathbf s = e^{\hat{\mathbf s}}, \qquad \alpha = \frac{1}{1 + e^{-\hat\alpha}}
+$$
+
+**初始化** (Initialization) 在每個 SfM 點放一個高斯；每個高斯一開始都是**等向** (isotropic) 的球體，半徑是到最近三個點的平均距離（官方程式碼和 gsplat 取距離平方平均的平方根）。
+
+</Section>
+
+<Section step={8} sub flow="gaussians" fit>
+
+### 顏色隨觀看方向改變
+
+桌上的黃銅球從不同方向看起來不一樣。所以一個高斯的顏色不是單一顏色，而是觀看方向 $\mathbf d$ 的函數 $c(\mathbf d)$；$\mathbf d$ 是從相機指向高斯中心、長度為 1 的單位向量。每個方向都對應高斯周圍球面上的一點，因此顏色可以看成畫在這個球面上，以**球諧函數** (spherical harmonics, SH) 儲存。球諧函數是一組由平滑到細緻的固定**圖樣** $Y_l^m$；圖樣是固定的函數，對球面上的每個方向給出一個數，可正可負，數學上稱為基函數 (basis function)。顏色就是各個圖樣乘上學出來的係數 $k_l^m$ 再相加：
+
+$$
+c(\mathbf d) = \sum_{l=0}^{3} \sum_{m=-l}^{l} k_l^m \, Y_l^m(\mathbf d)
+$$
+
+| 符號 | 意義 |
+|---|---|
+| $\mathbf d$ | 觀看方向：從相機指向高斯中心的單位向量 |
+| $Y_l^m$ | 固定圖樣，即第 $l$ 階 (band) 的球諧函數；$m$ 是這一階 $2l+1$ 個圖樣的編號 |
+| $k_l^m$ | 學出來的係數，每個圖樣一組紅綠藍 (RGB) 三個數：共 16 個圖樣，每個高斯 48 個數 |
+
+記 $\mathbf d = (x, y, z)$。最前面幾個圖樣很簡單（各差一個常數倍）：
+
+| 階 | 圖樣 | 意義 |
+|---|---|---|
+| $l = 0$ | $1$ | 從各方向看都是同一個數，即基本色 (base color) |
+| $l = 1$ | $x$、$y$、$z$ | $\mathbf d$ 朝各軸指向多少 |
+| $l = 2$ | $xy$、$yz$、$3z^2 - 1$、$xz$、$x^2 - y^2$ | 更細緻：沿一整圈方向，正負號變化四次 |
+
+舉例來說，某個高斯的基本色是 0.5，$z$ 的係數是 −0.3。從正上方看，$\mathbf d$ 朝下，$z = -1$，顏色是 $0.5 + 0.3 = 0.8$；從側面看，$z = 0$，顏色是 0.5；從正下方看則是 0.2。4 階（$l = 0$ 到 3）共有 $1 + 3 + 5 + 7 = 16$ 個圖樣；越高的階隨方向變化得越快，能畫出黃銅球上的小亮點（球諧函數可視為球面上的傅立葉級數 (Fourier series)）。訓練一開始只用第 0 階，之後每 1000 次迭代多加入一階。
+
+</Section>
+
+<Section step={9} sub flow="gaussians" fit>
+
+### 動手試試
+
+調高階數，加總會逐漸接近為這張圖設定的目標顏色；點一下圖樣，即可將它排除在加總之外。
+
+</Section>
+
+<Section step={10} sub flow="gaussians" fit>
+
+### 在訓練好的場景上逐階比較
+
+右邊場景中的每個高斯皆使用全部 4 階；左邊是同一批高斯，只留第 0 階，從各方向看都是同一個顏色。注意黃銅球上的亮點。
+
+</Section>
+
+<Section step={11} flow="camera projection gaussians" fit>
+
+<p class="kicker">6 · 投影</p>
+
+## 從 3D 高斯到螢幕上的 2D 高斯
+
+要從一個視角畫出影像，**投影** (Projection) 把每個 3D 高斯壓平到相機的螢幕上，每張影像只做一次，不必沿射線取樣。中心 $\boldsymbol{\mu}$ 和一般的點一樣投影：相機前方位於 $(x, y, z)$ 的點，落在螢幕上的 $(f x / z,\ f y / z)$，其中 $f$ 是焦距；這就是 $\boldsymbol{\mu}'$。形狀則較複雜：投影要除以深度 $z$（點越遠，落點越靠近螢幕中心），所以不是線性的。不過在高斯中心附近幾乎是線性的；只取這個線性部分，3D 高斯就非常接近螢幕上的 2D 高斯 (splat)，共變異數為
+
+$$
+\Sigma' = J W \Sigma W^\top J^\top
+$$
+
+| 符號 | 意義 |
+|---|---|
+| $W$ | 視角變換 (viewing transformation)，把世界轉到相機座標系；只有旋轉部分會進入 $\Sigma'$，因為移動高斯不會改變形狀 |
+| $J$ | 投影變換的仿射近似 (affine approximation of the projective transformation) 的 Jacobian 矩陣，即投影在高斯中心的線性部分 |
+| $\Sigma'$ | 3 × 3 矩陣；左上角的 2 × 2 部分是 2D 高斯在螢幕上的共變異數 |
+
+這個公式出自 Zwicker et al.（2001）。
+
+</Section>
+
+<Section step={12} flow="rasterizer image" fit>
+
+<p class="kicker">7 · 可微分影像塊光柵化器</p>
+
+## 只排序一次，由前往後混合
+
+**可微分影像塊光柵化器** (Differentiable Tile Rasterizer) 分三步把 2D 高斯變成**影像**的像素：
+
+1. **影像塊** (tile)。螢幕切成 16 × 16 像素的影像塊。99% 信賴區間完全在視野外的高斯直接捨棄；其餘每個 2D 高斯和幾個影像塊重疊，就產生幾個**實例** (instance)，也就是複本。
+2. **只排序一次**。混合需要 2D 高斯由前往後排好。每個實例有一個排序鍵值 (sort key)，先比影像塊、再比深度；所有排序鍵值在 GPU 上一次排完：整張影像只排序一次，而不是每個像素各排一次。這個順序依中心深度排列，因此對單一像素而言只是近似。
+3. **混合** (blending)。每個像素由前往後走過所屬影像塊的 2D 高斯，用 **α 混合** (α-blending) 累加：
+
+$$
+C = \sum_{i \in \mathcal N} c_i \, \alpha_i \prod_{j=1}^{i-1} (1 - \alpha_j)
+$$
+
+| 符號 | 意義 |
+|---|---|
+| $C$ | 像素的顏色 |
+| $\mathcal N$ | 和這個像素重疊的 2D 高斯，最近的排最前 |
+| $c_i$ | 2D 高斯 $i$ 的顏色，由球諧函數在相機看過去的方向上算出 |
+| $\alpha_i$ | 2D 高斯 $i$ 覆蓋這個像素的程度：不透明度乘上這個 2D 高斯在該像素的值，見下式 |
+| $T_i = \prod_{j<i} (1 - \alpha_j)$ | **透射率** (transmittance)：還有多少光能穿過 $i$ 前面的 2D 高斯；某個 2D 高斯會讓透射率降到 $10^{-4}$ 以下時，像素就在這個 2D 高斯之前停下 |
+
+這個 2D 高斯就是第 5 節的 3D 高斯投影後的結果，中心為螢幕上的 $\boldsymbol{\mu}'_i$，共變異數為 $\Sigma'_i$（第 6 節）：
+
+$$
+\alpha_i = \alpha^{(i)}\, e^{-\frac12 (\mathbf{p}-\boldsymbol{\mu}'_i)^\top \Sigma_i'^{-1} (\mathbf{p}-\boldsymbol{\mu}'_i)}
+$$
+
+其中 $\mathbf p$ 是像素，$\alpha^{(i)}$ 是第 5 節高斯 $i$ 的不透明度 $\alpha$。所以 $\alpha_i$ 隨像素而變，$\alpha^{(i)}$ 則不會。
+
+一般的光柵化器只輸出像素。**可微分** (differentiable) 是指這個光柵化器還能算出損失（第 8 節）對它混合過的每個 $c_i$、$\alpha_i$ 和 2D 高斯的梯度，並快速傳回；若不可微分，3D 高斯就無法學習。
+
+</Section>
+
+<Section step={13} flow="gradient image gaussians" fit>
+
+<p class="kicker">8 · 梯度流</p>
+
+## 損失：影像與照片相差多少
+
+影像要和同一台相機拍的照片比較，損失為
+
+$$
+\mathcal L = (1 - \lambda)\, \mathcal L_1 + \lambda\, \mathcal L_{\text{D-SSIM}}
+$$
+
+| 符號 | 意義 |
+|---|---|
+| $\mathcal L_1$ | 平均絕對差 (mean absolute difference)：每個像素的顏色與照片相差多少，再對所有像素取平均 |
+| $\mathcal L_{\text{D-SSIM}}$ | 1 減去結構相似性指數 (structural similarity index, SSIM)；SSIM 比較小窗內的亮度 (luminance)、對比與結構（邊緣、紋理） |
+| $\lambda$ | 結構所占的權重：0.2 |
+
+兩項捕捉的誤差不同，圖中的量測即可看出。$\mathcal L_1$ 逐像素各自計算：模糊只讓每個像素改變少許，因此代價小，即使邊緣已經消失。SSIM 比較的是小窗，因此失去邊緣與紋理的代價大；整張影像均勻地略為偏亮時，對比與結構皆保留，亮度項又以比值比較平均值，因此 SSIM 的代價小。
+
+</Section>
+
+<Section step={14} sub flow="gradient image gaussians" fit>
+
+### 梯度傳回每個高斯
+
+逐像素寫出，$\mathcal L_1 = \frac{1}{3|P|} \sum_{\mathbf p \in P} \big\| C(\mathbf p) - C^{\ast}(\mathbf p) \big\|_1$，其中 $P$ 是所有像素的集合，$\mathbf p$ 是其中一個像素；$C(\mathbf p)$ 是 $\mathbf p$ 在影像中的 RGB 顏色，$C^{\ast}(\mathbf p)$ 是它在照片中的顏色，$\|\cdot\|_1$ 把紅、綠、藍三個絕對差相加。$\mathcal L$ 的梯度依連鎖律 (chain rule) 沿藍色箭頭往回傳，傳到訓練要學的每一個數。每個高斯有 59 個：
+
+| 參數 | 個數 |
+|---|---|
+| 位置 $\boldsymbol{\mu}$ | 3 |
+| 尺度向量 $\mathbf s$ | 3 |
+| 四元數 $\mathbf q$ | 4 |
+| 不透明度 $\alpha$ | 1 |
+| 球諧係數 $k_l^m$ | 48 |
+
+我們的場景有 347,393 個高斯，約 2050 萬個數。高斯的個數不是學出來的，而是由適應性密度控制增減（第 9 節）。對高斯 $i$ 的任一參數 $\theta$：
+
+$$
+\begin{aligned}
+\frac{\partial \mathcal L}{\partial \theta}
+&= \sum_{\mathbf p} \frac{\partial \mathcal L}{\partial C(\mathbf p)}
+\frac{\partial C(\mathbf p)}{\partial \alpha_i(\mathbf p)}
+\frac{\partial \alpha_i(\mathbf p)}{\partial \theta} \\
+&+ \sum_{\mathbf p} \frac{\partial \mathcal L}{\partial C(\mathbf p)}
+\frac{\partial C(\mathbf p)}{\partial c_i}
+\frac{\partial c_i}{\partial \theta}
+\end{aligned}
+$$
+
+$\partial \mathcal L / \partial C(\mathbf p)$ 是損失隨像素 $\mathbf p$ 的顏色改變多少。對 $\mathcal L_1$ 而言，每個通道的值為 $\operatorname{sign}\big(C(\mathbf p) - C^{\ast}(\mathbf p)\big) / (3|P|)$：在影像畫錯的每個像素大小皆相同，正負號表示偏亮或偏暗。圖的右側標出這些像素。中間的因子是該顏色隨 2D 高斯的 $\alpha_i$ 與 $c_i$ 改變多少，由光柵化器（第 7 節）算出。最後的因子是這些量隨 $\theta$ 改變多少，由投影或球諧函數算出。只有 2D 高斯覆蓋到的像素才計入，因此每個高斯只從自己畫出的像素學習。$\theta$ 可以是 $\boldsymbol{\mu}$、$\hat{\mathbf{s}}$、$\mathbf{q}$、$\hat\alpha$ 和球諧函數的係數。
+
+接著 **Adam** 最佳化器（一種梯度下降法）執行一步，把每個 $\theta$ 往 $\partial \mathcal L / \partial \theta$ 的反方向移動少許；Adam 對每個座標分別縮放，因此這一步只大致沿著圖中的藍色箭頭。這就是一次**迭代** (iteration)；下一次迭代換另一張照片。
+
+</Section>
+
+<Section step={15} flow="adc gaussians" fit>
+
+<p class="kicker">9 · 適應性密度控制</p>
+
+## 複製、分裂與移除
+
+每 100 次迭代，**適應性密度控制** (Adaptive Density Control) 會找出損失持續在螢幕上推動的高斯：這些高斯周圍的區域尚未完整重建。高斯的平均**螢幕上的位置梯度** (view-space positional gradient) 超過閾值 $\tau_\text{pos}$ 時，就要調整這個高斯。論文只用文字描述；官方程式碼和 gsplat 的算法如下：
+
+$$
+\frac{1}{K} \sum_{k=1}^{K} \left\| \frac{\partial \mathcal L_k}{\partial \boldsymbol{\mu}'} \right\| > \tau_\text{pos} = 0.0002
+$$
+
+| 符號 | 意義 |
+|---|---|
+| $\boldsymbol{\mu}'$ | 高斯中心在螢幕上的落點（第 6 節），以橫跨螢幕從 −1 到 1 的正規化裝置座標 (normalized device coordinates) 表示：閾值針對的是對這組座標的梯度，而非對像素 |
+| $K$, $\mathcal L_k$ | $K$ 是上次檢查以來、這個高斯可見的迭代次數；$\mathcal L_k$ 是其中第 $k$ 次的損失 |
+
+處理方式取決於高斯的大小：
+
+- **低度重建** (under-reconstruction)：缺少幾何的地方只有一個小高斯。這時**複製** (clone)：加入一個同樣大小的複本。複本沿位置梯度的方向移動（官方程式碼和 gsplat 則讓它留在原位）。
+- **過度重建** (over-reconstruction)：一個大高斯蓋住有細節的區域。這時**分裂** (split) 成兩個，位置從舊高斯取樣決定，尺度各除以 $\phi = 1.6$。
+
+高斯變得幾乎透明，或變得很大時，就會**移除**。此外每 3000 次迭代把所有 $\alpha$ 設成接近零：照片需要的高斯會重新變得不透明，其餘的維持很淡，最後被移除。這能抑制**漂浮物** (floaters)，即聚集在相機附近、讓高斯數量無謂增加的模糊小團。
+
+（「小」、「大」與「幾乎透明」採用 gsplat 的數值。）
+
+</Section>
+
+<Section step={16} flow="projection rasterizer image gradient adc gaussians operation">
+
+<p class="kicker">10 · 整個系統</p>
+
+## 訓練：從 SfM 點到整個場景
+
+一次迭代取一張照片和對應的相機，投影所有高斯、光柵化出影像、計算損失，再把梯度往回傳；從第 500 次到第 15,000 次，每 100 次迭代執行一次適應性密度控制（gsplat 的設定）。圖中是我們的訓練在五個時刻的結果，從初始化到第 30,000 次迭代。這次訓練在一個 GPU 上花了 13 分鐘，最後有 347,393 個高斯；頁面只載入桌子附近最重要的 100,000 個。
+
+</Section>
