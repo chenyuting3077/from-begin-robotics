@@ -105,7 +105,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
         $('quatNow').innerHTML = `<b>q</b>₁·<b>q</b>₂ = ${f2(d)}: the left robot has turned ${Math.round(QTURN * t)}° of ${QTURN}°. <b>q</b>₁·(−<b>q</b>₂) = ${f2(-d)}: the right one ${Math.round((360 - QTURN) * t)}° of ${360 - QTURN}°, the long way.`;
       },
     },
-    n => document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => s.classList.toggle('here', +s.dataset.step! === n)),
+    () => {},
     0.35,
     330,
   );

@@ -3,6 +3,13 @@ import { $ } from './dom';
 
 type Draw = (passed: number) => void;
 
+/** Dims every section of the text but section `n`, the one whose figure is shown; nothing is dimmed when no section has that number. */
+export function markSection(n: number) {
+  const steps = [...document.querySelectorAll<HTMLElement>('main [data-step]')];
+  steps.forEach(s => s.classList.toggle('here', +s.dataset.step! === n));
+  document.querySelector('main')?.classList.toggle('dim', steps.some(s => s.classList.contains('here')));
+}
+
 /** `panels` has the id of the panel of each section, in order. `open` runs when the reader comes to a section; a section is shown once its top passes `line` of the window height, or `most` pixels if fewer. */
 export function runStage(panels: string[], draw: Record<string, Draw>, open: (section: number) => void, line = 0.55, most = Infinity) {
   let section = 0;
@@ -12,6 +19,7 @@ export function runStage(panels: string[], draw: Record<string, Draw>, open: (se
     if (n === section) return;
     section = n;
     new Set(panels).forEach(id => { $(id).hidden = id !== panels[n - 1]; });
+    markSection(n);
     open(n);
   };
   addEventListener('scroll', find, { passive: true });
