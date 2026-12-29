@@ -7,6 +7,21 @@ import type { Point } from './svg';
 
 type Ctx = CanvasRenderingContext2D;
 
+type Box = { text: string; x0: number; y0: number; x1: number; y1: number };
+/** Set by scripts/check-lecture.mjs: each canvas keeps the labels of the last frame it drew, in CSS pixels, so the check can find overlaps. */
+const drawn = (globalThis as { __labels?: Map<HTMLCanvasElement, { frame: number; boxes: Box[] }> }).__labels;
+let frame = 0;
+if (drawn) { const tick = () => { frame++; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+function record(g: Ctx, text: string, left: number, top: number, w: number, h: number) {
+  if (!drawn || !(g.canvas instanceof HTMLCanvasElement)) return;
+  const c = g.canvas, m = g.getTransform(), s = c.width / (c.clientWidth || c.width);
+  const at = (x: number, y: number) => [(m.a * x + m.c * y + m.e) / s, (m.b * x + m.d * y + m.f) / s];
+  const [x0, y0] = at(left, top), [x1, y1] = at(left + w, top + h);
+  const mine = drawn.get(c);
+  if (!mine || mine.frame !== frame) drawn.set(c, { frame, boxes: [] });
+  drawn.get(c)!.boxes.push({ text, x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1) });
+}
+
 /** `max` is the widest the text may be; past it the font shrinks, down to 9 px. */
 export const label = (g: Ctx, en: string, [x, y]: Point, color: string, align: CanvasTextAlign = 'center', max = Infinity) => {
   const text = t(en);
@@ -15,6 +30,8 @@ export const label = (g: Ctx, en: string, [x, y]: Point, color: string, align: C
   g.textAlign = align; g.textBaseline = 'middle';
   g.lineWidth = 4; g.strokeStyle = '#111'; g.strokeText(text, x, y);
   g.fillStyle = color; g.fillText(text, x, y);
+  const w = g.measureText(text).width;
+  record(g, text, align === 'center' ? x - w / 2 : align === 'right' || align === 'end' ? x - w : x, y - px / 2, w, px);
 };
 /** Words followed by symbols of the equations, such as `c`, `p^B` or `q_1 + q_2`; `dots` marks the second derivative. */
 export function named(g: Ctx, words: string, symbols: string, [x, y]: Point, color: string, dots = false) {
@@ -26,6 +43,7 @@ export function named(g: Ctx, words: string, symbols: string, [x, y]: Point, col
   }
   const widths = runs.map(([f, t]) => { g.font = f; return g.measureText(t).width; });
   let at = x - widths.reduce((sum, w) => sum + w, 0) / 2;
+  record(g, `${words} ${symbols}`.trim(), at, y - 12, widths.reduce((sum, w) => sum + w, 0), 22);
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#111'; g.fillStyle = color;
   runs.forEach(([f, t, down], i) => {
     g.font = f; g.strokeText(t, at, y + down); g.fillText(t, at, y + down);
@@ -46,5 +64,4 @@ export function arrow(g: Ctx, from: Point, to: Point, color: string) {
   g.strokeStyle = g.fillStyle = color; g.lineWidth = 4; segment(g, from, b);
   g.beginPath(); g.moveTo(...to); g.lineTo(b[0] - u[1] * w, b[1] + u[0] * w); g.lineTo(b[0] + u[1] * w, b[1] - u[0] * w); g.fill();
 }
-/** Marks the first of two buttons as chosen. */
 export const press = (on: string, off: string) => { $(on).setAttribute('aria-pressed', 'true'); $(off).setAttribute('aria-pressed', 'false'); };

@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/kf/KfStage.astro';
+import Text from '../../../lectures/kf/kf.zh.mdx';
+---
+<Lecture title="卡爾曼濾波器" lang="zh" other="/lidar-slam/9-kalman-filter/" lead="IMU 知道機器人怎麼動，卻會漂移；光達知道機器人在哪，卻有雜訊又慢。本講用卡爾曼濾波器把兩者結合：用 IMU 預測、用光達更新，距離和位置不成線性時改用擴展卡爾曼濾波器 (EKF)，最後說明每次更新都是一個最小平方問題，迭代的濾波器就是在解它。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    從信念經貝氏濾波器到卡爾曼濾波器的講法，依 Thrun、Burgard 與 Fox 的 Probabilistic Robotics 第 3 章（MIT Press，2005）；把迭代 EKF 看成在最大後驗估計的成本上做高斯－牛頓法，依 Barfoot 的 <a href="http://asrl.utias.utoronto.ca/~tdb/bib/barfoot_ser24.pdf">State Estimation for Robotics</a>（第二版，Cambridge University Press，2024）4.2.5 與 4.2.6 節，先驗乘上量測、以及在同一個成本上比較 EKF、迭代 EKF 與真正後驗的兩張圖，也參考該書的圖 3.5 與圖 4.7；預測時橢圓變斜、距離修正速度的畫法，參考 Labbe 的 <a href="https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python">Kalman and Bayesian Filters in Python</a> 第 5、6 章；迭代更新即高斯－牛頓法，出自 Bell 與 Cathey（IEEE Transactions on Automatic Control，1993）。名稱與記號盡量和 Xu 與 Zhang 的 <a href="https://arxiv.org/abs/2010.08196">FAST-LIO</a>（IEEE Robotics and Automation Letters，2021）一致，方便第 16 講沿用；唯一的例外是 <i>z</i>，本講指量測值（第 8 節）。走廊、柱子和讀數都是虛構的；文字、圖和程式碼都是我們自己寫的。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>

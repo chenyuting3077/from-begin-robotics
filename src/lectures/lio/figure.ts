@@ -99,7 +99,7 @@ function deskewIn(g: CanvasRenderingContext2D, [cx, cy]: Pt, s: number, imu: boo
 export function drawDeskewPair(id: string) {
   const { g, w, h } = canvas(id), s = min(w / 2 / 9, (h - 70) / 6.2);
   [[0, 'LOAM: the motion spread evenly over the scan', ORANGE], [1, 'FAST-LIO: a pose at each IMU reading', GREEN]].forEach(([imu, say, c], i) => {
-    label(g, say as string, [w * (0.25 + 0.5 * i), 22], c as string);
+    label(g, say as string, [w * (0.25 + 0.5 * i), 22], c as string, 'center', w / 2 - 16);
     deskewIn(g, [w * (0.25 + 0.5 * i), h / 2 + 4], s, !!imu);
   });
   small(g, 'white dashed: the real path · orange dashed: the path LOAM assumes · green dots: IMU readings', [w / 2, h - 12], GREY);
@@ -348,8 +348,8 @@ const robot = (g: CanvasRenderingContext2D, [x, y]: Pt, yaw: number, s: number, 
 /** The matrix each gain inverts for `m` points, to the same scale, side by side: the usual one m × m, FAST-LIO's 18 × 18. */
 export function drawCost(id: string, m: number) {
   const { g, w, h } = canvas(id), half = w / 2, top = 64, u = min(half - 60, h - top - 50) / m, side = m * u, gs = 18 * u;
-  label(g, 'earlier filters: the usual gain inverts m × m', [half / 2, 22], ORANGE);
-  label(g, 'FAST-LIO’s inverts 18 × 18', [half * 1.5, 22], GREEN);
+  label(g, 'earlier filters: the usual gain inverts m × m', [half / 2, 22], ORANGE, 'center', half - 16);
+  label(g, 'FAST-LIO’s inverts 18 × 18', [half * 1.5, 22], GREEN, 'center', half - 16);
   const x0 = (half - side) / 2;
   g.fillStyle = `${ORANGE}33`; g.strokeStyle = ORANGE; g.lineWidth = 2; g.fillRect(x0, top, side, side); g.strokeRect(x0, top, side, side);
   small(g, `m = ${m} points here; thousands in a real scan`, [half / 2, top + side + 16], ORANGE);
