@@ -272,7 +272,7 @@ export function fieldFigure() {
     // Rays are drawn only inside the view of the scene, not across the plot or the image below it.
     const inScene = (draw: () => void) => { g.save(); g.beginPath(); g.rect(0, TOP, w, mh); g.clip(); draw(); g.restore(); };
     const o = screen(eye.position), dirW = onVase.clone().sub(eye.position).normalize(), on = (t: number) => screen(eye.position.clone().addScaledVector(dirW, t));
-    label(g, 'new Camera', [8, o[1] - 30], GREEN, 'left');
+    label(g, 'new Camera', [8, o[1] + 52], GREEN, 'left');
     const part = time < WALK ? 0 : 1;
     label(g, ['1 · The density along the line of sight', '2 · One pixel, along its ray'][part], [w / 2, 18], WHITE, 'center', w - 16);
     const y0 = TOP + mh + 14, L = 16, R = w - 16, B = h - BOTTOM - 24, H = B - y0 - 30, X = (t: number) => L + ((R - L) * t) / far, peak = max(...ray.dens);

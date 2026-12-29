@@ -362,7 +362,7 @@
 | English | 中文（採用） | 樂詞網領域 | 其他譯名／說明 | 黃敬群筆記 | 出處 (URL) |
 |---|---|---|---|---|---|
 | matrix inversion lemma | **矩陣反轉引理** | 樂詞網查無 | 樂詞網查無；見查無清單 | — | — |
-| Jacobian matrix | **Jacobian 矩陣** | 保留英文 | 樂詞網五種音譯互相衝突：賈可比矩陣（力學、化工）、亞可比矩陣（電機、電力）、Jacobi矩陣（數學）、捷可比矩陣（通訊）、賈可賓矩陣（經濟）；維基台灣版的「雅可比矩陣」被樂詞網兩岸對照標為中國大陸譯名。12-26 定案保留英文，和數學名詞「Jacobi矩陣」保留原文的作法一致 | — | https://terms.naer.edu.tw/detail/995efca047c41e7b564596b021a38374/ |
+| Jacobian matrix | **Jacobian 矩陣** | 保留英文 | 樂詞網五種音譯互相衝突：賈可比矩陣（力學、化工）、亞可比矩陣（電機、電力）、Jacobi矩陣（數學）、捷可比矩陣（通訊）、賈可賓矩陣（經濟）；維基台灣版的「雅可比矩陣」被樂詞網兩岸對照標為中國大陸譯名。12-26 定案保留英文，和數學名詞「Jacobi矩陣」保留原文的作法一致 | — | https://terms.naer.edu.tw/detail/995efca047c41e7b564596b021a38374/；台灣的《線代啟示錄》（黃敬群 it-vocabulary 所附的兩岸線性代數用詞連結）也寫「Jacobian 矩陣」，例如〈Jacobian 矩陣與行列式〉；it-vocabulary 本身沒有收這個詞 |
 | linearization | **線性化** | 數學名詞、電子工程名詞、機械工程名詞 | 直線化（電機工程）。**衝突**：採「線性化」——數學、電子、機械 | — | https://terms.naer.edu.tw/detail/d75ac529c5523b5136e74ec39a9841b7/<br>https://terms.naer.edu.tw/detail/da431e612a42d6dc0aeeff6a8a18b2da/<br>https://terms.naer.edu.tw/detail/b1e8d30fde00db63fdd1f1dff3a94b99/ |
 | first-order approximation | **一階近似** | 數學名詞、電子計算機名詞 | 整詞樂詞網查無；approximation＝逼近；近似（數學名詞）。「一階近似」為建議 | — | https://terms.naer.edu.tw/detail/f30230230cc355b8aa58be2e277335a5/<br>https://terms.naer.edu.tw/detail/cad102622a7db4e069874714100048c5/ |
 | Gauss-Newton method | **高斯－牛頓法** | 統計學名詞 | 無衝突（僅統計學名詞一領域有收） | — | https://terms.naer.edu.tw/detail/e1847654d9e83d8d2ceac8a6bd591d12/ |
