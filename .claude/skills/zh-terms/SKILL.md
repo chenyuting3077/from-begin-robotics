@@ -3,11 +3,11 @@ description: 寫講義中文版之前要定術語，或使用者問某個詞怎�
 ---
 # 定中文術語
 
-規則在 [docs/lecture-guidelines.md](../../../docs/lecture-guidelines.md) 的「中文版」，術語表是 [docs/zh-glossary.md](../../../docs/zh-glossary.md)。「正向／反向傳遞」「線性化點」都是沒查就提、被使用者退回的詞（12-26）。
+規則在 [docs/lecture-guidelines.md](../../../docs/lecture-guidelines.md) 的「中文版」，術語表是 [docs/zh-glossary.md](../../../docs/zh-glossary.md)。沒查過的詞不提議。
 
 ## 1. 抽詞
 
-派 [zh-term-extractor](../../agents/zh-term-extractor.md)，給英文正文、圖的程式與字串、術語表和輸出路徑（暫存資料夾）。它列出每個名詞和動詞片語，並用 `python3 scripts/naer.py` 查好表裡沒有的詞。
+派 [zh-term-extractor](../../agents/zh-term-extractor.md)，給英文正文、圖的程式與字串、術語表和輸出路徑（暫存資料夾）。
 
 ## 2. 給使用者選
 
