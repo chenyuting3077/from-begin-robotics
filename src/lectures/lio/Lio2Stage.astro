@@ -145,7 +145,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
       },
       codePanel: () => drawSystem('codeFig', -1, 2, true),
     },
-    n => { document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => s.classList.toggle('here', +s.dataset.step! === n)); mapAt = MAP_AT[n]; $('mapPanel').hidden = !mapAt; },
+    n => { mapAt = MAP_AT[n]; $('mapPanel').hidden = !mapAt; },
     0.35,
     330,
   );

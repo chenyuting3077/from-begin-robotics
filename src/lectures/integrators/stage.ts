@@ -1,6 +1,7 @@
 /** Switches the figure panel as the text scrolls, and connects its controls. */
 import { $, input } from '../../lib/dom';
 import { num, signed } from '../../lib/format';
+import { markSection } from '../../lib/stage';
 import { METHODS } from './integrators';
 import { BALL_DTS, BALL_END, TEST_DTS, behaviour, drawBall, drawEnergy, drawMotion, drawOrder, drawStiff, drawTest, hover } from './scenes';
 import { DTS, sim } from './simulation';
@@ -80,6 +81,7 @@ function findStep() {
   let n = 0;
   document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => { if (s.getBoundingClientRect().top < innerHeight * 0.55) n = +s.dataset.step!; });
   setStep(n);
+  markSection(n);
 }
 function setBall() { $('bdtv').textContent = BALL_DTS[+input('bdt').value].toFixed(2) + ' s'; ballTime = BALL_END; }
 function setTest() { $('odtv').textContent = TEST_DTS[+input('odt').value].toFixed(1) + ' s'; }

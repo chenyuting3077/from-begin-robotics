@@ -93,7 +93,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
         $('sweepNow').textContent = speed === 0 ? 'Standing still, one pose is right for every point, and both colours lie on the walls.' : `During one scan the robot moves ${f2(speed * Math.hypot(DRIVE[0], DRIVE[1]))} m and turns ${(speed * DRIVE[2]).toFixed(0)}°, far more than a real robot, so the bend is easy to see.`;
       },
     },
-    n => document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => s.classList.toggle('here', +s.dataset.step! === n)),
+    () => {},
     0.35,
     330,
   );

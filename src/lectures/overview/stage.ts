@@ -23,10 +23,7 @@ pick(0);
 runStage(
   ['taskPanel', 'fieldPanel', 'probPanel', 'loopPanel', 'sfmPanel', 'blobPanel', 'gaussPanel', 'shExPanel', 'basisPanel', 'shPanel', 'projPanel', 'tilePanel', 'lossPanel', 'gradPanel', 'adcPanel2', 'runPanel'],
   { taskPanel: taskFigure(), fieldPanel: fieldFigure(), blobPanel: blobFigure(), probPanel: (dt: number) => TROUBLES[trouble].draw(dt), loopPanel: () => {}, sfmPanel: sfmFigure(), gaussPanel: gaussFigure(), shExPanel: shExampleFigure(), basisPanel: basisFigure(), shPanel: shFigure(), projPanel: projectionFigure(), tilePanel: tileFigure(), lossPanel: termsFigure(), gradPanel: gradFigure(), adcPanel2: densityFigure(), runPanel: runFigure() },
-  n => {
-    document.querySelector('main')!.classList.add('dim');
-    document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => s.classList.toggle('here', +s.dataset.step! === n));
-  },
+  () => {},
   0.35,
   330,
 );

@@ -128,7 +128,7 @@ import '../../styles/figures.css';
         $('slamNow').innerHTML = SAY[term];
       },
     },
-    n => document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => s.classList.toggle('here', +s.dataset.step! === n)),
+    () => {},
     0.35,
     330,
   );

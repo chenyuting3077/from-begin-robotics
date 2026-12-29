@@ -1,6 +1,7 @@
 /** Runs the robot, and switches the figure panel as the text scrolls. */
 import loadMujoco from '@mujoco/mujoco';
 import { $, input } from '../../lib/dom';
+import { markSection } from '../../lib/stage';
 import { TIMESTEP, robotXml } from '../../lib/pineapple';
 import type { Point } from '../../lib/svg';
 import { drawTorque } from '../../lib/torqueBars';
@@ -60,6 +61,7 @@ function setGains() { Object.assign(sim, showGains()); }
 function findStep() {
   step = MODEL;
   document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => { if (s.getBoundingClientRect().top < innerHeight * 0.55) step = +s.dataset.step!; });
+  markSection(step);
   $('charts').hidden = $('restart').hidden = step < CONTROL;
   if (step >= CONTROL) started = true;
 }

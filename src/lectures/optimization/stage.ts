@@ -1,5 +1,6 @@
 /** Switches the figure panel as the text scrolls, and connects the robot to its height slider. */
 import { $, input } from '../../lib/dom';
+import { markSection } from '../../lib/stage';
 import { drawTorque } from '../../lib/torqueBars';
 import { cartpoleFigure, conditionFigure, convergence, hessianFigure, lineSearchFigure, newtonFigure, steps } from './panels';
 import { createRobotView } from './robotView';
@@ -34,6 +35,7 @@ function findStep() {
   document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => { if (s.getBoundingClientRect().top < innerHeight * 0.55) n = +s.dataset.step!; });
   if (n === step) return;
   step = n;
+  markSection(n);
   new Set(PANELS).forEach(id => { $(id).hidden = id !== PANELS[n - 1]; });
   $('charts').hidden = n !== ROBOT_RESULTS;
 }

@@ -1,5 +1,6 @@
 /** Switches the figure panel as the text scrolls, and draws the one on screen. */
 import { $ } from '../../lib/dom';
+import { markSection } from '../../lib/stage';
 import { horizonFigure, linearFigure, modelFigure, poleFigure, weightFigure } from './panels';
 import { createRobotPanel } from './robotPanel';
 
@@ -19,6 +20,7 @@ function findStep() {
   document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => { if (s.getBoundingClientRect().top < innerHeight * 0.55) n = +s.dataset.step!; });
   if (n === step) return;
   step = n;
+  markSection(n);
   new Set(PANELS).forEach(id => { $(id).hidden = id !== PANELS[n - 1]; });
   $('first').hidden = n === TEST;
   $('test').hidden = n !== TEST;

@@ -168,7 +168,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
         $('gainNow').textContent = t('Both give the same K, 18 × m. The usual one inverts H P Hᵀ + R, as large as the number of points; FAST-LIO’s inverts Hᵀ R⁻¹ H + P⁻¹, 18 × 18 however many points there are. R⁻¹ costs almost nothing: R holds each point’s noise on its diagonal, so it is inverted point by point.');
       },
     },
-    n => { document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => s.classList.toggle('here', +s.dataset.step! === n)); mapAt = MAP_AT[n]; $('mapPanel').hidden = !mapAt; },
+    n => { mapAt = MAP_AT[n]; $('mapPanel').hidden = !mapAt; },
     0.35,
     330,
   );
