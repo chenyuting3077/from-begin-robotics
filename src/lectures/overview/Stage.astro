@@ -61,7 +61,7 @@ const { lang = 'en' } = Astro.props;
 </div>
 
 <div class="panel snug" id="lossPanel" hidden>
-  <canvas class="fill" id="lossFig" style="--ar:1.05" role="img" aria-label={t("A part of a training photo beside the same part with one kind of error, and below the error each term of the loss sees, pixel by pixel, on one scale: the absolute difference and one minus SSIM; under them the loss as a bar of its two parts", lang)}></canvas>
+  <canvas class="fill" id="lossFig" style="--ar:1.27" role="img" aria-label={t("A part of a training photo beside the same part with one kind of error, and below the error each term of the loss sees, pixel by pixel, on one scale: the absolute difference and one minus SSIM; under them the loss as a bar of its two parts", lang)}></canvas>
   <div class="now"><p id="lossNow" aria-live="polite"></p><div class="choice"><button id="errBright" aria-pressed="true">{t("Brighter", lang)}</button><button id="errBlur" aria-pressed="false">{t("Blurred", lang)}</button><button id="errNoise" aria-pressed="false">{t("Noisy", lang)}</button></div></div>
 </div>
 <div class="panel snug" id="gradPanel" hidden>

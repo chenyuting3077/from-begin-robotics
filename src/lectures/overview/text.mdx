@@ -33,6 +33,7 @@ Three kinds of method came before, each answering the trouble of the one before 
 3. **A fast, differentiable renderer**: each Gaussian is projected once, and the splats are sorted once per image on the graphics processor (GPU), so no ray is sampled; the gradients flow back through it (sections 6, 7).
 
 The paper calls this "the best of both worlds": continuous like NeRF, so it can be learned by gradients; explicit like points, so it can be drawn fast.
+
 </Section>
 
 <Section step={3} fit>
@@ -219,6 +220,7 @@ $$
 | $\lambda$ | how much the structure counts: 0.2 in all the paper's tests |
 
 The two terms catch different errors. $\mathcal L_1$ counts each pixel on its own: a blur moves every pixel only a little, so it costs little, although the edges are lost. SSIM compares windows, so lost edges and texture cost much; an Image that is uniformly too bright keeps its structure and costs SSIM little.
+
 </Section>
 
 <Section step={12} sub flow="gradient image gaussians" fit>
@@ -242,6 +244,7 @@ $$
 $\partial \mathcal L / \partial C(\mathbf p)$ is how the loss changes with the colour of pixel $\mathbf p$: the error map of the figure. The middle factors are how that colour changes with the splat's $\alpha_i$ and $c_i$, from the rasterizer (section 7). The last are how those change with $\theta$, from the projection or the spherical harmonics. Only the pixels a splat covers count, so each Gaussian learns from the pixels it drew. $\theta$ is each of $\boldsymbol{\mu}$, $\hat{\mathbf{s}}$, $\mathbf{q}$, $\hat\alpha$ and the SH coefficients.
 
 One step of the **Adam** optimizer, a form of gradient descent, then moves every $\theta$ a little against $\partial \mathcal L / \partial \theta$. That is one **iteration**; the next takes another photo.
+
 </Section>
 
 <Section step={13} flow="adc gaussians" fit>
@@ -250,7 +253,7 @@ One step of the **Adam** optimizer, a form of gradient descent, then moves every
 
 ## Clone, split and remove
 
-Every 100 iterations, **Adaptive Density Control** looks for the Gaussians that the loss keeps pushing on the screen: the region around them is not yet well rebuilt. A Gaussian is changed when its average **view-space positional gradient** is above a threshold $\tau_\text{pos}$:
+Every 100 iterations, **Adaptive Density Control** looks for the Gaussians that the loss keeps pushing on the screen: the region around them is not yet well rebuilt. A Gaussian is changed when its average **view-space positional gradient** is above a threshold $\tau_\text{pos}$. The paper says this only in words; the official code and gsplat compute:
 
 $$
 \frac{1}{K} \sum_{k=1}^{K} \left\| \frac{\partial \mathcal L_k}{\partial \boldsymbol{\mu}'} \right\| > \tau_\text{pos} = 0.0002
@@ -279,4 +282,5 @@ A Gaussian is **removed** when it became almost transparent, or very large. And 
 ## Training, from the SfM Points to the scene
 
 One iteration takes one photo and its Camera, projects the Gaussians, rasterizes the Image, computes the loss and sends the gradients back; every 100 iterations from 500 to 15,000 (gsplat's setting), Adaptive Density Control runs. The figure shows our run at five moments, from the initialization to 30,000 iterations. It took 13 minutes on one GPU and ended with 347,393 Gaussians; the page loads the 100,000 that matter most near the table.
+
 </Section>

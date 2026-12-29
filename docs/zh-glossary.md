@@ -100,6 +100,7 @@
 | radiance field / Neural Radiance Field (NeRF) | 輻射場／神經輻射場 (NeRF) | 組合詞：radiance＝輻射率（電子計算機）、field＝場（物理） |
 | 3D Gaussian Splatting | 保留英文 | 論文名 |
 | a (3D) Gaussian | 3D 高斯 | 樂詞網 Gaussian＝高斯（電子工程） |
+| eigenvalue / eigenvector | 特徵值／特徵向量 | 樂詞網 eigenvalue＝特徵值；特性值（電子計算機），eigenvector＝特徵向量（通訊工程、電工學）；數學名詞作固有值／固有向量，不採 |
 | splat | 第一次寫「螢幕上的 2D 高斯 (splat)」，之後寫「2D 高斯」 | 樂詞網單詞查無，用白話 |
 | render / rendering / renderer | 渲染／渲染器 | 使用者定案；樂詞網 real-time rendering＝即時渲染（視覺藝術、測量及圖學） |
 | rasterize / rasterizer | 光柵化／光柵化器 | 使用者定案；樂詞網 rasterization＝光柵化（電子工程） |
