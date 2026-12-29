@@ -19,7 +19,7 @@ const k = built.findIndex(l => l.slug === slug), prev = k > 0 ? built[k - 1] : u
   {Astro.slots.has('flow') && <div class="flowbar"><slot name="flow" /></div>}
   <div class="page">
     <header>
-      {courseNames[course] ? <a class="home" href={link(`/${course}/`)}>← {courseNames[course]}</a> : <a class="home" href={link('/')}>← From Begin Robotics</a>}
+      {courseNames[course] ? <a class="home" href={link(`/${course}/`)}>← {courseNames[course]}</a> : <a class="home" href={link('/')}>← From Begin: Robotics</a>}
       <h1>{title}</h1>
       <p>{lead}</p>
     </header>
