@@ -4,8 +4,8 @@ export interface Lecture { slug?: string; zh?: boolean; title: string; summary?:
 /** The lectures of the MuJoCo course, in order. Those without a slug are still to come; lectures/course-map/data.ts says what each is for. */
 export const lectures: Lecture[] = [
   { slug: '1-model-and-pd', zh: true, title: 'PD control' },
-  { slug: '2-integrators', title: 'Numerical integrators' },
-  { slug: '3-optimization', title: 'Constrained optimization' },
+  { slug: '2-integrators', zh: true, title: 'Numerical integrators' },
+  { slug: '3-optimization', zh: true, title: 'Constrained optimization' },
   { slug: '4-lqr', title: 'LQR' },
   { slug: '5-walking', title: 'Walking' },
   { slug: '6-reference-motion', title: 'Reference motion' },

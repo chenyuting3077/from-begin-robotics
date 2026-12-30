@@ -20,7 +20,7 @@ npm run dev
 ### Locomotion：雙足機器人控制
 
 - [mujoco/1-model-and-pd](https://chenyuting3077.github.io/from-begin-robotics/mujoco/1-model-and-pd/)：第 1 講，用 PD 控制讓輪式機器人的腿停在目標姿勢，再用 IMU 站起來
-- [mujoco/2-integrators](https://chenyuting3077.github.io/from-begin-robotics/mujoco/2-integrators/)：第 2 講，比較六種數值積分器的能量誤差、精度階數與 stiffness
+- [mujoco/2-integrators](https://chenyuting3077.github.io/from-begin-robotics/mujoco/2-integrators/)：第 2 講，用數值積分解釋時間步長變長時腿為什麼會抖動，並修好它
 - [mujoco/3-optimization](https://chenyuting3077.github.io/from-begin-robotics/mujoco/3-optimization/)：第 3 講，用 KKT 條件與 Newton 法找出機器人站著不動的姿勢
 - [mujoco/4-lqr](https://chenyuting3077.github.io/from-begin-robotics/mujoco/4-lqr/)：第 4 講，用 LQR 算出回授，讓機器人被推也不倒
 - [mujoco/5-walking](https://chenyuting3077.github.io/from-begin-robotics/mujoco/5-walking/)：第 5 講，規劃雙足機器人什麼時候踏、踏在哪裡，以及身體怎麼跟著移動
