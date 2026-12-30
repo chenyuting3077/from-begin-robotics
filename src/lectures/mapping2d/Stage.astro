@@ -107,7 +107,7 @@ const play = (key: string) => `<button class="play" data-play="${key}" aria-labe
         const m = fig('icp')({ start: icpStart, it: v('icpIt') });
         pick(icpStart === 'far' ? 'iFar' : 'iClose', [icpStart === 'far' ? 'iClose' : 'iFar']);
         show('icpIt', String(m.i));
-        $('icpNow').textContent = `${t('Sum of squared residuals')}: ${(+m.cost).toFixed(2)} m²${m.i === m.last ? ` · ${t('stopped')}` : ''}`;
+        $('icpNow').textContent = `${t(`Sum of squared residuals: ${(+m.cost).toFixed(2)} m²`)}${m.i === m.last ? ` · ${t('stopped')}` : ''}`;
       },
       linePanel: () => {
         fig('line')({ it: 0 });
@@ -116,13 +116,13 @@ const play = (key: string) => `<button class="play" data-play="${key}" aria-labe
         play('field', 'fieldIt', 20);
         const m = fig('field')({ cut: v('cut'), it: v('fieldIt') });
         show('fieldIt', String(m.i)); show('cut', `${v('cut').toFixed(2)} m`);
-        $('fieldNow').textContent = `${t('Sum of squared distances')}: ${(+m.cost).toFixed(1)} m²${m.i === m.last ? ` · ${t('stopped')}` : ''}`;
+        $('fieldNow').textContent = `${t(`Sum of squared distances: ${(+m.cost).toFixed(1)} m²`)}${m.i === m.last ? ` · ${t('stopped')}` : ''}`;
       },
       gridPanel: () => {
         play('grid', 'time', GRID_T);
         const m = fig('grid')({ time: v('time'), hi: v('hi') });
         show('time', `${v('time').toFixed(1)} s`); show('hi', `${v('hi').toFixed(1)}`);
-        $('gridNow').textContent = `${t('Followed cell')}: p = ${(+m.p).toFixed(2)}`;
+        $('gridNow').textContent = t(`Followed cell: p = ${(+m.p).toFixed(2)}`);
       },
       submapPanel: () => {
         play('submap', 'subCount', 12);

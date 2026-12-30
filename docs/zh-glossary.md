@@ -22,6 +22,7 @@
 | occupancy grid / occupied | 佔據網格／佔據 | 使用者定案；用「佔」不用「占」 |
 | end point（光束停下的點） | 落點 | 使用者定案；「端點」會和點到線 ICP 的線段端點混淆 |
 | heading | 朝向 | 使用者定案；樂詞網「航向」偏船舶、飛機 |
+| yaw (angle) | 偏航角 | 使用者定案：θ 第一次出現時註明就是 yaw；樂詞網 yaw angle＝偏航角（各領域一致） |
 | clamp | 白話「限制在上下限之間」；滑桿寫「上限」 | 使用者定案；樂詞網「箝位」是電路用語 |
 | Levenberg-Marquardt | Levenberg-Marquardt 法 | 使用者定案；音譯兩領域不同，比照 Jacobian 保留英文 |
 | cut-off (distance) | 截斷距離 | 使用者定案；樂詞網「截止」偏頻率義 |
