@@ -1,0 +1,17 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { link } from '../../../lib/link';
+import Map from '../../../lectures/course-map/Map.astro';
+import '../../../styles/home.css';
+---
+<Base title="雙足機器人控制 · From Begin: Robotics" lang="zh">
+<main>
+<a href={link('/')}>← From Begin: Robotics</a>
+<Map lang="zh" />
+<p class="source">改編自 <a href="https://github.com/morrisx28">morrisx28</a> 的 <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo 課程</a>。機器人是 Antoine Pirrone 與其他貢獻者製作的 <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini</a>。</p>
+</main>
+<a class="lang" href={link('/mujoco/')} hreflang="en" title="Read this page in English" aria-label="English">EN</a>
+</Base>
+<style>
+  .source{margin-top:40px;color:var(--mute);font-size:15px}
+</style>

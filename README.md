@@ -17,7 +17,7 @@ npm run dev
 
 ## 教學
 
-### Locomotion：MuJoCo 課程
+### Locomotion：雙足機器人控制
 
 - [mujoco/1-model-and-pd](https://chenyuting3077.github.io/from-begin-robotics/mujoco/1-model-and-pd/)：第 1 講，用 PD 控制讓輪式機器人的腿停在目標姿勢，再用 IMU 站起來
 - [mujoco/2-integrators](https://chenyuting3077.github.io/from-begin-robotics/mujoco/2-integrators/)：第 2 講，比較六種數值積分器的能量誤差、精度階數與 stiffness
@@ -52,7 +52,7 @@ npm run dev
 
 ## 引用來源
 
-- MuJoCo 課程：改編自 morrisx28 的 [NTUT MuJoCo course](https://github.com/morrisx28/mujoco_course/tree/53f7390)，機器人參數也來自課程；文字、圖和程式是自己寫的。
+- 雙足機器人控制：改編自 morrisx28 的 [NTUT MuJoCo course](https://github.com/morrisx28/mujoco_course/tree/53f7390)，機器人參數也來自課程；文字、圖和程式是自己寫的。
 - 3DGS 課程：依照 Kerbl et al. 2023 的 [3D Gaussian Splatting 論文](https://arxiv.org/abs/2308.04079)，用語與 Fig. 2 的流程照論文；文字和圖是自己寫的。
 - Jetson：見該頁的 Sources。
 - 第 5、6 講的機器人模型：[Open Duck Mini](https://github.com/apirrone/Open_Duck_Mini)（Apache-2.0），[改過的地方](public/open-duck-mini/README.md)。

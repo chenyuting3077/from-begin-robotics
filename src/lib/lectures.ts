@@ -1,8 +1,9 @@
-export interface Lecture { slug?: string; title: string; summary?: string; part?: number }
+/** `zh` marks a lecture that also has a Chinese page. */
+export interface Lecture { slug?: string; zh?: boolean; title: string; summary?: string; part?: number }
 
 /** The lectures of the MuJoCo course, in order. Those without a slug are still to come; lectures/course-map/data.ts says what each is for. */
 export const lectures: Lecture[] = [
-  { slug: '1-model-and-pd', title: 'Meet MuJoCo' },
+  { slug: '1-model-and-pd', zh: true, title: 'PD control' },
   { slug: '2-integrators', title: 'Numerical integrators' },
   { slug: '3-optimization', title: 'Constrained optimization' },
   { slug: '4-lqr', title: 'LQR' },
@@ -46,4 +47,6 @@ export const slamLectures: Lecture[] = [
 ];
 
 export const courses: Record<string, Lecture[]> = { mujoco: lectures, 'lidar-slam': slamLectures, '3dgs': splattingLectures };
-export const courseNames: Record<string, string> = { mujoco: 'MuJoCo course', 'lidar-slam': 'LiDAR SLAM', '3dgs': '3D Gaussian Splatting' };
+/** The courses whose own page is also in Chinese. */
+export const zhCourses = ['mujoco'];
+export const courseNames: Record<string, string> = { mujoco: 'Bipedal robot control', 'lidar-slam': 'LiDAR SLAM', '3dgs': '3D Gaussian Splatting' };

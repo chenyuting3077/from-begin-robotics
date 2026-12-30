@@ -4,6 +4,16 @@ import { link } from '../../lib/link';
 import { lectures } from '../../lib/lectures';
 import { duties } from './data';
 import { art } from './art';
+import { t, type Lang } from '../../lib/i18n';
+import './zh';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const T = (en: string) => t(en, lang);
+type Stop = { slug?: string; zh?: boolean };
+/** A lecture without a Chinese page opens in English. */
+const href = ({ slug, zh }: Stop) => slug && link(`${lang === 'zh' && zh ? '/zh' : ''}/mujoco/${slug}/`);
+const note = ({ slug }: Stop) => slug ? '' : ` · ${T('planned')}`;
+const drawing = (n: number) => art[n].replace(/>([^<>]+)<\/text>/g, (_, x) => `>${T(x)}</text>`);
 const stops = lectures.map((l, i) => ({ ...l, ...duties[i], n: i + 1 }));
 const W = 220, H = 168, X = (c: number) => c * 255, TOP = 34, UP = 296, LOW = 522, F = (UP + LOW) / 2;
 /** Second row: the box in front of the split, then the columns of the two roads, of lecture 8 and of lectures 9 and 10. */
@@ -19,31 +29,31 @@ const edges: [number, number, string][] = [
   [FORK, 7, `M${BOX} ${M}C${BOX + 48} ${M} ${C5 - 48} ${mid(LOW)} ${C5} ${mid(LOW)}H${C7}`], [7, 8, `M${C7 + W} ${mid(LOW)}H${END}C${END + 36} ${mid(LOW)} ${C8 - 40} ${M + 12} ${C8} ${M + 12}`],
   [8, 9, `M${C8 + W} ${M}H${C9 - 14}V${mid(UP)}H${C9}`], [9, 10, `M${C9 + W / 2} ${UP + H}V${LOW}`],
 ];
-const stages: [number, number, string][] = [[X(1), TOP, 'Make it move'], [X(3), TOP, 'Keep it upright'], [C9, UP, 'Or let it learn by trying']];
+const stages: [number, number, string][] = [[X(1), TOP, 'Make it stand'], [X(3), TOP, 'Keep it upright'], [C9, UP, 'Or let it learn by trying']];
 const roads: [number, string][] = [[UP, 'A. How to move its legs'], [LOW, 'B. How not to fall']];
 ---
-<header><div><h1>MuJoCo course</h1>
-<p class="goal"><b>Where you end up</b>A two-legged robot that walks in simulation, and stays up when you push it.</p><p class="mute">You need basic Python, matrix multiplication and derivatives. No control theory, no robotics.</p></div>
-<img src={link('/open-duck-mini/duck.webp')} alt="The Open Duck Mini, a small robot on two legs" /></header>
-<svg class="map" viewBox="-2 0 1244 706" role="group" aria-label="Map of the course">
+<header><div><h1>{T('Bipedal robot control')}</h1>
+<p class="goal"><b>{T('Where you end up')}</b>{T('A two-legged robot that walks in simulation, and stays up when you push it.')}</p><p class="mute">{T('We use the simulator MuJoCo. You need basic Python, matrix multiplication and derivatives. No control theory, no robotics.')}</p></div>
+<img src={link('/open-duck-mini/duck.webp')} alt={T('The Open Duck Mini, a small robot on two legs')} /></header>
+<svg class="map" viewBox="-2 0 1244 706" role="group" aria-label={T('Map of the course')}>
   <defs><marker id="mapTip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke" /></marker></defs>
-  {stages.map(([x, y, t]) => <text class="stage" x={x} y={y - 12}>{t}</text>)}
-  <foreignObject x="0" y={TOP} width={W} height={H}><div class="note"><b>First, easy: on wheels</b>It only has to balance.</div></foreignObject>
-  <foreignObject x="0" y={M - BOXH / 2} width={BOX} height={BOXH}><div class="note fork"><b>Then, harder: on legs</b>It must learn two things at once.</div></foreignObject>
-  {roads.map(([y, name]) => <><rect class="road" x={C5 - 12} y={y - 36} width={END - C5 + 12} height={H + 48} rx="18" /><text class="roadName" x={C5} y={y - 13}>{name}</text></>)}
-  <text class="roadName" x={C8} y={F - 13}>A + B: it walks</text>
+  {stages.map(([x, y, name]) => <text class="stage" x={x} y={y - 12}>{T(name)}</text>)}
+  <foreignObject x="0" y={TOP} width={W} height={H}><div class="note"><b>{T('Easy: a robot on wheels')}</b>{T('It only has to balance.')}</div></foreignObject>
+  <foreignObject x="0" y={M - BOXH / 2} width={BOX} height={BOXH}><div class="note fork"><b>{T('Hard: a robot on legs')}</b>{T('It must learn two things at once.')}</div></foreignObject>
+  {roads.map(([y, name]) => <><rect class="road" x={C5 - 12} y={y - 36} width={END - C5 + 12} height={H + 48} rx="18" /><text class="roadName" x={C5} y={y - 13}>{T(name)}</text></>)}
+  <text class="roadName" x={C8} y={F - 13}>{T('A + B: it walks')}</text>
   {edges.map(([a, b, d]) => <path class="edge" data-a={a} data-b={b} d={d} marker-end="url(#mapTip)" />)}
   {stops.map(s => { const [x, y] = at[s.n]; return (
-    <a class:list={['node', { soon: !s.slug, end: s.n === 10 }]} data-n={s.n} href={s.slug ? link(`/mujoco/${s.slug}/`) : undefined} tabindex="0" {...{ transform: `translate(${x} ${y})` }}>
-      <rect width={W} height={H} rx="14" /><svg x="44" y="8" width="132" height="83" viewBox="0 0 160 100"><Fragment set:html={art[s.n]} /></svg>
-      <text class="no" x="14" y="112">{s.n}{s.slug ? '' : ' · planned'}</text><text class="name" x="14" y="133">{s.title}</text><text class="ask" x="14" y="154">{s.ask}</text>
+    <a class:list={['node', { soon: !s.slug, end: s.n === 10 }]} data-n={s.n} href={href(s)} tabindex="0" {...{ transform: `translate(${x} ${y})` }}>
+      <rect width={W} height={H} rx="14" /><svg x="44" y="8" width="132" height="83" viewBox="0 0 160 100"><Fragment set:html={drawing(s.n)} /></svg>
+      <text class="no" x="14" y="112">{s.n}{note(s)}</text><text class="name" x="14" y="133">{T(s.title)}</text><text class="ask" x="14" y="154">{T(s.ask)}</text>
     </a>); })}
 </svg>
 <div class="duty" aria-live="polite">
-  <dl><div><dt>Why you need it</dt><dd id="dutyWhy"></dd></div><div><dt>What it covers</dt><dd id="dutyCovers"></dd></div><div><dt>You leave with</dt><dd id="dutyGives"></dd></div></dl>
+  <dl><div><dt>{T('Why you need it')}</dt><dd id="dutyWhy"></dd></div><div><dt>{T('What it covers')}</dt><dd id="dutyCovers"></dd></div><div><dt>{T('You leave with')}</dt><dd id="dutyGives"></dd></div></dl>
 </div>
 <ol class="small">
-{stops.map(s => <li><a href={s.slug ? link(`/mujoco/${s.slug}/`) : undefined}><b>{s.n}. {s.title}{s.slug ? '' : ' · planned'}</b><span>{s.ask}</span>{s.why}</a></li>)}
+{stops.map(s => <li><a href={href(s)}><b>{s.n}. {T(s.title)}{note(s)}</b><span>{T(s.ask)}</span>{T(s.why)}</a></li>)}
 </ol>
 <style>
   header{display:grid;grid-template-columns:1fr 280px;gap:40px;align-items:center;margin-top:-4px}header img{width:100%;height:270px;object-fit:contain}
@@ -67,12 +77,14 @@ const roads: [number, string][] = [[UP, 'A. How to move its legs'], [LOW, 'B. Ho
 <script>
   import { $ } from '../../lib/dom';
   import { duties } from './data';
+  import { t } from '../../lib/i18n';
+  import './zh';
   const nodes = [...document.querySelectorAll<SVGElement>('.node')], edges = [...document.querySelectorAll<SVGElement>('.edge')];
   const show = (n: string) => {
     const { why, covers, gives } = duties[+n - 1];
-    $('dutyWhy').textContent = why;
-    $('dutyCovers').textContent = covers;
-    $('dutyGives').textContent = gives;
+    $('dutyWhy').textContent = t(why);
+    $('dutyCovers').textContent = t(covers);
+    $('dutyGives').textContent = t(gives);
     for (const e of nodes) e.classList.toggle('on', e.dataset.n === n);
     for (const e of edges) e.classList.toggle('on', e.dataset.a === n || e.dataset.b === n);
   };

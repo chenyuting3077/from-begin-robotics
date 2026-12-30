@@ -4,12 +4,13 @@ import { link } from '../../lib/link';
 import Map from '../../lectures/course-map/Map.astro';
 import '../../styles/home.css';
 ---
-<Base title="MuJoCo course · From Begin: Robotics">
+<Base title="Bipedal robot control · From Begin: Robotics">
 <main>
 <a href={link('/')}>← From Begin: Robotics</a>
 <Map />
 <p class="source">Based on the <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo course</a> by <a href="https://github.com/morrisx28">morrisx28</a>. The robot is the <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini</a> by Antoine Pirrone and contributors.</p>
 </main>
+<a class="lang" href={link('/zh/mujoco/')} hreflang="zh-Hant-TW" title="切換到中文版" aria-label="中文">中</a>
 </Base>
 <style>
   .source{margin-top:40px;color:var(--mute);font-size:15px}
