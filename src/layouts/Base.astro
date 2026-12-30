@@ -2,8 +2,8 @@
 import '../styles/base.css';
 import { link } from '../lib/link';
 import type { Lang } from '../lib/i18n';
-interface Props { title: string; lang?: Lang }
-const { title, lang = 'en' } = Astro.props;
+interface Props { title: string; description?: string; lang?: Lang }
+const { title, description = 'Interactive robotics tutorials, built up from the basics.', lang = 'en' } = Astro.props;
 ---
 <!doctype html>
 <html lang={lang === 'zh' ? 'zh-Hant-TW' : 'en'}>
@@ -11,6 +11,8 @@ const { title, lang = 'en' } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="sitemap" href={link('/sitemap-index.xml')} />
     <link rel="icon" href={link('/favicon.svg')} type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
