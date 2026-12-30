@@ -11,6 +11,47 @@
 
 每講中文版實際用的譯名，一講一小節；理由與出處見下方各表。
 
+### LiDAR SLAM 第 14 講（2D 光達建圖，12-30 定案）
+
+前八列由使用者定案，其餘照樂詞網或組合詞；候選與爭議見 [research/2d-lidar-mapping-teaching.md](research/2d-lidar-mapping-teaching.md)。
+
+| English | 中文 | 依據 |
+|---|---|---|
+| loop closure / loop closure detection | 迴環閉合／迴環偵測 | 使用者定案；樂詞網只有電路義的「迴路封閉」「環路閉合」 |
+| keyframe | 關鍵影格 | 使用者定案；依 frame＝影格，不用大陸用字「幀」 |
+| occupancy grid / occupied | 佔據網格／佔據 | 使用者定案；用「佔」不用「占」 |
+| end point（光束停下的點） | 落點 | 使用者定案；「端點」會和點到線 ICP 的線段端點混淆 |
+| heading | 朝向 | 使用者定案；樂詞網「航向」偏船舶、飛機 |
+| clamp | 白話「限制在上下限之間」；滑桿寫「上限」 | 使用者定案；樂詞網「箝位」是電路用語 |
+| Levenberg-Marquardt | Levenberg-Marquardt 法 | 使用者定案；音譯兩領域不同，比照 Jacobian 保留英文 |
+| cut-off (distance) | 截斷距離 | 使用者定案；樂詞網「截止」偏頻率義 |
+| submap | 子地圖 | 組合詞；樂詞網 submap 只有影像義的「子圖像」 |
+| likelihood field | 概似場 | 依表 likelihood＝概似 |
+| log odds / odds | 對數勝算／勝算 | 樂詞網 logit＝對數勝算、odds＝勝算（統計學） |
+| hit / miss | 打中／穿過 | 白話；「未命中」會讀成沒打到任何東西 |
+| iterative closest point (ICP) | 迭代最近點 (ICP) | 樂詞網（電子工程） |
+| point-to-point / point-to-line ICP | 點到點／點到線 ICP | 組合詞 |
+| data association | 資料關聯 | 樂詞網（電子工程、電機） |
+| pose graph | 位姿圖 | 組合詞，依表 pose＝位姿 |
+| Bresenham's line algorithm | Bresenham 直線演算法 | 樂詞網 Bresenham演算法（電子計算機） |
+| branch and bound | 分支定界 | 樂詞網（電子計算機） |
+| Cauchy kernel | Cauchy 核函數 | 樂詞網 kernel function＝核函數（數學、統計）；人名保留英文 |
+| coarse to fine / multiresolution | 由粗到細／多重解析度 | 樂詞網 multiresolution＝多重解析度（電子計算機） |
+| bilinear interpolation | 雙線性內插 | 樂詞網（電子計算機、數學）；不用「插值」 |
+| search window | 搜尋窗 | 樂詞網（電子、電機） |
+| path planner | 路徑規劃器 | 樂詞網 path planning＝路徑規劃 |
+| 2D LiDAR mapping（講名） | 2D 光達地圖建構 | 和 SLAM＝同時定位與地圖建構一致；不用大陸口語「建圖」 |
+| occupied / free / unknown（格子狀態） | 佔據／空／未知 | 「自由」在中文不自然，用白話「空」 |
+| relation（位姿圖的邊） | 相對關係；第一次寫「子地圖 i 看子地圖 j 的相對位姿」 | 原文刻意不用 constraint／edge，不譯「約束」 |
+| damped Gauss-Newton | 加阻尼的高斯－牛頓法 | 樂詞網 damping＝阻尼 |
+| nearest minimum | 最近的極小值；需要時稱局部極小值 | 樂詞網 local minimum＝[局部]極小[值]（數學） |
+| rigid (piece) | 整塊一起移動 | 白話；樂詞網 rigid body＝剛體 |
+| template | 模板 | 樂詞網（化學、生物等） |
+| open-source library | 開放原始碼函式庫 | 樂詞網 open source＝開放原始碼（電子計算機） |
+| graph-optimization library | 圖最佳化函式庫 | 組合詞，依表 optimization＝最佳化 |
+| precomputed | 預先算好的 | 白話 |
+| wrapped to ±180° | 換算到 ±180° 之內 | 白話 |
+
 ### LiDAR SLAM 第 15 講（NDT）
 
 | English | 中文 | 依據 |
@@ -437,7 +478,7 @@
 | k-nearest neighbors (kNN) | **k 最近鄰** | 電機工程名詞「K 最近鄰」、統計學名詞「k最近鄰」 | 先前寫的「最近鄰搜尋」是自創縮略，已撤回（12-26） |
 | incremental k-d tree | **增量 k-d 樹** | 電子計算機名詞 | incremental＝遞增；增量（電子計算機）；增加的（一般性常見術語）。整詞建議（無官方出處）。避免：增量信息（大陸，見兩岸電力學名詞「增量信息」） | information 在電腦科學語境：臺灣「資訊」，大陸「信息」 → [[it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary)] | https://terms.naer.edu.tw/detail/8f8220f7c88e94112e47b51b33d9f08b/ |
 | map update | **地圖更新** | 測量學、電機工程名詞 | 整詞樂詞網查無；map＝地圖（測量學、圖書館學）；映射（數學，函數義，不用）；update＝更新（電子、電機工程） | — | https://terms.naer.edu.tw/detail/b21168087a7c041d695c45a76b6b4750/<br>https://terms.naer.edu.tw/detail/b56cf4ce29d699ac1bc40da50a00f626/ |
-| loop closure | **迴路封閉** | 電子工程名詞、電機工程名詞 | 環線閉合差（測量學，閉合誤差義）。**衝突**：電子工程「迴路封閉」vs 電機工程「環路閉合」，皆為電路語意，非 SLAM 回環義。採「迴路封閉」；SLAM 慣稱「迴環偵測」未驗證，建議交由使用者定奪 | — | https://terms.naer.edu.tw/detail/14849930c1cfa61c5d7b8f9bfb326403/<br>https://terms.naer.edu.tw/detail/cd57d401f25ff6e28d082c2d00b3e243/ |
+| loop closure | **迴環閉合**（12-30 使用者定案；原採「迴路封閉」） | 電子工程名詞、電機工程名詞 | 環線閉合差（測量學，閉合誤差義）。**衝突**：電子工程「迴路封閉」vs 電機工程「環路閉合」，皆為電路語意，非 SLAM 回環義。採「迴路封閉」；SLAM 慣稱「迴環偵測」未驗證，建議交由使用者定奪 | — | https://terms.naer.edu.tw/detail/14849930c1cfa61c5d7b8f9bfb326403/<br>https://terms.naer.edu.tw/detail/cd57d401f25ff6e28d082c2d00b3e243/ |
 | odometry drift | **里程計漂移** | 電子計算機名詞、通訊工程 | 飄移；偏移；偏流（航空太空）；漂移；飄移（生產自動化）。**衝突**：採「漂移」——通訊工程、電子計算機；整詞建議 | — | https://terms.naer.edu.tw/detail/a8b9f682f55f96aeedd995bd8899157a/<br>https://terms.naer.edu.tw/detail/2d98be3df272e6090f9a51358c199648/ |
 | solid-state（補充） | **固態** | 電機工程名詞、電子工程名詞 | — | — | https://terms.naer.edu.tw/detail/c6b0229d23f4919e026e6bf75f8be6db/<br>https://terms.naer.edu.tw/detail/3261f94ed4aa15072f408b6a4c77b376/ |
 | voxel | **體素** | 計量學名詞 | 計量學名詞「[立]體[像]素」，方括號內的字可省，即「體素」；體元（測繪學、地理資訊系統）；立體像素（海洋科技、新聞傳播）；三維像素（電子計算機）。**衝突**：測繪學較近 SLAM，但「體素」同為樂詞網條目，使用者選定（12-29） | — | https://terms.naer.edu.tw/detail/275e7e29161c0574933209bf9b7abb78/<br>https://terms.naer.edu.tw/detail/22f50d70008613fb70ff0391fc85f42a/ |
