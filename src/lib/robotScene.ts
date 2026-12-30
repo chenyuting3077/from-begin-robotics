@@ -112,7 +112,7 @@ export function createScene(box: HTMLElement, from: Vec3, to: Vec3, ground = 0) 
       renderer.render(scene, camera);
       for (const { e, object } of tags) {
         at.copy(object.position).project(camera);
-        e.style.transform = `translate(${((at.x + 1) / 2) * box.clientWidth + 22}px,${((1 - at.y) / 2) * box.clientHeight - 13}px)`;
+        e.style.transform = `translate(${Math.min(((at.x + 1) / 2) * box.clientWidth + 22, box.clientWidth - e.offsetWidth - 6)}px,${((1 - at.y) / 2) * box.clientHeight - 13}px)`;
       }
     },
   };

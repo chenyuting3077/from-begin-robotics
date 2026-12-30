@@ -1,20 +1,22 @@
 import { canvas, path, segment } from '../../lib/canvas';
+import { GREEN, GREY, WHITE } from '../../lib/colors';
+import { t } from '../../lib/i18n';
 import type { Point } from '../../lib/svg';
-import { CALF_LIMIT, TARGET } from './robot';
 
 export const WINDOW = 5;
+export interface Mark { at: number; name: string; target?: boolean }
 
-/** The calf angle over the last seconds. `history` holds time and angle. */
-export function drawAngle(history: Point[], time: number) {
-  const { g, w, h } = canvas('plot'), from = Math.max(0, time - WINDOW);
-  const X = (t: number) => ((t - from) / WINDOW) * w, Y = (q: number) => 6 + (-q / 3.6) * (h - 12);
+/** A value over the last seconds between `lo` and `hi`, with dashed lines at `marks`. `history` holds time and value. */
+export function drawHistory(id: string, history: Point[], time: number, [lo, hi]: [number, number], marks: Mark[]) {
+  const { g, w, h } = canvas(id), from = Math.max(0, time - WINDOW);
+  const X = (t: number) => ((t - from) / WINDOW) * w, Y = (v: number) => 6 + ((hi - v) / (hi - lo)) * (h - 12);
   g.textAlign = 'right';
   g.lineWidth = 1;
   g.setLineDash([5, 5]);
-  for (const [q, name, color] of [[TARGET[1], 'target', '#76b900'], [CALF_LIMIT, 'joint limit', '#8a8a8a']] as const) {
-    g.strokeStyle = g.fillStyle = color;
-    segment(g, [0, Y(q)], [w, Y(q)]);
-    g.fillText(name, w, Y(q) - 5);
+  for (const { at, name, target } of marks) {
+    g.strokeStyle = g.fillStyle = target ? GREEN : GREY;
+    segment(g, [0, Y(at)], [w, Y(at)]);
+    g.fillText(t(name), w, Y(at) + (Y(at) < 20 ? 14 : -5));
   }
-  path(g, { color: '#fff' }, history.map(([t, q]) => [X(t), Y(q)]));
+  path(g, { color: WHITE }, history.map(([t, v]) => [X(t), Y(v)]));
 }
