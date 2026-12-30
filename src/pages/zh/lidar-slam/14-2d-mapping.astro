@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/mapping2d/Stage.astro';
+import Text from '../../../lectures/mapping2d/text.zh.mdx';
+---
+<Lecture title="2D 光達地圖建構" lang="zh" other="/lidar-slam/14-2d-mapping/" lead="本講的機器人僅有一道水平光達 (light detection and ranging, LiDAR) 光束，須在走廊中同時估計自身位置並建構地圖：以三種方法將每次掃描與地圖比對，由點到點的迭代最近點 (iterative closest point, ICP) 至概似場 (likelihood field)；地圖以子地圖 (submap) 中的佔據網格 (occupancy grid) 儲存；回到舊地點時，由粗到細完成迴環閉合 (loop closure)，再以位姿圖 (pose graph) 將各子地圖移回原位。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    參考資料：<a href="https://github.com/gaoxiang12/slam-in-ad-en">SLAM in Autonomous Driving</a> 第 6 章。走廊與掃描均為虛構；文字、圖與程式碼皆為本站自行撰寫。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>
