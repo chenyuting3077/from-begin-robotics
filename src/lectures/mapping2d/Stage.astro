@@ -1,0 +1,147 @@
+---
+import Slider from '../../components/Slider.astro';
+import '../../styles/figures.css';
+import { t, type Lang } from '../../lib/i18n';
+import './zh';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>';
+const play = (key: string) => `<button class="play" data-play="${key}" aria-label="${t('Pause', lang)}">${PAUSE}</button>`;
+---
+<div class="panel map" id="mapPanel" hidden>
+  <canvas id="mapFig" role="img" aria-label={t("The blocks of 2D mapping, small, with the ones this section explains lit", lang)}></canvas>
+</div>
+<div class="panel snug" id="scanPanel">
+  <div class="scene3d" id="scanFig" style="aspect-ratio:1.45" role="img" aria-label={t("Lecture 1's robot in its corridor with one level beam turning round once; an orange dot is left where the beam stops on a wall, a pillar or a crate; then blue rays join the LiDAR to each dot", lang)}><canvas class="ov" id="scanFigOv"></canvas></div>
+  <div class="now"><div class="choice"><button id="sTurn">{t("1 · Scan", lang)}</button><button id="sEnds">{t("2 · End points", lang)}</button><button id="sRays">{t("3 · Rays", lang)}</button></div></div>
+  <p class="cap"><b>{t("A scan gives two things: where each beam stopped, and that nothing was in its way before that.", lang)}</b> {t("360 beams, one every 1°, with no noise.", lang)}</p>
+</div>
+<div class="panel snug" id="stackPanel" hidden>
+  <div class="scene3d" id="stackFig" style="aspect-ratio:1.5" role="img" aria-label={t("The same drive round the corridor twice side by side, its scans drawn where the robot was. On the left at the true poses: thin, sharp walls. On the right at the poses the odometry gives: the walls come out twice and the corridor bends", lang)}><canvas class="ov" id="stackFigOv"></canvas></div>
+  <div class="ctrl"><Fragment set:html={play('stack')} /><Slider id="count" label={t("Scans", lang)} min={1} max={68} value={68} /></div>
+  <p class="cap"><b>{t("Scans drawn at wrong poses make a wrong map: walls come out twice.", lang)}</b> {t("The odometry here turns 10% too much at every step, more than a real one, so that the effect is plain.", lang)}</p>
+</div>
+<div class="panel snug" id="flowPanel" hidden>
+  <canvas class="fill" id="flowFig" style="--ar:1.25" role="img" aria-label={t("The blocks of 2D mapping: a scan; scan matching against the likelihood field of the submap gives its pose; the occupancy grid update puts the scan into the submap; back at an old place, loop closure matches the newest scan against a finished submap, coarse to fine; a pose graph then moves the submaps", lang)}></canvas>
+  <p class="cap"><b>{t("Each scan is matched against the newest submap and then put into it; back at an old place, the newest scan is matched against a finished submap to close the loop.", lang)}</b> {t("The green number on a block is the section that explains it.", lang)}</p>
+</div>
+<div class="panel snug" id="icpPanel" hidden>
+  <div class="scene3d" id="icpFig" style="aspect-ratio:1.4" role="img" aria-label={t("Two scans of the corridor: the first in grey, the map; the second in orange, placed turned from its true pose, which a white ring marks. A yellow line joins each orange point to its nearest grey point; each iteration moves the orange scan and pairs again. Turned 8° it reaches the ring; turned 70° it stops elsewhere", lang)}><canvas class="ov" id="icpFigOv"></canvas></div>
+  <div class="ctrl"><Fragment set:html={play('icp')} /><Slider id="icpIt" label={t("Iteration", lang)} min={0} max={22} step={0.02} value={0} /></div>
+  <div class="now"><p id="icpNow" aria-live="polite"></p><div class="choice"><button id="iClose">{t("Start turned 8°", lang)}</button><button id="iFar">{t("Start turned 70°", lang)}</button></div></div>
+  <p class="cap"><b>{t("From a start turned too far, the pairs are wrong and ICP stops in the wrong place.", lang)}</b></p>
+</div>
+<div class="panel snug" id="linePanel" hidden>
+  <div class="scene3d" id="lineFig" style="aspect-ratio:1.45" role="img" aria-label={t("The same start, turned 8°, at its first iteration, seen close up on a wall, side by side. Point-to-point: each yellow line runs slanted to a grey point. Point-to-line: each yellow line runs straight across to the line through the nearby grey points", lang)}><canvas class="ov" id="lineFigOv"></canvas></div>
+  <p class="cap"><b>{t("Measured across the wall, a point sliding along the wall costs nothing, so the scan does not fight the map.", lang)}</b></p>
+</div>
+<div class="panel snug" id="fieldPanel" hidden>
+  <div class="scene3d" id="fieldFig" style="aspect-ratio:1.4" role="img" aria-label={t("The floor glows purple near every map point, fading out at the cut-off distance. The orange scan starts turned 50°; from each point a yellow arrow points downhill on the field, as long as the distance looked up, and points past the cut-off are grey. Gauss-Newton slides the scan into the bright valleys", lang)}><canvas class="ov" id="fieldFigOv"></canvas></div>
+  <div class="ctrl"><Fragment set:html={play('field')} /><Slider id="fieldIt" label={t("Iteration", lang)} min={0} max={20} step={0.02} value={0} /></div>
+  <div class="ctrl"><Slider id="cut" label={t("Cut-off", lang)} min={0.25} max={1.5} step={0.25} value={1} /></div>
+  <div class="now"><p id="fieldNow" aria-live="polite"></p></div>
+  <p class="cap"><b>{t("The field holds each cell's distance to the map, worked out once; a point past the cut-off feels nothing.", lang)}</b> {t("Drag the cut-off: the match starts over, and a short one leaves more points grey.", lang)}</p>
+</div>
+<div class="panel snug" id="gridPanel" hidden>
+  <div class="scene3d" id="gridFig" style="aspect-ratio:1.4" role="img" aria-label={t("The robot stands in the corridor and scans five times a second. Cells, 10 cm wide, that its rays cross turn blue, free; cells they end in turn grey, occupied; cells never crossed stay hatched, unknown. A person walks up, stands in front of the robot, and walks away: the cells where the person stood turn grey, then blue again. A bar on the right follows one cell's log odds", lang)}><canvas class="ov" id="gridFigOv"></canvas></div>
+  <div class="ctrl"><Fragment set:html={play('grid')} /><Slider id="time" label={t("Time", lang)} min={0} max={15} step={0.05} value={0} /></div>
+  <div class="ctrl"><Slider id="hi" label={t("Upper clamp", lang)} min={1} max={8} step={0.5} value={3.5} /></div>
+  <div class="now"><p id="gridNow" aria-live="polite"></p></div>
+  <p class="cap"><b>{t("A cell is occupied while hits outweigh misses; the clamp keeps any cell from becoming too sure to change back.", lang)}</b> {t("Drag the clamp up, and the person's cells take longer to clear.", lang)}</p>
+</div>
+<div class="panel snug" id="submapPanel" hidden>
+  <div class="scene3d" id="submapFig" style="aspect-ratio:1.4" role="img" aria-label={t("The robot drives a little more than one lap. Every ten scans a new submap starts, with a pink frame where the odometry puts it; each submap is sharp, but each sits a little more turned than the one before, and where the last submap meets the first, the walls come out twice", lang)}><canvas class="ov" id="submapFigOv"></canvas></div>
+  <div class="ctrl"><Fragment set:html={play('submap')} /><Slider id="subCount" label={t("Scans", lang)} min={0} max={67} value={0} /></div>
+  <p class="cap"><b>{t("Within a submap the walls are sharp; between submaps the drift piles up.", lang)}</b> {t("Within each submap the scans sit at their true poses; the submaps themselves are placed by the odometry of section 2.", lang)}</p>
+</div>
+<div class="panel snug" id="loopPanel" hidden>
+  <div class="scene3d" id="loopFig" style="aspect-ratio:1.4" role="img" aria-label={t("Submap 0 in grey with its likelihood field in purple; the newest scan, orange, starts where the odometry puts it, 2.5 m and 36° from the white ring of its true pose. With one fine field, Gauss-Newton stops near the start. Coarse to fine, four fields from 2.5 to 20 cells a metre: on the coarse one the purple reaches far and the scan slides close, and each finer field then brings it onto the ring", lang)}><canvas class="ov" id="loopFigOv"></canvas></div>
+  <div class="ctrl"><Fragment set:html={play('loop')} /><Slider id="progress" label={t("Progress", lang)} min={0} max={100} step={0.1} value={0} /></div>
+  <div class="now"><p id="loopNow" aria-live="polite"></p><div class="choice"><button id="lSingle">{t("One fine field", lang)}</button><button id="lMulti">{t("Coarse to fine", lang)}</button></div></div>
+  <p class="cap"><b>{t("A coarse field reaches far enough to pull a scan that is metres off; each finer one then sharpens it.", lang)}</b></p>
+</div>
+<div class="panel snug" id="runPanel" hidden>
+  <div class="scene3d" id="runFig" style="aspect-ratio:1.4" role="img" aria-label={t("The end of the drive twice, side by side, each submap with its pink frame. On the left, without loop closure, the doubled walls stay. On the right, loop closure has matched the newest scan to submap 0, and the pose graph has moved every submap so that the walls are single again", lang)}><canvas class="ov" id="runFigOv"></canvas></div>
+  <p class="cap"><b>{t("One match between the newest scan and the first submap is enough for the pose graph to put every submap back.", lang)}</b></p>
+</div>
+<script>
+  import { input, $ } from '../../lib/dom';
+  import { runStage } from '../../lib/stage';
+  import { t } from '../../lib/i18n';
+  import './zh';
+  import { autoplay } from '../rotations/autoplay';
+  import { createView, GRID_T, type Section } from './figure3d';
+  import { drawFlow } from './flow';
+  const v = (id: string) => +input(id).value, show = (id: string, text: string) => { $(`${id}v`).textContent = text; };
+  const play = autoplay({ count: 'stack', icpIt: 'icp', fieldIt: 'field', cut: 'field', time: 'grid', hi: 'grid', subCount: 'submap', progress: 'loop' });
+  const view = createView(), fig = (sec: Section) => (knobs: Record<string, unknown>) => view($(`${sec}Fig`), `${sec}FigOv`, sec, knobs);
+  const pick = (on: string, off: string[]) => { $(on).setAttribute('aria-pressed', 'true'); off.forEach(id => $(id).setAttribute('aria-pressed', 'false')); };
+  let scanPick = -1, icpStart = 'close', loopMode = 'multi';
+  (['sTurn', 'sEnds', 'sRays'] as const).forEach((id, i) => { $(id).onclick = () => { scanPick = i; }; });
+  $('iClose').onclick = () => { icpStart = 'close'; };
+  $('iFar').onclick = () => { icpStart = 'far'; };
+  $('lSingle').onclick = () => { loopMode = 'single'; };
+  $('lMulti').onclick = () => { loopMode = 'multi'; };
+  input('cut').addEventListener('input', () => { input('fieldIt').value = '0'; });
+  /** The blocks of the flowchart each section explains. */
+  const MAP_AT: Record<number, number[]> = { 4: [1], 5: [1], 6: [1], 7: [2], 8: [3], 9: [4], 10: [5] };
+  let mapAt: number[] | undefined, mapDrawn = '';
+  requestAnimationFrame(function map() { requestAnimationFrame(map); const key = `${mapAt}:${$('mapFig').clientWidth}`; if (mapAt && key !== mapDrawn) { mapDrawn = key; drawFlow('mapFig', mapAt, true); } });
+  let flowDrawn = '';
+  runStage(
+    ['scanPanel', 'stackPanel', 'flowPanel', 'icpPanel', 'linePanel', 'fieldPanel', 'gridPanel', 'submapPanel', 'loopPanel', 'runPanel'],
+    {
+      scanPanel: () => {
+        const auto = (performance.now() / 1000 / 4) % 3, phase = scanPick < 0 ? auto : scanPick ? scanPick + 0.5 : auto % 1;
+        fig('scan')({ phase }); const step = Math.min(2, Math.floor(phase));
+        pick(['sTurn', 'sEnds', 'sRays'][step], ['sTurn', 'sEnds', 'sRays'].filter((_, i) => i !== step));
+      },
+      stackPanel: () => {
+        play('stack', 'count', 8);
+        const m = fig('stack')({ count: v('count') });
+        show('count', String(m.scans));
+      },
+      flowPanel: () => { const key = String($('flowFig').clientWidth); if (key !== flowDrawn) { flowDrawn = key; drawFlow('flowFig', []); } },
+      icpPanel: () => {
+        play('icp', 'icpIt', 22);
+        const m = fig('icp')({ start: icpStart, it: v('icpIt') });
+        pick(icpStart === 'far' ? 'iFar' : 'iClose', [icpStart === 'far' ? 'iClose' : 'iFar']);
+        show('icpIt', String(m.i));
+        $('icpNow').textContent = `${t('Sum of squared residuals')}: ${(+m.cost).toFixed(2)} m²${m.i === m.last ? ` · ${t('stopped')}` : ''}`;
+      },
+      linePanel: () => {
+        fig('line')({ it: 0 });
+      },
+      fieldPanel: () => {
+        play('field', 'fieldIt', 20);
+        const m = fig('field')({ cut: v('cut'), it: v('fieldIt') });
+        show('fieldIt', String(m.i)); show('cut', `${v('cut').toFixed(2)} m`);
+        $('fieldNow').textContent = `${t('Sum of squared distances')}: ${(+m.cost).toFixed(1)} m²${m.i === m.last ? ` · ${t('stopped')}` : ''}`;
+      },
+      gridPanel: () => {
+        play('grid', 'time', GRID_T);
+        const m = fig('grid')({ time: v('time'), hi: v('hi') });
+        show('time', `${v('time').toFixed(1)} s`); show('hi', `${v('hi').toFixed(1)}`);
+        $('gridNow').textContent = `${t('Followed cell')}: p = ${(+m.p).toFixed(2)}`;
+      },
+      submapPanel: () => {
+        play('submap', 'subCount', 12);
+        const m = fig('submap')({ count: v('subCount') });
+        show('subCount', String(m.scans));
+      },
+      loopPanel: () => {
+        play('loop', 'progress', 10);
+        const m = fig('loop')({ mode: loopMode, p: v('progress') / 100 });
+        pick(loopMode === 'single' ? 'lSingle' : 'lMulti', [loopMode === 'single' ? 'lMulti' : 'lSingle']);
+        show('progress', `${Math.round(v('progress'))}%`);
+        $('loopNow').textContent = `${t(`Field of ${m.perMetre} cells a metre`)} · ${t(`${Math.round(+m.ratio * 100)}% of points within 0.1 m of the map`)}${m.done ? ` · ${t(+m.ratio >= 0.4 ? 'at least 40%: accepted' : 'under 40%: rejected')}` : ''}`;
+      },
+      runPanel: () => {
+        fig('run')({});
+      },
+    },
+    n => { mapAt = MAP_AT[n]; $('mapPanel').hidden = !mapAt; if (n === 3) flowDrawn = ''; },
+    0.35,
+    330,
+  );
+</script>

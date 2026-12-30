@@ -1,0 +1,212 @@
+import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
+
+<Section step={1} fit>
+
+<p class="kicker">1 · Background</p>
+
+## One level beam, one turn
+
+Robot vacuums, service robots and many indoor robots carry a 2D LiDAR (light detection and ranging): one beam, held level, turning round. The robot of <L n={1} /> gets a single level beam here instead of its tilted ones, at the height of its mast, and drives on a flat floor, so its pose is three numbers, $x$, $y$ and the heading $\theta$ (<L n={4} />).
+
+One turn of the beam is a **scan**: for each beam $i$, its angle $\rho_i$ from the robot's heading and the range $r_i$ it measured. Where the beam stopped, its **end point**, is
+
+$$
+\mathbf{p}_i = \begin{bmatrix} x + r_i \cos(\rho_i + \theta) \\ y + r_i \sin(\rho_i + \theta) \end{bmatrix} .
+$$
+
+A beam stops at the first thing it hits, so nothing behind a pillar or a crate is seen. A scan says one more thing, which the end points alone do not show: the beam crossed nothing on its way there. Section 7 builds the map from both.
+
+The level beam is also the limit of 2D mapping: it sees only what is at its height. A table whose legs are thin at beam height but whose top is wide, or a slope that tilts the beam into the floor, is beyond it; lecture 15 moves to 3D.
+
+</Section>
+
+<Section step={2} fit>
+
+<p class="kicker">2 · The problem</p>
+
+## Stacking scans needs their poses
+
+A map can be made by drawing every scan's end points at the pose the robot had when it took the scan. That needs the poses. The figure does it twice for the same drive, a scan every 1/60 of a lap for a little more than one lap: at the true poses, and at the poses the wheel odometry gives, which drifts (<L n={1} />). With the drifted poses every wall comes out twice.
+
+So the poses must come from the scans themselves: match each new scan against the map built so far, and use the pose that fits. That map is in turn built from the poses. The rest of this lecture breaks this loop into blocks, following chapter 6 of Gao Xiang's book *SLAM in Autonomous Driving*.
+
+</Section>
+
+<Section step={3} fit>
+
+<p class="kicker">3 · The flowchart</p>
+
+## Match, insert, close the loop
+
+Each scan goes through two blocks:
+
+- **Scan matching** finds the pose of the scan by aligning it with the map: sections 4 to 6, three ways to align.
+- **Occupancy grid update** puts the scan into the map at that pose: section 7.
+
+The map they build is not one big grid but a chain of small ones, **submaps**, each built from a run of consecutive scans (section 8). When the robot comes back to a place it has seen, **loop closure** matches the newest scan against an old submap (section 9), which says where the newest submap is seen from the old one. A **pose graph** then moves the submaps so that this match and the chain of submaps agree (section 10).
+
+</Section>
+
+<Section step={4} fit>
+
+<p class="kicker">4 · Scan matching</p>
+
+## Iterative closest point: pair, step, pair again
+
+To align a scan with the map, the **iterative closest point** method, ICP, repeats two steps from a starting pose; while mapping, that start is the pose of the scan before (Gao's code adds the last move, as if the robot kept going). Here the map is the end points of an earlier scan, and each end point is paired with one of them, so this is **point-to-point ICP**:
+
+1. **Pair**: give each end point $\mathbf{p}_i$ its nearest map point $\mathbf{q}_i$. This pairing is called **data association**.
+2. **Step**: move the pose so that the pairs come closer, by one Gauss-Newton step (as in the iterated filter of <L n={9} />) on
+
+$$
+\min_{x, y, \theta} \sum_i \| \mathbf{e}_i \|^2, \qquad \mathbf{e}_i = \mathbf{p}_i - \mathbf{q}_i .
+$$
+
+The $\mathbf{e}_i$ are the **residuals**, the yellow lines in the figure. A Gauss-Newton step needs how each residual changes with the pose, its Jacobian, with the pair held fixed for this step; the next iteration pairs again:
+
+$$
+\frac{\partial \mathbf{e}_i}{\partial (x, y, \theta)} = \begin{bmatrix} 1 & 0 & -r_i \sin(\rho_i + \theta) \\ 0 & 1 & r_i \cos(\rho_i + \theta) \end{bmatrix} .
+$$
+
+The first two columns say that moving the robot moves every end point by as much. The third says that turning it moves an end point sideways, by more the further away it is. Stacking the rows of every point into $J$ and the residuals into $\mathbf{e}$, the step $\Delta$ solves the 3 × 3 system $J^\top J \, \Delta = -J^\top \mathbf{e}$, and is added to $(x, y, \theta)$. Gao writes the same Jacobian transposed, 3 × 2.
+
+**The pairs are a guess.** Each step trusts that the nearest map point is the right partner. From a start turned 8° and shifted 0.36 m most pairs are right and the scan lands on the true pose; from a start turned 70° the nearest points lie on the wrong walls, and ICP stops where those wrong pairs balance. ICP only finds the nearest minimum; how near the start must be depends on the scene.
+
+</Section>
+
+<Section step={5} fit>
+
+<p class="kicker">5 · Scan matching</p>
+
+## Point-to-line ICP: sliding along a wall is free
+
+Two scans taken at different places do not hit a wall at the same spots. A point-to-point pair then pulls a point along the wall toward a map point that was never the same spot, and those pulls fight each other.
+
+**Point-to-line ICP** measures only how far a point is across the wall. Each end point takes its five nearest map points, fits the line along which they spread most, through their mean $\mathbf{c}_i$, with unit normal $\mathbf{n}_i$ (the direction in which they spread least: the eigenvector of the smaller eigenvalue of their covariance), and its residual is the distance to that line:
+
+$$
+\begin{aligned}
+e_i &= \mathbf{n}_i^\top (\mathbf{p}_i - \mathbf{c}_i) , \\
+\frac{\partial e_i}{\partial (x, y, \theta)} &= \mathbf{n}_i^\top \frac{\partial \mathbf{p}_i}{\partial (x, y, \theta)} .
+\end{aligned}
+$$
+
+Here, neighbours that do not lie on a line, at a corner or round a pillar, are left out: those whose smaller eigenvalue is over 5% of the larger; Gao's code fits a line to any three or more. From the same start as before, it needs far fewer iterations, though each costs more: five neighbours and a line fit for every point.
+
+Gao writes the line as $ax + by + c = 0$ and uses $ax_i + by_i + c$ as the residual, saying the factor $\sqrt{a^2 + b^2}$ is a constant that can be dropped. It is constant for one line, but not across lines: his fit scales $(a, b, c)$ to length 1, so a line far from the origin gets a small $\sqrt{a^2+b^2}$ and its points count for less. The unit normal above avoids that.
+
+Measuring across the wall also shows a weakness of the scene itself. In a long, bare corridor every point lies on two parallel walls: sliding along them costs nothing, and the pose along the corridor is not fixed. Point-to-point pairs do pull against that slide, but only because of where the samples happen to fall, which hides the problem rather than solving it. This is **degeneracy**; <L n={16} /> comes back to it.
+
+</Section>
+
+<Section step={6} fit>
+
+<p class="kicker">6 · Scan matching</p>
+
+## The likelihood field: look the distance up
+
+Both kinds of ICP search for nearest neighbours in every iteration. The map does not change while a scan is matched, so the distance from any spot to the nearest map point can be worked out once, on a grid of cells over the floor. That grid is the **likelihood field** $\pi$. It holds a distance, so small is good; the figure draws small distances bright. Here the map points are the end points of the first scan; from section 8 on, the map is a grid, and the field is built from its occupied cells.
+
+Gao also calls it a Gaussian likelihood field, citing Thrun et al. The name comes from probability: take each end point as independent, and as more likely the closer it lies to the map, with a Gaussian in its distance. The likelihood of the whole scan is then the product of these Gaussians, whose log is, up to a positive factor and a constant, minus the sum of squared distances, which is what matching minimizes below.
+
+Matching then looks the distance up instead of searching:
+
+$$
+\begin{aligned}
+& \min_{x, y, \theta} \sum_i \pi(\mathbf{p}_i)^2 , \\
+& \frac{\partial \pi(\mathbf{p}_i)}{\partial (x, y, \theta)} = \nabla \pi(\mathbf{p}_i)^\top \frac{\partial \mathbf{p}_i}{\partial (x, y, \theta)} .
+\end{aligned}
+$$
+
+$\nabla\pi$ is the slope of the field and points to where the distance grows; the yellow arrows go the other way, along $-\nabla\pi$, as long as the distance looked up. Gauss-Newton slides the points down into the valleys along the walls.
+
+The field stops at a **cut-off** distance (Gao: its effective range): a point further from every wall gets a flat field and no slope, and does not pull. A short cut-off leaves many points of a far-off start with nothing to pull them; a long one reaches them. A longer cut-off also lets points pull toward walls they do not belong to, and costs more cells to fill.
+
+Gao describes the likelihood as fading with distance, quadratically or as a Gaussian; his code stores the distance in cells, filled in by stamping a square of precomputed distances round each map point, up to a cut-off, roughly as here. The code printed in his book reads the cell a point falls in and leaves interpolation as an exercise; the version in his repository built on g2o, a graph-optimization library, interpolates between the four nearest cells (bilinearly), as the figures do, so that the distance does not jump from cell to cell.
+
+</Section>
+
+<Section step={7} fit>
+
+<p class="kicker">7 · Occupancy grid update</p>
+
+## Hits add, misses take away
+
+Scan matching needs a map. Keeping every end point ever seen would keep a person who once walked past as a wall forever. An **occupancy grid** splits the floor into cells and keeps, in each, how likely it is to be occupied.
+
+Every ray says two things: the cell it ends in was hit, and each cell it crossed was missed. The cells a ray crosses come from **Bresenham's line algorithm**, which takes one cell per step along the ray. Each cell keeps the **log odds** of being occupied,
+
+$$
+\begin{aligned}
+l &= \log \frac{p}{1 - p} , \\
+l &\leftarrow \operatorname{clamp}\big(l + l_\text{hit}\big) \quad \text{for a hit,} \\
+l &\leftarrow \operatorname{clamp}\big(l + l_\text{miss}\big) \quad \text{for a miss,}
+\end{aligned}
+$$
+
+with $l_\text{hit} > 0$ and $l_\text{miss} < 0$; the figure uses 0.85 and −0.4. This is Bayes' rule: for a world that does not change and observations taken as independent, each multiplies the odds $p/(1-p)$ by a fixed factor, which in log odds is one addition. $l = 0$ is $p = 0.5$, the start of every cell, and a cell counts as **occupied** when $l > 0$.
+
+**The clamp** keeps $l$ between a lower and an upper limit, −2 and 3.5 in the figure. It makes up for the world that does change. Without it, a cell hit a hundred times would need over two hundred misses to clear (100 × 0.85 / 0.4); the person who stood still in front of the robot would stay in the map long after walking away.
+
+**Unknown is not free.** A cell no ray has crossed has $l = 0$, but so can a cell whose hits and misses cancel out. The figure keeps a flag for cells never seen and hatches them: a path planner needs to tell the two apart, whether or not it then lets the robot drive into unknown cells.
+
+Gao's code counts hits and misses on a scale of whole numbers with limits, which is the same rule with steps of ±1; there an unknown cell and one whose hits and misses cancel both read 127, and his submaps mark cells from a template round the robot instead of Bresenham; Cartographer, Google's open-source library from the paper of Hess et al., multiplies the odds, $p/(1-p)$, which in log odds is the same addition.
+
+</Section>
+
+<Section step={8} fit>
+
+<p class="kicker">8 · Submap</p>
+
+## Small maps, placed one after another
+
+One grid for the whole building would have to be redrawn whenever a pose is corrected (section 10 corrects them), since every scan is drawn into it at its old pose. Instead, a run of consecutive scans goes into one **submap**: a grid with its own frame, moved as one rigid piece when its pose is corrected. A scan is matched against the likelihood field of the newest submap's occupied cells, and inserted into it. With a submap at pose ${}^{W}T_{S}$ in the world $W$, and a scan whose frame is $C$ at ${}^{S}T_{C}$ in the submap, the scan is at
+
+$$
+{}^{W}T_{C} = {}^{W}T_{S}\, {}^{S}T_{C} ,
+$$
+
+the chain of frames of <L n={4} />. When the submap is full, it is finished and never changes again; a new one starts at the pose of the scan that filled the old one, and that scan becomes its first. Gao's code inserts only **keyframes**, scans kept once the robot has moved or turned far enough since the last one; it starts a new submap after more than 50 of them, or when a scan reaches outside the grid, and draws the scans of the old submap's last ten keyframes into the new grid, so that it does not start empty.
+
+Within a submap the scans are matched against the same grid, so the drift inside one is small and its walls are sharp. But each submap starts where the last one left off, so the small errors of matching pile up from one submap to the next, and after a lap the newest submap and the first one disagree about the same corridor.
+
+The figures stand in for those errors with the drifting odometry of section 2: inside a submap the scans sit at their true poses relative to the submap, and the submaps are placed by the odometry.
+
+</Section>
+
+<Section step={9} fit>
+
+<p class="kicker">9 · Loop closure</p>
+
+## Coarse to fine: reach far, then be precise
+
+Back at the start, the newest scan should match submap 0; Gao's code tries each finished submap whose centre is near the scan, skipping the last few. But the scan's pose, carried along the chain of submaps, is off by much more than the cut-off of section 6, by 2.5 m and 36° in the figure: from a start that far, matching on the fine field stops in the wrong place.
+
+Gao's answer is several likelihood fields of submap 0 at different resolutions, from 2.5 to 20 cells a metre. Each is cut off after the same number of cells, so a coarse field reaches metres. Here the cut is five cells: 2 m on the coarsest field, 0.25 m on the finest. Gao's code cuts at about twenty, in the square of section 6. A coarse field's cells are large, so the pose it finds is rough. Matching runs on the coarsest field first, and each finer one starts where the last stopped.
+
+A match is only accepted if enough points end up near the map, since a pose found on a wrong wall leaves most points in empty space. Gao checks this at every level: more than 100 points, and more than 40% of them, must end up within 0.45 to 0.9 cells of the map, depending on the level. The figure checks once, at the end: 40% within 0.1 m.
+
+Cartographer instead scores every pose in a window, spaced a fixed step apart in $x$, $y$ and $\theta$; the score is the sum, over the scan's points, of the occupancy probability of the cell each lands in. **Branch and bound** skips most of them. Poses with the same heading are grouped into blocks: moving the pose within a block moves each point within a block of cells, so the highest probability in each point's block of cells, kept in a precomputed grid and summed over the points, bounds the score of every pose in the block at once. A block that cannot beat the best score so far is skipped; any other is split into smaller blocks, down to single poses, so the result is the same as scoring every pose. Gao counts his method as keeping the best pose too; but each of his levels refines from where the last stopped, with Levenberg-Marquardt, a damped Gauss-Newton (the figure uses plain Gauss-Newton), so in our reading the best pose is found only if each level starts close enough to it.
+
+</Section>
+
+<Section step={10} fit>
+
+<p class="kicker">10 · Pose graph</p>
+
+## Moving every submap at once
+
+The match of section 9 gives the newest scan's pose ${}^{S_0}T_{C}$ in submap 0; since the scan is also at ${}^{S_n}T_{C}$ in the newest submap $n$, the newest submap is at ${}^{S_0}T_{C}\,({}^{S_n}T_{C})^{-1}$, seen from submap 0, by the chain of frames of section 8. Scan matching says where each submap is, seen from the one before (section 8). Around the loop they disagree. A **pose graph** has the submap poses as unknowns, with submap 0 held fixed here, since otherwise the whole map could slide and turn freely (Gao's code fixes none), and each of these relations as a residual,
+
+$$
+\mathbf{e}_{ij} = \big( {}^{W}T_{S_i}^{-1}\, {}^{W}T_{S_j} \big) \ominus \mathbf{z}_{ij} ,
+$$
+
+the difference between where submap $j$ is seen from submap $i$ and what the relation $\mathbf{z}_{ij}$, a pose $(x, y, \theta)$, says; $\ominus$ subtracts the $x$, the $y$ and the heading, wrapped to ±180°. Gao writes it as $\operatorname{Log}\big({}^{W}T_{S_i}^{-1}\, {}^{W}T_{S_j}\, \mathbf{z}_{ij}^{-1}\big)$, where Log turns a pose matrix into three numbers, the heading and a shift that equals $(x, y)$ only when the heading is zero; both are zero exactly when the two agree, and they differ only in how they share out a disagreement. Gauss-Newton over all submap poses spreads the disagreement out.
+
+How much each relation weighs is a choice; a weight says how far the relation is trusted, as the inverse of a variance does in <L n={9} />. Here a relation weighs less the more the robot turned along it, since this odometry's error comes from turning, and the loop's match weighs more than any relation along which the robot turned. With equal weights the 36° of section 9 would be shared out among all relations, the straight ones too, and neighbouring submaps would stay a few degrees apart. Gao's code makes the opposite trade for the turns: it weighs each relation along the chain 10⁴ times a loop match, puts a Cauchy kernel, a cost that grows slowly for large errors, on loop matches, and drops those that still disagree after optimizing. Cartographer's graph also holds the pose of every scan, so the scans inside a submap can move too. <L n={18}>Lecture 18</L> builds pose graphs in full.
+
+The figure starts where the drive of section 8 ends, side by side: without loop closure the doubled walls stay; with it, loop closure has found submap 0, and the pose graph has moved every submap so that the walls are single again. As in section 8, the scans sit at their true poses inside each submap, in place of scan matching.
+
+</Section>
