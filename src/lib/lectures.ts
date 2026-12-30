@@ -2,7 +2,7 @@ export interface Lecture { slug?: string; title: string; summary: string; part?:
 
 /** The lectures of the MuJoCo course, in order. */
 export const lectures: Lecture[] = [
-  { slug: '1-model-and-pd', title: 'Meet MuJoCo', summary: 'MJCF, the simulation loop and joint-space PD control, on a wheeled biped you can tune live.' },
+  { slug: '1-model-and-pd', title: 'PD control', summary: 'A control loop that makes a wheeled biped stand: PD control of its joints, then of its tilt with the IMU and the wheels.' },
   { slug: '2-integrators', title: 'Numerical integrators', summary: 'Six explicit and implicit methods on the same system: energy drift, order of accuracy and stiffness.' },
   { slug: '3-optimization', title: 'Constrained optimization', summary: 'The KKT conditions, Newton’s method and line search, used to find a standing pose for the biped.' },
   { slug: '4-lqr', title: 'LQR', summary: 'Linearize, solve the Riccati equation and balance the biped. Then push it.' },
