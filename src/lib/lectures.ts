@@ -36,7 +36,7 @@ export const slamLectures: Lecture[] = [
   { part: 2, slug: 'preintegration', soon: true, title: 'Preintegration', summary: 'The same fusion solved as a graph, with the IMU readings between two poses added up once.' },
   { part: 2, slug: 'point-clouds', soon: true, title: 'Point clouds', summary: 'Nearest neighbours with grids and k-d trees, and fitting lines and planes to points.' },
   { part: 2, slug: '2d-mapping', was: ['14-2d-mapping'], title: '2D LiDAR mapping', summary: 'Matching scans three ways, occupancy grids in submaps, and closing the loop coarse to fine, on a floor.' },
-  { part: 2, slug: '3d-odometry', soon: true, title: '3D LiDAR odometry', summary: 'ICP, NDT, feature and direct odometry, deskew, and a LiDAR with an IMU, loosely coupled.' },
+  { part: 2, slug: '3d-odometry', title: '3D LiDAR odometry', summary: 'ICP, NDT, feature and direct odometry, deskew, and a LiDAR with an IMU, loosely coupled. First draft: NDT only.' },
   { part: 2, slug: 'fast-lio', was: ['16-fast-lio'], title: 'FAST-LIO', summary: 'Tightly coupled LiDAR-inertial odometry: one iterated error-state filter per scan, feature points against planes and lines, and a gain the size of the state.' },
   { part: 2, slug: 'fast-lio2', was: ['17-fast-lio2'], title: 'FAST-LIO2', summary: 'FAST-LIO with every raw point instead of features, the extrinsics in the state, and a map kept in an ikd-Tree that grows.' },
   { part: 2, slug: 'offline-mapping', soon: true, title: 'Building a map offline', summary: 'Keyframes, a pose graph, loop detection, and the map exported.' },
