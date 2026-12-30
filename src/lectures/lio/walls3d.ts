@@ -13,20 +13,27 @@ type V3 = [number, number, number];
 const { cos, sin, min, max, abs, hypot, atan2, PI } = Math, D = PI / 180;
 const noise = (k: number) => { const s = sin(k * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
 export const TOP = 34, BOTTOM = 28;
-const ease = (x: number) => { const c = min(1, max(0, x)); return c * c * (3 - 2 * c); };
+export const ease = (x: number) => { const c = min(1, max(0, x)); return c * c * (3 - 2 * c); };
 
-export function view(box: HTMLElement, overlay: string, fov: number) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(min(devicePixelRatio, 2));
-  renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none';
-  box.prepend(renderer.domElement);
+const makeRenderer = () => {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  r.setPixelRatio(min(devicePixelRatio, 2));
+  r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none';
+  return r;
+};
+let gl: THREE.WebGLRenderer | null = null;
+/** A 3D view in `box`; `shared` views draw on one renderer, moved into the box being drawn, because a browser allows only a few WebGL contexts, so only one of them may be drawn at a time. */
+export function view(box: HTMLElement, overlay: string, fov: number, shared = false) {
+  const renderer = shared ? (gl ??= makeRenderer()) : makeRenderer();
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 60); camera.up.set(0, 0, 1);
-  const controls = new OrbitControls(camera, renderer.domElement);
+  const controls = new OrbitControls(camera, shared ? box : renderer.domElement);
+  if (shared) box.style.cursor = 'grab';
   controls.enableZoom = controls.enablePan = false; controls.enableDamping = true; controls.maxPolarAngle = 1.5;
   /** Sizes the renderer to the box and gives the overlay to label on, or nothing while the box is hidden. */
   const frame = () => {
     const w = box.clientWidth, h = box.clientHeight, r = renderer.getPixelRatio();
     if (!w || !h) return null;
+    if (renderer.domElement.parentElement !== box) box.prepend(renderer.domElement);
     if (renderer.domElement.width !== Math.round(w * r) || renderer.domElement.height !== Math.round(h * r)) renderer.setSize(w, h, false);
     controls.update();
     return { w, h, vh: h - TOP - BOTTOM, g: canvas(overlay).g };
@@ -56,7 +63,7 @@ function rod(scene: THREE.Scene, color: string, r: number) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 12), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.4 })); scene.add(m);
   return { m, set: (a: THREE.Vector3, b: THREE.Vector3) => { const d = b.clone().sub(a); m.position.copy(a).addScaledVector(d, 0.5); m.scale.y = max(d.length(), 1e-3); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); } };
 }
-const points = (n: number, color: string, size: number) => {
+export const points = (n: number, color: string, size: number) => {
   const pos = new Float32Array(3 * n), geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const p = new THREE.Points(geo, new THREE.PointsMaterial({ color, size })); p.frustumCulled = false;
   return { p, pos, geo };
