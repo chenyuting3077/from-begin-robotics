@@ -20,7 +20,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
   <p class="cap"><b>Each camera frame runs the same loop: the IMU predicts, the LiDAR corrects, then the camera corrects again, and both write into one map.</b> The blocks light up in turn; drag the slider or press pause to stop.</p>
 </div>
 <div class="panel snug" id="timePanel" hidden>
-  <canvas class="fill" id="timeFig" style="--ar:1.9" role="img" aria-label="A time line with camera images, IMU readings and LiDAR points; the points between two images form one scan, the IMU state is carried from one image to the next, and every point is moved to the time of the second image"></canvas>
+  <canvas class="fill" id="timeFig" style="--ar:1.7" role="img" aria-label="A time line with camera images, IMU readings and LiDAR points; the points between two images form one scan, the IMU state is carried from one image to the next, and every point is moved to the time of the second image"></canvas>
   <div class="ctrl"><button class="play" data-play="time" aria-label="Pause" set:html={PAUSE} /><Slider id="clock" label="Time" min={0} max={100} value={40} /></div>
   <div class="now"><p id="timeNow" aria-live="polite"></p></div>
   <p class="cap"><b>The LiDAR stream is cut at each image, so a scan and an image end at the same moment.</b> It plays by itself; drag the slider or press pause to stop.</p>

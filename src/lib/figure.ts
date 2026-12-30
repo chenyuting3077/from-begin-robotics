@@ -33,6 +33,30 @@ export const label = (g: Ctx, en: string, [x, y]: Point, color: string, align: C
   const w = g.measureText(text).width;
   record(g, text, align === 'center' ? x - w / 2 : align === 'right' || align === 'end' ? x - w : x, y - px / 2, w, px);
 };
+const HINT = '↻ drag to turn', keyText = ([mark, text]: string[]) => `${mark} ${text}`;
+/** The rows of 20 px that the keys under a 3D scene need: one more than the keys when the last key would run into the drag hint. */
+export function keyRows(g: Ctx, keys: string[][], w: number) {
+  if (!keys.length) return 0;
+  g.font = font(14, '700');
+  return keys.length + (g.measureText(t(keyText(keys[keys.length - 1]))).width + g.measureText(t(HINT)).width + 40 > w ? 1 : 0);
+}
+export function drawKeys(g: Ctx, keys: [mark: string, text: string, color: string][], rows: number, w: number, h: number) {
+  keys.forEach((k, i) => label(g, keyText(k), [14, h - 14 - (rows - 1 - i) * 20], k[2], 'left'));
+  label(g, HINT, [w - 14, h - 14], GREY, 'right');
+}
+export function inside(g: Ctx, text: string, [x, y]: Point, w: number, h: number): Point {
+  g.font = font(14, '700');
+  const half = g.measureText(t(text)).width / 2 + 2;
+  return [Math.min(w - half, Math.max(half, x)), Math.min(h - 9, Math.max(9, y))];
+}
+export function spread(g: Ctx, tags: { text: string; at: Point }[]) {
+  g.font = font(14, '700');
+  const half = tags.map(({ text }) => g.measureText(t(text)).width / 2 + 3);
+  tags.forEach((a, i) => tags.slice(0, i).forEach((b, k) => {
+    const dy = a.at[1] - b.at[1];
+    if (Math.abs(a.at[0] - b.at[0]) < half[i] + half[k] && Math.abs(dy) < 18) a.at[1] = b.at[1] + (dy < 0 ? -18 : 18);
+  }));
+}
 /** Words followed by symbols of the equations, such as `c`, `p^B` or `q_1 + q_2`; `dots` marks the second derivative. */
 export function named(g: Ctx, words: string, symbols: string, [x, y]: Point, color: string, dots = false) {
   const math = (size: number) => `italic 700 ${size}px KaTeX_Math, serif`, runs: [font: string, text: string, down: number][] = words ? [[font(14, '700'), `${words} `, 0]] : [];

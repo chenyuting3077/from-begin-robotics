@@ -115,7 +115,7 @@ export function inverseFigure() {
   $('front').onclick = () => { behind = false; show(); };
   show();
   return () => {
-    const { g, P } = side('inverseFig', 0.04, 0.2), to = target(), q = anglesFor(to, behind), other = anglesFor(to, !behind);
+    const { g, w, P } = side('inverseFig', 0.04, 0.2), to = target(), q = anglesFor(to, behind), other = anglesFor(to, !behind);
     drawReach(g, P);
     if (q && other) {
       drawLeg(g, P, other, '#3a3a3a', false);
@@ -127,7 +127,9 @@ export function inverseFigure() {
     }
     label(g, 'hip', plus(P([0, 0]), [24, 0]), WHITE, 'left');
     g.strokeStyle = BLUE; g.lineWidth = 3; g.beginPath(); g.arc(...P(to), 15, 0, 7); g.stroke();
-    label(g, 'the foot must be here', plus(P(to), [26, 0]), BLUE, 'left');
+    const left = P(to)[0] > w / 2;
+    const reachY = P([0, -L1 - L2])[1] + 18, dy = P(to)[1] - reachY;
+    label(g, 'the foot must be here', [P(to)[0] + (left ? -26 : 26), abs(dy) < 18 ? reachY + (dy < 0 ? -18 : 18) : P(to)[1]], BLUE, left ? 'right' : 'left');
   };
 }
 
@@ -136,12 +138,16 @@ function drawReach(g: Ctx, P: View, at: Point = [0, -L1 - L2]) {
   label(g, 'as far as the leg reaches', plus(P(at), [0, 18]), '#777');
 }
 const along = (a: Angles, b: Angles, u: number): Angles => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-function drawColumns(g: Ctx, P: View, q: Angles, apart = 0) {
+function drawColumns(g: Ctx, P: View, q: Angles) {
   const foot = footAt(q);
+  let before: Point | null = null;
   columns(q).forEach((c, i) => {
     const [x, y] = P(plus(foot, c, 0.35));
     arrow(g, P(foot), [x, y], GREEN);
-    label(g, i ? 'knee' : 'hip', [x + 10, y + i * apart], GREEN, 'left');
+    const at: Point = [x + 10, y];
+    if (before && abs(x + 10 - before[0]) < 45 && abs(y - before[1]) < 16) at[1] = before[1] + (y < before[1] - 2 ? -16 : 16);
+    label(g, i ? 'knee' : 'hip', at, GREEN, 'left');
+    before = at;
   });
 }
 
@@ -256,6 +262,6 @@ export function dampingFigure() {
     g.strokeStyle = BLUE; g.lineWidth = 3; g.beginPath(); g.arc(...P(target), 9, 0, 7); g.stroke();
     label(g, 'target, 1 cm up', plus(P(target), [-24, -4]), BLUE, 'right');
     label(g, 'hip', plus(P([0, 0]), [24, 0]), WHITE, 'left');
-    drawColumns(g, P, q, 18);
+    drawColumns(g, P, q);
   };
 }

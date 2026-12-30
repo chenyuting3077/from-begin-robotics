@@ -6,7 +6,7 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { canvas } from '../../lib/canvas';
 import { BLUE, GREEN, GREY, ORANGE, WHITE, YELLOW } from '../../lib/colors';
-import { label } from '../../lib/figure';
+import { drawKeys, inside, keyRows, label } from '../../lib/figure';
 import { robot } from '../what-is-slam/figure';
 
 const { cos, sin, acos, min, max, PI } = Math, D = PI / 180, H = 2.2, LONG = 1.9, SIZE = 1.8, FLOOR = 0.2 * SIZE;
@@ -128,7 +128,7 @@ export function createRotationView() {
       tags.push(['map x', X.clone().multiplyScalar(4.1).add(C), GREY], ['map y', Y.clone().multiplyScalar(4.05).add(C), GREY]);
       const f1 = (n: number) => n.toFixed(1).replace('-', '−'), f2 = (n: number) => (n < -0.005 ? '−' : '') + Math.abs(n).toFixed(2), side = (text: string, at: THREE.Vector3, down: number, c: string, right = 1.35) => tags.push([text, at.clone().add(new THREE.Vector3(right, -down, 0.3)), c]);
       const named = (n: string, d: THREE.Vector3) => s === 'walk' ? `${n} = (${f2(d.x)}, ${f2(d.y)})` : n;
-      tags.push([named('base_link x', bx), (s === 'walk' ? bx.clone().multiplyScalar(0.5).addScaledVector(by, -0.7) : bx.clone().multiplyScalar(arm + 0.55).addScaledVector(by, -0.3)).add(C), ORANGE], [named('base_link y', by), by.clone().multiplyScalar(arm + 0.4).addScaledVector(bx, 0.35).add(C), GREEN]);
+      tags.push([named('base_link x', bx), (s === 'walk' ? new THREE.Vector3(0.6, -1.05, 0) : bx.clone().multiplyScalar(arm + 0.55).addScaledVector(by, -0.3)).add(C), ORANGE], [named('base_link y', by), by.clone().multiplyScalar(arm + 0.4).addScaledVector(bx, 0.35).add(C), GREEN]);
       if (s === 'grids') {
         side('map: (1, 3)', crateAt, 0, GREY, 2.0); side(`LiDAR: ${f2(u)} ahead, ${f2(Math.abs(v))} ${v < 0 ? 'right' : 'left'}`, crateAt, 0.42, WHITE, 2.0);
         title = 'One crate, read in two grids';
@@ -236,20 +236,18 @@ export function createRotationView() {
     }));
     if (s === 'average') AXES.forEach((a, i) => tags.push([['x', 'y', 'z'][i], a.clone().applyMatrix4(average(t)).multiplyScalar(LONG + 0.25).add(C), COLORS[i]]));
 
-    const top = 36, bottom = keys.length * 20 + 22, vh = h - top - bottom;
+    const { g } = canvas(overlay), rows = keyRows(g, keys, w), top = 36, bottom = rows * 20 + 22, vh = h - top - bottom;
     renderer.setViewport(0, bottom, w, vh); camera.aspect = w / vh; camera.updateProjectionMatrix();
     for (const l of [trail, trail2, ray, tangent, legX, legY, turn, dropX, dropY]) l.material.resolution.set(w, vh);
     controls.update(); renderer.render(scene, camera);
-    const { g } = canvas(overlay);
     label(g, title, [w / 2, 18], WHITE);
     for (const [text, at, c] of tags) {
       const q = at.clone().project(camera), p: [number, number] = [(q.x + 1) * w / 2, top + (1 - q.y) * vh / 2];
-      if (text.length > 1) { label(g, text, p, c); continue; }
+      if (text.length > 1) { label(g, text, inside(g, text, p, w, h), c); continue; }
       g.font = 'italic 700 20px KaTeX_Math, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c;
       g.fillText(text, ...p);
     }
-    keys.forEach(([mark, text, c], i) => label(g, `${mark} ${text}`, [14, h - 14 - (keys.length - 1 - i) * 20], c, 'left'));
-    label(g, '↻ drag to turn', [w - 14, h - 14], GREY, 'right');
+    drawKeys(g, keys, rows, w, h);
     return shown ?? R;
   };
 }
