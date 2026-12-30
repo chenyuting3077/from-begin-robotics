@@ -11,6 +11,15 @@
 
 每講中文版實際用的譯名，一講一小節；理由與出處見下方各表。
 
+### LiDAR SLAM 第 15 講（NDT）
+
+| English | 中文 | 依據 |
+|---|---|---|
+| voxel | 體素 | 樂詞網（計量學「[立]體[像]素」的省略形） |
+| mean | 平均值 | 樂詞網（數學） |
+| standard deviation | 標準差 | 樂詞網（數學） |
+| Gaussian distribution | 高斯分布 | 樂詞網（數學） |
+
 ### LiDAR SLAM 第 16 講（FAST-LIO）
 
 | English | 中文 | 依據 |
@@ -356,6 +365,7 @@
 | loop closure | **迴路封閉** | 電子工程名詞、電機工程名詞 | 環線閉合差（測量學，閉合誤差義）。**衝突**：電子工程「迴路封閉」vs 電機工程「環路閉合」，皆為電路語意，非 SLAM 回環義。採「迴路封閉」；SLAM 慣稱「迴環偵測」未驗證，建議交由使用者定奪 | — | https://terms.naer.edu.tw/detail/14849930c1cfa61c5d7b8f9bfb326403/<br>https://terms.naer.edu.tw/detail/cd57d401f25ff6e28d082c2d00b3e243/ |
 | odometry drift | **里程計漂移** | 電子計算機名詞、通訊工程 | 飄移；偏移；偏流（航空太空）；漂移；飄移（生產自動化）。**衝突**：採「漂移」——通訊工程、電子計算機；整詞建議 | — | https://terms.naer.edu.tw/detail/a8b9f682f55f96aeedd995bd8899157a/<br>https://terms.naer.edu.tw/detail/2d98be3df272e6090f9a51358c199648/ |
 | solid-state（補充） | **固態** | 電機工程名詞、電子工程名詞 | — | — | https://terms.naer.edu.tw/detail/c6b0229d23f4919e026e6bf75f8be6db/<br>https://terms.naer.edu.tw/detail/3261f94ed4aa15072f408b6a4c77b376/ |
+| voxel | **體素** | 計量學名詞 | 計量學名詞「[立]體[像]素」，方括號內的字可省，即「體素」；體元（測繪學、地理資訊系統）；立體像素（海洋科技、新聞傳播）；三維像素（電子計算機）。**衝突**：測繪學較近 SLAM，但「體素」同為樂詞網條目，使用者選定（12-29） | — | https://terms.naer.edu.tw/detail/275e7e29161c0574933209bf9b7abb78/<br>https://terms.naer.edu.tw/detail/22f50d70008613fb70ff0391fc85f42a/ |
 
 ## 數學
 
@@ -384,6 +394,9 @@
 | state vector（補充） | **狀態向量** | 數學名詞、電子工程名詞 | — | — | https://terms.naer.edu.tw/detail/6247e83534638bb9a103bc88db6001c1/<br>https://terms.naer.edu.tw/detail/0f7439b760abbaef141a66a7b63d021b/ |
 | state transition matrix（補充） | **狀態轉移矩陣** | 數學名詞 | 轉移矩陣（數學名詞） | — | https://terms.naer.edu.tw/detail/5ea47137221f15b3dded2944e3195d2d/ |
 | optimization（補充） | **最佳化** | 數學名詞、航空太空名詞、電子工程名詞 | 優還化；最適化（力學）。避免：優化、最優化（大陸；黃敬群筆記亦列為避免） | optimize 一節：「最佳化」；「優化」與 improve 難區隔，建議用「改善、提升」 → [[it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary)] | https://terms.naer.edu.tw/detail/513736af7f43e89302cf9b09248dcb82/<br>https://terms.naer.edu.tw/detail/daa7e7030effd032b0a044991cb07dae/<br>https://terms.naer.edu.tw/detail/df01da373725dbac83678705e5283b1f/ |
+| mean | **平均值** | 數學名詞 | 數學名詞「[平]均數；[平]均值」；均值（工業工程）；平均數（經濟學） | — | https://terms.naer.edu.tw/detail/ad070f1928366248b035967e15089dc2/ |
+| standard deviation | **標準差** | 數學名詞 | 標準偏差（動物學、海洋科技） | — | https://terms.naer.edu.tw/detail/1f0e3fdb33169647c31943aa86a52a0c/ |
+| Gaussian distribution | **高斯分布** | 數學名詞 | 數學名詞「高斯分布；高斯分配」；常態分布（天文學）；高斯分配（經濟學、工業工程） | — | https://terms.naer.edu.tw/detail/3586db3ad8a2209d34369e22d3475d13/ |
 
 > 欄位說明：標「組合詞」「整詞樂詞網查無」「建議（無官方出處）」的列，「樂詞網領域」與「出處」指組成詞的條目，不是整詞。
 
