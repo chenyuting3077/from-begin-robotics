@@ -1,0 +1,81 @@
+---
+/** The route of the MuJoCo course; pointing at a lecture shows why it is there, what it covers and what the reader leaves with. */
+import { link } from '../../lib/link';
+import { lectures } from '../../lib/lectures';
+import { duties } from './data';
+import { art } from './art';
+const stops = lectures.map((l, i) => ({ ...l, ...duties[i], n: i + 1 }));
+const W = 220, H = 168, X = (c: number) => c * 255, TOP = 34, UP = 296, LOW = 522, F = (UP + LOW) / 2;
+/** Second row: the box in front of the split, then the columns of the two roads, of lecture 8 and of lectures 9 and 10. */
+const BOX = 172, BOXH = 148, C5 = 246, C6 = 484, C7 = (C5 + C6) / 2, C8 = 772, C9 = 1020;
+const at: Record<number, [number, number]> = { 1: [X(1), TOP], 2: [X(2), TOP], 3: [X(3), TOP], 4: [X(4), TOP], 5: [C5, UP], 6: [C6, UP], 7: [C7, LOW], 8: [C8, F], 9: [C9, UP], 10: [C9, LOW] };
+/** The box where the road splits, as an end of an arrow. */
+const FORK = -1;
+const mid = (y: number) => y + H / 2, M = mid(F), END = C6 + W + 12;
+const edges: [number, number, string][] = [
+  [0, 1, `M${W} ${mid(TOP)}H${X(1)}`], ...[2, 3, 4].map(n => [n - 1, n, `M${X(n - 1) + W} ${mid(TOP)}H${X(n)}`] as [number, number, string]),
+  [4, FORK, `M${X(4) + W / 2} ${TOP + H}V230H${BOX / 2}V${M - BOXH / 2}`],
+  [FORK, 5, `M${BOX} ${M}C${BOX + 48} ${M} ${C5 - 48} ${mid(UP)} ${C5} ${mid(UP)}`], [5, 6, `M${C5 + W} ${mid(UP)}H${C6}`], [6, 8, `M${C6 + W} ${mid(UP)}H${END}C${END + 36} ${mid(UP)} ${C8 - 40} ${M - 12} ${C8} ${M - 12}`],
+  [FORK, 7, `M${BOX} ${M}C${BOX + 48} ${M} ${C5 - 48} ${mid(LOW)} ${C5} ${mid(LOW)}H${C7}`], [7, 8, `M${C7 + W} ${mid(LOW)}H${END}C${END + 36} ${mid(LOW)} ${C8 - 40} ${M + 12} ${C8} ${M + 12}`],
+  [8, 9, `M${C8 + W} ${M}H${C9 - 14}V${mid(UP)}H${C9}`], [9, 10, `M${C9 + W / 2} ${UP + H}V${LOW}`],
+];
+const stages: [number, number, string][] = [[X(1), TOP, 'Make it move'], [X(3), TOP, 'Keep it upright'], [C9, UP, 'Or let it learn by trying']];
+const roads: [number, string][] = [[UP, 'A. How to move its legs'], [LOW, 'B. How not to fall']];
+---
+<header><div><h1>MuJoCo course</h1>
+<p class="goal"><b>Where you end up</b>A two-legged robot that walks in simulation, and stays up when you push it.</p><p class="mute">You need basic Python, matrix multiplication and derivatives. No control theory, no robotics.</p></div>
+<img src={link('/open-duck-mini/duck.webp')} alt="The Open Duck Mini, a small robot on two legs" /></header>
+<svg class="map" viewBox="-2 0 1244 706" role="group" aria-label="Map of the course">
+  <defs><marker id="mapTip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke" /></marker></defs>
+  {stages.map(([x, y, t]) => <text class="stage" x={x} y={y - 12}>{t}</text>)}
+  <foreignObject x="0" y={TOP} width={W} height={H}><div class="note"><b>First, easy: on wheels</b>It only has to balance.</div></foreignObject>
+  <foreignObject x="0" y={M - BOXH / 2} width={BOX} height={BOXH}><div class="note fork"><b>Then, harder: on legs</b>It must learn two things at once.</div></foreignObject>
+  {roads.map(([y, name]) => <><rect class="road" x={C5 - 12} y={y - 36} width={END - C5 + 12} height={H + 48} rx="18" /><text class="roadName" x={C5} y={y - 13}>{name}</text></>)}
+  <text class="roadName" x={C8} y={F - 13}>A + B: it walks</text>
+  {edges.map(([a, b, d]) => <path class="edge" data-a={a} data-b={b} d={d} marker-end="url(#mapTip)" />)}
+  {stops.map(s => { const [x, y] = at[s.n]; return (
+    <a class:list={['node', { soon: !s.slug, end: s.n === 10 }]} data-n={s.n} href={s.slug ? link(`/mujoco/${s.slug}/`) : undefined} tabindex="0" {...{ transform: `translate(${x} ${y})` }}>
+      <rect width={W} height={H} rx="14" /><svg x="44" y="8" width="132" height="83" viewBox="0 0 160 100"><Fragment set:html={art[s.n]} /></svg>
+      <text class="no" x="14" y="112">{s.n}{s.slug ? '' : ' · planned'}</text><text class="name" x="14" y="133">{s.title}</text><text class="ask" x="14" y="154">{s.ask}</text>
+    </a>); })}
+</svg>
+<div class="duty" aria-live="polite">
+  <dl><div><dt>Why you need it</dt><dd id="dutyWhy"></dd></div><div><dt>What it covers</dt><dd id="dutyCovers"></dd></div><div><dt>You leave with</dt><dd id="dutyGives"></dd></div></dl>
+</div>
+<ol class="small">
+{stops.map(s => <li><a href={s.slug ? link(`/mujoco/${s.slug}/`) : undefined}><b>{s.n}. {s.title}{s.slug ? '' : ' · planned'}</b><span>{s.ask}</span>{s.why}</a></li>)}
+</ol>
+<style>
+  header{display:grid;grid-template-columns:1fr 280px;gap:40px;align-items:center;margin-top:-4px}header img{width:100%;height:270px;object-fit:contain}
+  .goal{font-size:28px;line-height:1.35;max-width:24ch;color:#fff}.goal b{display:block;margin-bottom:6px;font-size:18px;color:var(--g)}.mute{color:var(--mute)}
+  .map{display:block;width:100%;margin-top:8px;overflow:visible}
+  .stage{fill:var(--mute);font-size:15px;font-weight:600}
+  .edge{fill:none;stroke:#666;stroke-width:2.5;transition:stroke .15s}.edge.on{stroke:var(--g)}
+  .node{cursor:pointer;outline:none}.node rect:first-child{transition:stroke .15s;fill:var(--bg2);stroke:var(--line);stroke-width:2}
+  .node.soon>rect{stroke-dasharray:7 6;stroke:#666}.node.on>rect{stroke:var(--g)}
+  .no{fill:var(--g);font-size:14px;font-weight:700}.name{fill:#fff;font-size:16px;font-weight:700}.ask{fill:#c4c4c4;font-size:13.5px}
+  .note{height:100%;display:flex;flex-direction:column;justify-content:center;padding:16px;border:2px solid var(--line);border-radius:14px;font-size:16px;line-height:1.4;color:#d9d9d9}.note b{display:block;margin-bottom:8px;color:var(--g);font-size:16px}
+  .note b{color:#fff;line-height:1.35}.fork{border-color:#666}
+  .road{fill:#fff;fill-opacity:.06}
+  .roadName{fill:#fff;font-size:15px;font-weight:700}
+  
+  .duty{margin-top:24px;padding:18px 24px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);min-height:112px}
+  dl{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:0}dt{color:var(--g);font-size:14px;font-weight:600}dd{margin:4px 0 0;font-size:16px;line-height:1.45}
+  .small{display:none;list-style:none;margin:24px 0 0;padding:0}.small a{display:block;padding:16px 18px;margin-bottom:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);color:#d9d9d9;text-decoration:none}.small b,.small span{display:block}.small b{color:#fff}.small span{color:var(--g)}
+  @media(max-width:699px){.map,.duty{display:none}.small{display:block}header{grid-template-columns:1fr 110px;gap:16px}header img{height:170px}.goal{font-size:20px}}
+</style>
+<script>
+  import { $ } from '../../lib/dom';
+  import { duties } from './data';
+  const nodes = [...document.querySelectorAll<SVGElement>('.node')], edges = [...document.querySelectorAll<SVGElement>('.edge')];
+  const show = (n: string) => {
+    const { why, covers, gives } = duties[+n - 1];
+    $('dutyWhy').textContent = why;
+    $('dutyCovers').textContent = covers;
+    $('dutyGives').textContent = gives;
+    for (const e of nodes) e.classList.toggle('on', e.dataset.n === n);
+    for (const e of edges) e.classList.toggle('on', e.dataset.a === n || e.dataset.b === n);
+  };
+  for (const e of nodes) for (const type of ['pointerenter', 'focus']) e.addEventListener(type, () => show(e.dataset.n!));
+  show('1');
+</script>

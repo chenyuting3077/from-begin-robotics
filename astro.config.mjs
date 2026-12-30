@@ -7,7 +7,7 @@ import remarkMath from 'remark-math';
 
 export default defineConfig({
   devToolbar: { enabled: false },
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx(), sitemap({ filter: page => !page.endsWith('/mujoco/8-rl/') })],
   // Vite's dependency bundling moves the script away from its .wasm file.
   vite: { optimizeDeps: { exclude: ['@mujoco/mujoco'] } },
   markdown: {
