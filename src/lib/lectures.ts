@@ -46,7 +46,19 @@ export const slamLectures: Lecture[] = [
   { part: 3, slug: '22-fast-livo2', title: 'FAST-LIVO2', summary: 'A LiDAR, an IMU and a camera in one iterated error-state filter, sharing one map of voxels.' },
 ];
 
-export const courses: Record<string, Lecture[]> = { mujoco: lectures, 'lidar-slam': slamLectures, '3dgs': splattingLectures };
+export const navigationLectures: Lecture[] = [
+  { title: 'The whole system', summary: 'From one sentence to turning wheels: every part, and where it connects.' },
+  { slug: '2-nvblox', zh: true, title: 'nvblox: from depth images to obstacles', summary: 'Depth images become voxels, voxels become a flat map, and the chair nobody told the robot about ends up on the costmap.' },
+  { title: 'The costmap', summary: 'Why a path should keep off the walls, and how much.' },
+  { title: 'A*', summary: 'Finding a way across the map without searching all of it.' },
+  { title: 'MPPI', summary: 'From a path to the next speed command: try many, keep the good ones.' },
+  { title: 'Four wheels that steer', summary: 'The wheels have to turn before the robot can change direction.' },
+  { title: 'ReMEmbR', summary: 'A robot that remembers what it drove past, and where.' },
+  { title: 'The last metre', summary: 'From roughly there to right in front of it.' },
+  { title: 'Tool calling', summary: 'One sentence, several goals, done in order.' },
+];
+
+export const courses: Record<string, Lecture[]> = { mujoco: lectures, 'lidar-slam': slamLectures, '3dgs': splattingLectures, navigation: navigationLectures };
 /** The courses whose own page is also in Chinese. */
 export const zhCourses = ['mujoco'];
-export const courseNames: Record<string, string> = { mujoco: 'Bipedal robot control', 'lidar-slam': 'LiDAR SLAM', '3dgs': '3D Gaussian Splatting' };
+export const courseNames: Record<string, string> = { mujoco: 'Bipedal robot control', 'lidar-slam': 'LiDAR SLAM', '3dgs': '3D Gaussian Splatting', navigation: 'Robot navigation' };

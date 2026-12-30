@@ -310,6 +310,27 @@
 | policy / reward | 策略 (policy)／獎勵 | 樂詞網 policy＝政策、reward＝回饋、獎賞，非此義 |
 | critic | 保留 critic | 樂詞網（評論家、編碼器）非此義 |
 
+### 機器人導航第 2 講（nvblox，12-31 新增，未經使用者定案）
+
+| English | 中文 | 依據 |
+|---|---|---|
+| depth image | 深度影像 | 樂詞網（電子工程、電機工程） |
+| localization | 定位 | 樂詞網（各領域有局部化、在地化等，取定位）；和本表 SLAM「同時定位」一致 |
+| path planning | 路徑規劃 | 樂詞網（電子、機械、電機）；planner 為計畫者、規劃者（指人），改寫「路徑規劃」 |
+| obstacle | 障礙物 | 樂詞網（機械、電機） |
+| truncated | 截斷 | 樂詞網 truncate＝截斷（電子計算機） |
+| signed distance field | 有號距離場 | 樂詞網查無，組合詞；第 16 講的 signed distance 不用術語，這裡是資料結構的名稱 |
+| TSDF / ESDF | 保留縮寫，首次寫全名 | 樂詞網查無 |
+| Euclidean | 歐氏 | 樂詞網 Euclidean distance＝歐氏距離（數學、統計、通訊） |
+| decay | 衰減 | 樂詞網（航空太空）；衰變指核能，不採 |
+| band (of heights) | 高度範圍 | 白話 |
+| free (cell) | 可通行 | 白話 |
+| costmap | 保留 costmap | 樂詞網查無；Nav2 的名稱 |
+| static layer | 靜態層 | 樂詞網 static map＝靜態地圖（測量及圖學），組合詞 |
+| inflation layer | 膨脹層 | inflation 多為通貨膨脹、充氣；和 dilation＝膨脹（核能、地球科學）同義使用，組合詞 |
+| binary mode | 二元模式 | 樂詞網 binary image＝二元影像（電子、電機），組合詞 |
+| margin (around an obstacle) | 安全距離 | 樂詞網 safety distance＝安全距離（電子、機械、電機） |
+
 ## 感測器
 
 | English | 中文（採用） | 樂詞網領域 | 其他譯名／說明 | 黃敬群筆記 | 出處 (URL) |
