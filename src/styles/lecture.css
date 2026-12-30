@@ -96,6 +96,7 @@ button:hover{border-color:#555}
 .flow rect{fill:var(--bg2);stroke:#555}
 .flow text{font:600 15px "Archivo",system-ui;fill:#fff;text-anchor:middle}
 .flow .small{font-size:13px;font-weight:400;fill:#a3a3a3}
+:lang(zh) .flow .small{font-size:15px}
 .flow .g{fill:var(--g);font-weight:700}
 .flow .int{stroke:var(--g);stroke-width:2.5}
 .panel{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px 18px 18px;border:1px solid var(--line);border-radius:16px;background:var(--bg2)}

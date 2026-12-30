@@ -5,6 +5,7 @@ import { drawTorque } from '../../lib/torqueBars';
 import { cartpoleFigure, conditionFigure, convergence, hessianFigure, lineSearchFigure, newtonFigure, steps } from './panels';
 import { createRobotView } from './robotView';
 import { solveStanding } from './standing';
+import './zh';
 
 /** The panel of each section, in order. */
 const PANELS = ['robotPanel', 'conditionPanel', 'newtonPanel', 'searchPanel', 'hessianPanel', 'cartpolePanel', 'robotPanel'];

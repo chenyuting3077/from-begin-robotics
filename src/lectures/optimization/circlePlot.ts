@@ -1,6 +1,7 @@
 /** The contour plot of the small problem: a cost, and a circle to stay on. */
 import { BLUE, GREY } from '../../lib/colors';
 import { contour } from '../../lib/contours';
+import { t } from '../../lib/i18n';
 import { pen, type Point } from '../../lib/svg';
 import { RADIUS, circle } from './problems';
 
@@ -23,9 +24,9 @@ export function plotWindow(width: number, height: number, centre: Point, scale: 
   });
   const [x, y] = px([0, 0]), low = px(LOWEST);
   p.add('circle', { cx: x, cy: y, r: RADIUS * scale, fill: 'none', stroke: BLUE, 'stroke-width': 3 });
-  p.small(x, y + RADIUS * scale + 22, 'constraint c(y) = 0');
+  p.small(x, y + RADIUS * scale + 22, t('constraint c(y) = 0'));
   p.dot(low, 3, { fill: GREY });
-  p.small(low[0], low[1] - 9, 'lowest cost');
+  p.small(low[0], low[1] - 9, t('lowest cost'));
   const background = p.markup();
   return { px, plot: () => { const q = pen(); return { ...q, markup: () => background + q.markup() }; } };
 }

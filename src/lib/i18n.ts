@@ -1,7 +1,7 @@
 /** Shows text in the page's language: the English text is the key into a Chinese table, and `{n}` in a key stands for a number. Usage: addZh({ 'Time': '時間' }); t('Time'). */
 export type Lang = 'en' | 'zh';
 const ZH = new Map<string, string>(), PATTERNS: [RegExp, string][] = [], missing = new Set<string>();
-const NUM = '(-?[\\d.,]+)';
+const NUM = '([-−]?[\\d.,]+)';
 
 export function addZh(table: Record<string, string>) {
   for (const [en, zh] of Object.entries(table)) {

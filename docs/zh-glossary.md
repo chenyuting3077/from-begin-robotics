@@ -291,6 +291,44 @@
 | simulator | 模擬器 | 樂詞網（工業工程、物理學） |
 | base / thigh / calf | 機身／大腿／小腿 | base 查無對應用法，用白話；thigh、calf 為樂詞網（動物學） |
 
+### MuJoCo 第 3 講（12-30 新增，未經使用者定案）
+
+| English | 中文 | 依據 |
+|---|---|---|
+| constraint | 約束 | 樂詞網（核能、數學、大氣）；和「約束最佳化」成對，limit 才寫「限制」 |
+| Lagrange multiplier / Lagrangian | Lagrange 乘子／Lagrange 函數 | 樂詞網（數學：Lagrange乘子）；音譯衝突（拉格朗日、拉格蘭治），保留人名英文，兩個詞成對 |
+| Karush-Kuhn-Tucker (KKT) conditions | KKT 條件 | 樂詞網查無，人名保留英文 |
+| Newton's method | 牛頓法 | 樂詞網（電子工程、通訊工程） |
+| full Newton | 完整牛頓法 | 組合詞，和高斯－牛頓法對照 |
+| regularization | 正則化 | 樂詞網（數學、統計、電子計算機） |
+| backtracking | 回溯 | 用於 backtracking line search |
+| equilibrium / balance point | 平衡點 | 樂詞網 equilibrium point（數學、力學） |
+| cart-pole | 台車與擺桿 | 樂詞網查無，白話；本講的桿子也會下垂，不寫倒單擺 |
+| potential energy | 位能 | 樂詞網（氣象、海洋科技） |
+| friction coefficient | 摩擦係數 | 樂詞網（物理學、力學） |
+| inequality | 不等式 | 樂詞網（數學） |
+| guess (of a solver) | 猜測值 | 白話 |
+| curvature | 曲率 | 樂詞網（核能、氣象） |
+| feedback | 回授 | 樂詞網（核能）；回饋（舞蹈）、反饋（氣象）不採 |
+| solver | 求解器 | 樂詞網作解算器（電機、電力工程），偏指裝置，改用白話 |
+
+### MuJoCo 第 2 講（12-30 新增，未經使用者定案）
+
+| English | 中文 | 依據 |
+|---|---|---|
+| Forward / Backward Euler | 前向／後向 Euler 法 | Euler法：樂詞網（數學）；backward Euler 作反向歐拉（電力工程），改用前向與後向成對 |
+| explicit method | 顯式法 | 樂詞網（數學、電機工程） |
+| midpoint method | 中點法 | 樂詞網（數學） |
+| Runge-Kutta method | Runge-Kutta 法 | 樂詞網（數學）；音譯各領域不一，保留英文 |
+| ordinary differential equation | 常微分方程式 | 樂詞網（測量學） |
+| stability limit | 穩定極限 | 樂詞網（電力工程、電機工程） |
+| stiff equation | 剛性方程式 | 樂詞網（化學工程）；單用「剛性」留給 stiffness |
+| overshoot | 越過（目標、零） | 樂詞網各領域不一（超越量、過調量），改用白話 |
+| numerical damping | 數值阻尼 | 樂詞網查無，組合詞 |
+| energy drift | 能量漂移 | 樂詞網查無，組合詞 |
+| order (of a method) | 階數 | 白話 |
+| semi-implicit | 半隱式 | 和隱式法、顯式法成組 |
+
 ### MuJoCo 課程路線圖（12-30 新增，未經使用者定案）
 
 | English | 中文 | 依據 |

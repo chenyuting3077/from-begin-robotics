@@ -51,8 +51,8 @@ export function buildCentreOfMass(scene: THREE.Scene) {
   return ball;
 }
 
-/** A lit floor with a grid at height `ground`, and a camera that the reader can turn. */
-export function createScene(box: HTMLElement, from: Vec3, to: Vec3, ground = 0) {
+/** A lit floor with a grid at height `ground`, and a camera that the reader can turn. Boxes narrower than `aspect` see as much from left to right as one of that aspect. */
+export function createScene(box: HTMLElement, from: Vec3, to: Vec3, ground = 0, aspect = 0) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -83,6 +83,7 @@ export function createScene(box: HTMLElement, from: Vec3, to: Vec3, ground = 0) 
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(33 / 2)) * Math.max(1, aspect / camera.aspect)));
     camera.updateProjectionMatrix();
   };
   new ResizeObserver(resize).observe(box);

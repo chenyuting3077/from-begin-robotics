@@ -1,0 +1,38 @@
+/** Chinese for the figures of lecture 3 of the MuJoCo course; the terms follow docs/zh-glossary.md. */
+import { addZh } from '../../lib/i18n';
+import '../zh';
+
+addZh({
+  'All forces cancel': '所有的力互相抵消', Height: '高度', Weight: '重量', 'Ground force': '地面的力',
+  'Residual at this height': '這個高度的殘差', Thigh: '大腿', Calf: '小腿',
+  'Motor torque, left leg': '左腿的馬達力矩', 'max 23.7 Nm': '最大 23.7 Nm',
+  'Full Newton': '完整牛頓法', 'Gauss-Newton': '高斯－牛頓法', '{n} steps': '{n} 步', fails: '失敗',
+  'Residual at every iteration for full Newton and Gauss-Newton, at this height': '在這個高度，完整牛頓法與高斯－牛頓法每一步的殘差',
+  'Height is the cost. Stay on the blue circle.': '高度代表成本，只能在藍色的圓上移動',
+  "Contour lines of a cost with a circle. Arrows at a point on the circle show the downhill direction, split into a part along the circle and a part off the circle": '成本的等高線與圓。圓上一點的箭頭表示下坡方向，分成沿著圓與離開圓兩個部分',
+  Move: '移動', '3D': '3D', 'From above': '俯視', downhill: '下坡', 'lowest cost': '成本最低點', 'constraint c(y) = 0': '約束 c(y) = 0', 'cost {n}': '成本 {n}',
+  'Part of downhill points along the circle (green). Slide that way.': '下坡方向還有沿著圓的部分（綠色），往那個方向移動。',
+  'Solution: downhill points straight off the circle. λ = {n}.': '這就是解：下坡方向與圓垂直。λ = {n}。',
+  'Nothing points along the circle here either, but this is the highest point.': '這裡也沒有沿著圓的部分，但這是最高點。',
+  'The lowest point on the circle. Now look from above.': '這是圓上的最低點。接著改成俯視。',
+  'The highest point on the circle.': '這是圓上的最高點。',
+  'Find the lowest point on the circle.': '找出圓上的最低點。',
+  'Newton’s method finds the circle and the lowest point together': '牛頓法同時趨近圓與最低點',
+  "The same cost and circle, with the guesses of Newton's method": '同樣的成本與圓，以及牛頓法的猜測值',
+  'Guess y': '猜測值 y', Residual: '殘差', Guess: '猜測值', '|Residual|': '|殘差|',
+  solution: '解', 'new guess': '新的猜測值', 'first guess': '最初的猜測值', 'Start again': '重新開始', 'Next step': '下一步',
+  'Solving': '求解', 'Residual against the guess, with the tangent that gives the next guess': '殘差與猜測值的關係，以及決定下一個猜測值的切線',
+  'Full steps': '完整步長', 'Line search': '直線搜尋',
+  'guess z': '猜測值 z', 'residual r': '殘差 r', 'full step, rejected': '完整步長，不採用', 'next guess': '下一個猜測值',
+  'next guess: {n}, off the plot': '下一個猜測值：{n}，超出圖外', 'z = {n}, off the plot': 'z = {n}，超出圖外',
+  'Both get there, full Newton in fewer steps': '兩種方法都能求解，完整牛頓法的步數較少',
+  'Residual at every iteration for full Newton and Gauss-Newton, on the circle problem': '圓的問題中，完整牛頓法與高斯－牛頓法每一步的殘差',
+  iteration: '步數', residual: '殘差', solved: '已求解',
+  'Nearest balance point of a cart-pole': '離猜測值最近的平衡點',
+  "A cart-pole at the guessed angle, and at the balance point that Newton's method finds": '台車與擺桿：猜測的角度，以及牛頓法找到的平衡點',
+  guess: '猜測值', 'balance point': '平衡點',
+  'No solution: level with the ground, the line search finds no better point.': '找不到解：桿子呈水平時，直線搜尋找不到更好的點。',
+  'The guess is already a balance point.': '猜測值已經是平衡點。',
+  'Upright, found in {n} steps. The thin lines are the guesses in between.': '找到直立的平衡點，共 {n} 步。細線是過程中的猜測值。',
+  'Hanging, found in {n} steps. The thin lines are the guesses in between.': '找到下垂的平衡點，共 {n} 步。細線是過程中的猜測值。',
+});

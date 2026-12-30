@@ -1,13 +1,14 @@
 /** The standing robot in 3D, with its weight and the forces from the ground. */
 import * as THREE from 'three';
 import { ORANGE, buildCentreOfMass, buildRobot, createScene } from '../../lib/robotScene';
+import { t } from '../../lib/i18n';
 import { poseOf } from './standing';
 
 /** Where the frames of standing.ts are in the list of MuJoCo bodies: trunk, left leg, right leg. */
 const BODY = [1, 6, 7, 8, 3, 4, 5], METRES_PER_NEWTON = 0.0026, HEAD = 0.03, UP = new THREE.Vector3(0, 0, 1);
 
 export function createRobotView(box: HTMLElement) {
-  const view = createScene(box, [0.25, 1.42, 0.36], [0, -0.076, 0.2]);
+  const view = createScene(box, [0.25, 1.42, 0.36], [0, -0.076, 0.2], 0, 0.62);
   const robot = buildRobot(view.scene), com = buildCentreOfMass(view.scene);
   /** An arrow along z from its origin. WebGL draws lines one pixel wide, so the shaft is a cylinder. */
   const arrow = (color: number) => {
@@ -27,8 +28,8 @@ export function createRobotView(box: HTMLElement) {
     };
   };
   const ground = [arrow(0xffffff), arrow(0xffffff)], weight = arrow(ORANGE), ends = [new THREE.Object3D(), new THREE.Object3D()];
-  view.tag('Weight', ends[0], 'com');
-  view.tag('Ground force', ends[1], 'force');
+  view.tag(t('Weight'), ends[0], 'com');
+  view.tag(t('Ground force'), ends[1], 'force');
   const matrix = new THREE.Matrix4();
   return {
     set(z: number[]) {
