@@ -23,7 +23,7 @@ const bannedIn = (text) => banned.filter((w) => text.includes(w));
 
 if (src) {
   const CJK = '[\\u4e00-\\u9fff]';
-  const strip = (l) => l.replace(/\$[^$\n]*\$/g, 'M').replace(/<L n=\{\d+\}\s*\/>/g, '第 9 講').replace(/<[^>]+>/g, '');
+  const strip = (l) => l.replace(/\$[^$\n]*\$/g, 'M').replace(/<L n=\{\d+\}\s*\/>/g, src.endsWith('.zh.mdx') ? '第 9 講' : 'lecture 9').replace(/<[^>]+>/g, '');
   readFileSync(src, 'utf8').split('\n').forEach((line, i) => {
     if (/^(import |\$\$|\\|&|\|)/.test(line.trim())) return;
     const s = strip(line), at = `${src}:${i + 1}`;

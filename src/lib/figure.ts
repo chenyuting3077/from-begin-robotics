@@ -43,7 +43,7 @@ export function named(g: Ctx, words: string, symbols: string, [x, y]: Point, col
   }
   const widths = runs.map(([f, t]) => { g.font = f; return g.measureText(t).width; });
   let at = x - widths.reduce((sum, w) => sum + w, 0) / 2;
-  record(g, `${words} ${symbols}`.trim(), at, y - 12, widths.reduce((sum, w) => sum + w, 0), 22);
+  record(g, `${words} ${symbols.replace(/[_^]/g, '')}`.trim(), at, y - 12, widths.reduce((sum, w) => sum + w, 0), 22);
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#111'; g.fillStyle = color;
   runs.forEach(([f, t, down], i) => {
     g.font = f; g.strokeText(t, at, y + down); g.fillText(t, at, y + down);
