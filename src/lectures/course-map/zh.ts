@@ -24,7 +24,7 @@ addZh({
   'The control loop, the parts of the robot, PD control of the joints and of the tilt.': '控制流程、機器人的零件、關節與傾斜角的 PD 控制。',
   'A robot that stands. After a push it stops, but not where it started.': '能站立的機器人。被推之後會停住，但不會回到原位。',
   'Why do its legs start shaking?': '腿為什麼開始抖動？',
-  'The simulator turns forces into motion with an integration method, one time step after another. With a poor method or step the result is wrong: the same controller, and the legs shake.': '模擬器用積分法，把力一步一步算成動作。方法或時間步長選得不好，結果就不可信：控制器沒有改，腿卻開始抖動。',
+  'The simulator gets the acceleration from the forces, and an integration method turns it into velocity and position, step by step. With a poor method or time step the result is wrong: the same controller, and the legs shake.': '模擬器由力算出加速度，再用積分法一步一步算出速度和位置。積分法或時間步長選得不好，結果就不可信：控制器沒有改，腿卻開始抖動。',
   'Euler, RK4, implicit methods, energy drift, stiffness.': '三種積分法（歐拉法、RK4、隱式法），以及能量漂移與剛性。',
   'A way to choose the integration method and its time step.': '選擇積分法與時間步長的依據。',
   'Which pose can stand still?': '哪個姿勢能靜止站立？',
