@@ -1,0 +1,12 @@
+---
+/** The control loop, pinned above the robot; the blocks of the section on screen light up. */
+import { t, type Lang } from '../../lib/i18n';
+import './zh';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const blocks = [['read', 'Read sensors', 3], ['compute', 'Compute torque', '4, 5'], ['send', 'Send to motors', 3], ['step', 'Simulate 5 ms', 2]];
+---
+<div class="loop" id="loop" hidden role="img" aria-label={t("The loop: read sensors, compute torque, send to motors, simulate 5 ms, and back to the sensors", lang)}>
+  <ol>{blocks.map(([id, name, section]) => <li data-block={id}><i>{section}</i>{t(String(name), lang).replace('5 ms', '5\u00a0ms')}</li>)}</ol>
+  <svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M87.5 0V9H12.5V3" /></svg>
+</div>

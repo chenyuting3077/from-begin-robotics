@@ -1,7 +1,12 @@
+---
+import { t, type Lang } from '../lib/i18n';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+---
 <figure class="chart">
-  <figcaption>Motor torque, left leg</figcaption>
+  <figcaption>{t("Motor torque, left leg", lang)}</figcaption>
   {['Thigh', 'Calf'].map(name => (
-    <div class="bar" id={name.toLowerCase()}><div><span>{name}</span><output /></div><span class="track"><i /></span></div>
+    <div class="bar" id={name.toLowerCase()}><div><span>{t(name, lang)}</span><output /></div><span class="track"><i /></span></div>
   ))}
-  <div class="ends"><span>−23.7 Nm</span><span>max 23.7 Nm</span></div>
+  <div class="ends"><span>−23.7 Nm</span><span>{t("max 23.7 Nm", lang)}</span></div>
 </figure>

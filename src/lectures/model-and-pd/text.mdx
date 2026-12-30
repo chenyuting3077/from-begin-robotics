@@ -1,35 +1,73 @@
+import L from '../../components/L.astro';
 import Section from '../../components/Section.astro';
 import Slider from '../../components/Slider.astro';
-import LiveGains from './LiveGains.astro';
 
 <Section step={1}>
 
-## 1. The model
+## 1. How do we make a robot stand?
 
-A robot is described in **MJCF**, MuJoCo’s XML format. MuJoCo compiles it into two objects:
+This is a robot in **MuJoCo**, a physics simulator. We put it on its wheels and let go. Its legs fold, and it falls.
+
+Nothing is broken. Its motors do nothing until a program tells them what to do. In this lecture we write that program.
+
+First we write the loop that controls the robot and look at its parts. Then we hold its legs still, and keep its body from tipping over.
+
+</Section>
+
+<Section step={2}>
+
+## 2. The control loop
+
+A control program repeats four things:
+
+1. **Read** the sensors.
+2. **Compute** a torque for each motor.
+3. **Send** the torques to the motors.
+4. **Simulate** one short step of physics: 5 ms.
+
+It runs 200 times a second. On the real robot, step 4 is the real world; the rest stays the same.
+
+When the robot fell, nobody did step 2, so every torque was zero. Sections 4 and 5 compute it: first for the legs, then for the balance.
+
+<details>
+<summary>The loop in Python</summary>
+
+```python
+while True:
+    q, dq = data.sensordata[:6], data.sensordata[6:12]
+    data.ctrl[:] = compute_torque(q, dq)
+    mujoco.mj_step(model, data)
+```
+
+`compute_torque` is what sections 4 and 5 fill in.
+
+</details>
+
+</Section>
+
+<Section step={3}>
+
+## 3. The parts of the robot
+
+The loop reads sensors and drives motors. These are parts of the robot, and there are four kinds. Press the buttons in the figure to see each one.
 
 <dl>
-  <dt>`mjModel`</dt><dd>Constants: masses, geometry, joint limits.</dd>
-  <dt>`mjData`</dt><dd>State: `qpos`, `qvel`, `ctrl`, `sensordata`.</dd>
+  <dt>Bodies</dt><dd>The rigid parts, each with a mass and a shape.</dd>
+  <dt>Joints</dt><dd>Where one body turns against another.</dd>
+  <dt>Actuators</dt><dd>The parts that make a robot move, such as motors or hydraulic cylinders. This robot has only motors, which turn a command into a torque.</dd>
+  <dt>Sensors</dt><dd>What the program can measure. The **IMU** in the base measures how the body tilts.</dd>
 </dl>
 
-### MJCF elements
+<details>
+<summary>How does MuJoCo know the parts?</summary>
 
-<dl>
-  <dt>`body`</dt><dd>A rigid link. Nested bodies form the kinematic tree.</dd>
-  <dt>`joint`</dt><dd>A degree of freedom between a body and its parent.</dd>
-  <dt>`geom`</dt><dd>A shape for collision and rendering.</dd>
-  <dt>`inertial`</dt><dd>Mass, centre of mass and inertia of a body.</dd>
-  <dt>`actuator`</dt><dd>Turns `ctrl` into joint torque.</dd>
-  <dt>`sensor`</dt><dd>Writes a measurement to `sensordata`.</dd>
-</dl>
+It reads them from a text file in its own format, **MJCF**. Here is the left calf with its joint, motor and sensor:
 
 ```xml
 <body name="L_calf_link" pos="0 0.0383 -0.18">
   <inertial mass="0.624823" … />
   <joint name="L_calf_joint" axis="0 1 0" range="-3.3 0"/>
   <geom type="box" size="0.025 0.0118 0.065"/>
-  <body name="L_wheel_link"> … </body>
 </body>
 
 <motor name="L_calf" joint="L_calf_joint"
@@ -37,11 +75,14 @@ A robot is described in **MJCF**, MuJoCo’s XML format. MuJoCo compiles it into
 <jointpos name="L_calf_pos" joint="L_calf_joint"/>
 ```
 
-### This robot
+MuJoCo compiles the file into `model`, which never changes, and `data`, which changes at every step: angles, speeds, commands and measurements.
 
-Each leg is a chain of three hinge joints: thigh, calf, wheel. The base is welded to the world, so `nq = nv = nu = 6`.
+</details>
 
-Joints follow the order of the kinematic tree. Actuators follow their own list. Here the two orders differ: **`ctrl[0]` does not drive joint 0**.
+<details>
+<summary>Which number belongs to which joint?</summary>
+
+Joints follow the order of the body tree. Actuators follow their own list. Here the two orders differ: **`ctrl[0]` does not drive joint 0**.
 
 | Index | Joint | Range (rad) | Actuator | Max (Nm) |
 | --- | --- | --- | --- | --- |
@@ -52,16 +93,12 @@ Joints follow the order of the kinematic tree. Actuators follow their own list. 
 | 4 | <i class="dot left" />L_calf | −3.3 to 0 | <i class="dot" />R_calf | 23.7 |
 | 5 | <i class="dot left" />L_wheel | free | <i class="dot" />R_wheel | 3.69 |
 
-Print the names instead of guessing:
+The joint sensors use the actuator order, so `sensordata[i]` and `ctrl[i]` belong to the same joint. In `qpos`, a free base puts 7 more numbers in front: 3 for its position and 4 for its orientation.
 
-```python
-for i in range(model.njnt): print(i, model.joint(i).name)
-for i in range(model.nu):   print(i, model.actuator(i).name)
-```
+</details>
 
-### Sensors
-
-All readings share one flat array, `sensordata`. Joint sensors use the actuator order.
+<details>
+<summary>What is in sensordata?</summary>
 
 | Slice | Reading |
 | --- | --- |
@@ -73,21 +110,12 @@ All readings share one flat array, `sensordata`. Joint sensors use the actuator 
 | 25:28 | Accelerometer, in the IMU frame |
 | 28:37 | IMU position, linear and angular velocity, in the world frame |
 
-### Mass and centre of mass
-
-The total mass is 6.44 kg. With all joints at zero, the centre of mass (CoM) is 0.238 m from the wheel axle. In the target pose of section 3, it is 0.126 m away.
-
-```python
-mujoco.mj_forward(model, data)
-base = model.body("base_link").id
-model.body_subtreemass[base]   # total mass
-data.subtree_com[base]         # CoM, world frame
-```
+</details>
 
 <details>
-<summary>The same with URDF and Pinocchio</summary>
+<summary>The same robot with URDF and Pinocchio</summary>
 
-**URDF** is another XML format for robots, common in ROS. **Pinocchio** is a library that reads it and computes with the robot: where each link is, the CoM, the torque that gravity needs. MuJoCo runs the simulation; Pinocchio helps a controller to calculate.
+**URDF** is another XML format for robots, common in ROS. **Pinocchio** is a library that reads it and computes with the robot: where each link is, the centre of mass, the torque that gravity needs. MuJoCo runs the simulation; Pinocchio helps a controller to calculate.
 
 The course has a [URDF of this robot](https://github.com/morrisx28/mujoco_course/blob/53f7390/robot/pineapple_v0/urdf/quick_bipedal.urdf):
 
@@ -99,112 +127,127 @@ model = pin.buildModelFromUrdf("quick_bipedal.urdf",
 data = model.createData()
 q = pin.neutral(model)             # all joints at zero
 pin.computeTotalMass(model)        # total mass
-pin.centerOfMass(model, data, q)   # CoM
+pin.centerOfMass(model, data, q)   # centre of mass
 ```
 
-`JointModelFreeFlyer()` lets the base move freely. **Do not leave it out here.** Without it, Pinocchio treats the base as a part of the world, and only counts the legs:
-
-| | Mass | CoM to wheel axle |
-| --- | --- | --- |
-| With `JointModelFreeFlyer()` | 6.27 kg | 0.245 m |
-| Without | 3.26 kg | 0.132 m |
-
-The first row is close to MuJoCo, but not equal: the two files of the course do not have exactly the same masses.
+`JointModelFreeFlyer()` lets the base move freely. **Do not leave it out here.** Without it, Pinocchio treats the base as a part of the world, and counts only the legs: 3.26 kg instead of 6.27 kg. MuJoCo gives 6.44 kg, because the two files of the course do not have exactly the same masses.
 
 </details>
 
 </Section>
 
-<Section step={2}>
-
-## 2. The simulation loop
-
-Each iteration does four things:
-
-1. Read `sensordata`.
-2. Compute torques.
-3. Write them to `ctrl`.
-4. Call `mj_step`. It computes contacts and accelerations, then integrates the state over one timestep.
-
-The timestep here is 0.005 s, so the controller runs at 200 Hz. MuJoCo’s default is 0.002 s.
-
-`mj_step` runs as fast as it can. To watch in real time, sleep for the rest of each timestep.
-
-</Section>
-
-<Section step={3}>
-
-## 3. PD control
-
-The actuators are torque motors: they do not accept a target angle. A PD controller turns the position error into torque:
-
-$$
-\tau = k_p(q^* - q) + k_d(\dot{q}^* - \dot{q})
-$$
-
-We hold a fixed pose, so $\dot{q}^* = 0$. The target $q^*$ is 1.27 rad for the thigh, −2.127 rad for the calf and 0 for the wheel. It is drawn in green.
-
-<LiveGains />
-
-### $k_p$: stiffness
-
-<Slider id="kp" label="kp" min={0} max={60} value={10} />
-
-At rest, PD torque must balance gravity. That takes a **steady-state error** of about $\tau_\text{gravity}/k_p$. Gravity puts 0.92 Nm on the calf in the target pose, so the error is about 0.09 rad at $k_p = 10$ and 0.02 rad at 40. At 0, the legs just hang.
-
-### $k_d$: damping
-
-<Slider id="kd" label="kd" min={0} max={2} step={0.1} value={0.1} />
-
-The damping term opposes velocity. Too little gives **overshoot** and a long **settling time**. It does not change the steady-state error. Press Restart after each change to compare from the same start.
-
-| kp | kd | Error (rad) | Overshoot (rad) | Settling (s) |
-| --- | --- | --- | --- | --- |
-| 10 | **0.1** | 0.096 | 1.20 | 0.90 |
-| 10 | **1** | 0.096 | none | 0.39 |
-| 40 | **0.1** | 0.023 | 1.37 | 7.33 |
-| 40 | **1** | 0.023 | 0.18 | 0.20 |
-
-<p class="mute">Calf joint. Settling: the time until the angle stays within 0.05 rad of its final value. At kd = 0.1 the calf hits its joint limit, which caps the overshoot.</p>
-
-### Torque saturation
-
-A motor cannot exceed its limit. The calf starts 2.127 rad from its target, so any $k_p$ above 11 asks for more than 23.7 Nm at first. MuJoCo clips it to `ctrlrange`, and the bar briefly turns orange.
-
-</Section>
-
 <Section step={4}>
 
-## 4. Release the base
+## 4. Hold an angle
 
-A real robot is not welded to the world. Adding `<freejoint/>` to the base gives it six more degrees of freedom:
+We want the legs in the green pose. But a motor does not understand "go to this angle". It only takes a torque.
 
-| | Welded | Free | Added |
-| --- | --- | --- | --- |
-| `nq` | 6 | 13 | position (3), quaternion (4) |
-| `nv` | 6 | 12 | linear (3), angular (3) velocity |
+So we turn the angle into a torque. The further the joint is from its target, the harder the motor pulls it back, like a spring:
 
-<button class="go" id="release">Release the base</button>
+$$
+\tau = k_p\,(q^* - q)
+$$
 
-The PD loop still controls the joints, but the robot does not stay upright. Whatever the gains, it tips over or sinks until its thighs touch the floor.
+- $\tau$: the torque to send to the motor.
+- $q$: the angle of the joint, from its sensor.
+- $q^*$: the target angle. A star always marks a target.
+- $k_p$: how stiff the spring is.
 
-**Holding a pose is not balancing.** The controller only uses joint angles and velocities. Balancing also needs feedback on the tilt of the base, which the IMU measures and this loop ignores.
+A spring alone swings past the target, again and again. So we add a second term that works against the motion, like a brake:
+
+$$
+\tau = k_p\,(q^* - q) - k_d\,\dot q
+$$
+
+- $\dot q$: the speed of the joint. A dot means "how fast it changes".
+- $k_d$: how strong the brake is.
+
+Try both. With $k_d = 0$ the legs keep swinging. Raise $k_d$, and they stop at the pose.
+
+<Slider id="kp" label="kp" min={0} max={60} value={20} />
+<Slider id="kd" label="kd" min={0} max={2} step={0.1} value={0} />
+
+This is **PD control**: P for the *proportional* spring, D for the brake, which uses the *derivative* of the angle, its speed.
+
+A small error remains, because a spring must stretch a little to carry the weight of the leg. A larger $k_p$ makes it smaller.
+
+<details>
+<summary>And the I in PID?</summary>
+
+**PID** adds a third term, the *integral*: it sums the error over time, so the torque grows until the error is gone. We leave it out. The error here is small, and a sum that keeps growing while the robot is blocked or falling pushes hard at the wrong moment.
+
+</details>
+
+<details>
+<summary>Why does the torque bar turn orange?</summary>
+
+A motor has a limit. The calf starts 2.127 rad from its target, so any $k_p$ above 11 asks for more than 23.7 Nm at first. MuJoCo cuts it to the limit, as a real motor would.
+
+</details>
 
 </Section>
 
 <Section step={5}>
 
-## 5. Run it yourself
+## 5. Stand up
 
-Install MuJoCo, then save both files in the same folder.
+Put the robot on the floor with its body level, and keep the same control of the joints. **The legs hold their pose, and the robot still falls.** Every joint is at its angle, but nobody looks at the tilt of the body.
 
-<div class="files"><button id="getXml">Download pineapple_v0.xml</button><button id="getPy">Download hold_pose.py</button></div>
+The IMU measures the tilt $\theta$. If the body tips forward, drive the wheels forward, back under it. This is PD control again, on the tilt instead of a joint:
 
-<pre><code id="script" /></pre>
+$$
+\tau_\text{wheel} = k_p\,(\theta - \theta^*) + k_d\,\dot\theta
+$$
+
+- $\tau_\text{wheel}$: the torque of each wheel motor.
+- $\theta$: the tilt of the body, and $\theta^*$ its target.
+- $\dot\theta$: how fast the body tips over, from the gyroscope in the IMU.
+- $k_p$, $k_d$: as before, but with values of their own.
+
+Press **Joints + tilt**. The robot leans forward a little, and stands.
+
+<Slider id="tiltKp" label="kp of the tilt" min={0} max={80} step={5} value={60} />
+<Slider id="tiltKd" label="kd of the tilt" min={0} max={6} step={0.5} value={3} />
+<Slider id="lean" label="Target tilt θ*" min={0} max={15} value={10} />
+
+Set the target tilt to 0°. The robot falls, although "upright" sounds right. The base is heavier at the back, so it must lean forward by about 10° to bring the centre of mass above the axle.
+
+</Section>
+
+<Section step={6}>
+
+## 6. What PD leaves open
+
+Press **Push**. The robot stays up, but rolls away for metres. The program watches the tilt, not the place.
+
+So the robot stands, with three questions left:
+
+- **Which pose is balanced?** We found 10° by trying. <L n={3}>Lecture 3</L> computes it.
+- **How do we hold the tilt and the place?** PD looks at the tilt only. <L n={4}>Lecture 4</L> uses both.
+- **Which gains are good?** We moved a slider. <L n={4}>Lecture 4</L> computes them.
+
+There is one more, about the simulator itself: we chose a step of 5 ms. Would the robot behave the same with 20 ms? <L n={2}>Lecture 2</L> starts there.
+
+</Section>
+
+<Section step={7}>
+
+## 7. Run it yourself
+
+Install MuJoCo, then save both files in the same folder. The program uses your slider settings.
+
+<div class="files"><button id="getXml">Download pineapple_v0.xml</button><button id="getPy">Download balance.py</button></div>
 
 ```bash
 pip install mujoco
-python hold_pose.py     # on macOS: mjpython hold_pose.py
+python balance.py     # on macOS: mjpython balance.py
 ```
+
+<details>
+<summary>Read balance.py</summary>
+
+<pre><code id="script" /></pre>
+
+</details>
 
 </Section>

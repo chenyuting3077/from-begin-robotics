@@ -1,89 +1,142 @@
-/** Runs the robot, and switches the figure panel as the text scrolls. */
+/** Runs the robot, and switches what it does as the text scrolls. */
 import loadMujoco from '@mujoco/mujoco';
 import { $, input } from '../../lib/dom';
-import { markSection } from '../../lib/stage';
+import { t } from '../../lib/i18n';
+import { signed } from '../../lib/format';
 import { TIMESTEP, robotXml } from '../../lib/pineapple';
+import { markSection } from '../../lib/stage';
 import type { Point } from '../../lib/svg';
 import { drawTorque } from '../../lib/torqueBars';
-import { WINDOW, drawAngle } from './charts';
-import { TARGET, script } from './robot';
-import { createSim } from './simulation';
-import { createView } from './view';
+import { WINDOW, drawHistory } from './charts';
+import { CALF_LIMIT, TARGET, script } from './robot';
+import { createSim, type Mode } from './simulation';
+import { createView, type Look, type Part } from './view';
 
-const MODEL = 1, CONTROL = 3;
-const history: Point[] = [];
-let step = MODEL, started = false;
+const BLOCKS = ['read', 'compute', 'send', 'step'];
+/** In the loop section the robot moves this much slower, so that the walk through the blocks can be followed. */
+const SLOW = 0.1;
+const FALL = 3, BACK = -40;
+const LOOP = 2, PARTS = 3;
 
-function showGains() {
-  const kp = +input('kp').value, kd = +input('kd').value, text: Record<string, string> = { kp: String(kp), kd: kd.toFixed(1) };
-  $('kpv').textContent = text.kp;
-  $('kdv').textContent = text.kd;
-  document.querySelectorAll<HTMLElement>('[data-gain]').forEach(e => { e.textContent = text[e.dataset.gain!]; });
-  $('script').textContent = script(kp.toFixed(1), text.kd);
-  return { kp, kd };
-}
+interface Scene { caption: string; blocks: string[]; look: Look; start: () => void; charts?: 'jointCharts' | 'tiltCharts'; speed?: number; loop?: number }
 
-function save(name: string, text: string) {
+const save = (name: string, text: string) => {
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text]));
   a.href = url;
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-$('getXml').onclick = () => save('pineapple_v0.xml', '<!-- Simplified pineapple_v0. Masses, dimensions and limits: github.com/morrisx28/mujoco_course -->\n' + robotXml(false));
-$('getPy').onclick = () => save('hold_pose.py', $('script').textContent!);
-showGains();
+};
+$('getXml').onclick = () => save('pineapple_v0.xml', '<!-- Simplified pineapple_v0. Masses, dimensions and limits: github.com/morrisx28/mujoco_course -->\n' + robotXml(true));
+$('getPy').onclick = () => save('balance.py', $('script').textContent!);
 
 async function load() {
   try {
     const sim = createSim(await loadMujoco());
     return { sim, view: createView($('view'), sim.targetPose()) };
   } catch (e) {
-    $('msg').textContent = 'The simulation could not start. Reload the page, or try another browser.';
+    $('msg').textContent = t('The simulation could not start. Reload the page, or try another browser.');
     throw e;
   }
 }
 const { sim, view } = await load();
 $('msg').remove();
 
+let part: Part = 'bodies', wheels: Mode = 'joints', section = 0, scene: Scene;
+const angle: Point[] = [], tilt: Point[] = [], rolled: Point[] = [];
+
+const stand = (mode: Mode) => { sim.stand(); sim.mode = mode; };
+const hold = () => { sim.hang(); sim.mode = 'joints'; };
+const balance: Omit<Scene, 'caption'> = { blocks: ['compute'], look: { com: true, follow: true }, start: () => stand(wheels), charts: 'tiltCharts' };
+/** One per `data-step` of the text. */
+const SCENES: Scene[] = [
+  { caption: 'No commands: the motors do nothing', blocks: [], look: { follow: true }, start: () => stand('off'), loop: FALL },
+  { caption: 'The same fall, 10 times slower', blocks: BLOCKS, look: { follow: true }, start: () => stand('off'), speed: SLOW, loop: 1 },
+  { caption: 'The four kinds of parts', blocks: ['read', 'send'], look: {}, start: () => sim.hang(true), speed: 0 },
+  { caption: 'Base held in the air. Green: the target pose', blocks: ['compute'], look: { ghost: true }, start: hold, charts: 'jointCharts' },
+  { ...balance, caption: 'On the floor, nothing holds the base' },
+  { ...balance, caption: 'Push it, and watch where it goes', start: () => { choose('tilt'); stand('tilt'); } },
+  { ...balance, caption: 'What the program shows', start: () => { choose('tilt'); stand('tilt'); } },
+];
+
+function readSliders() {
+  const value = (id: string, digits = 0, unit = '') => { const v = +input(id).value; $(`${id}v`).textContent = v.toFixed(digits) + unit; return v; };
+  sim.kp = value('kp');
+  sim.kd = value('kd', 1);
+  sim.tiltKp = value('tiltKp');
+  sim.tiltKd = value('tiltKd', 1);
+  sim.lean = value('lean', 0, '°');
+  $('script').textContent = script(sim.tiltKp, sim.tiltKd, sim.lean);
+}
 function record() {
-  history.push([sim.time, sim.calf]);
-  while (history[0][0] < sim.time - WINDOW) history.shift();
+  for (const [list, v] of [[angle, sim.calf], [tilt, sim.tilt], [rolled, sim.rolled]] as [Point[], number][]) {
+    list.push([sim.time, v]);
+    while (list[0][0] < sim.time - WINDOW) list.shift();
+  }
 }
-function showRelease() { $('release').textContent = sim.free ? 'Weld it again' : 'Release the base'; }
 function restart() {
-  sim.restart();
-  history.length = 0;
+  scene.start();
+  angle.length = tilt.length = rolled.length = 0;
   record();
-  showRelease();
 }
-function setGains() { Object.assign(sim, showGains()); }
-function findStep() {
-  step = MODEL;
-  document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => { if (s.getBoundingClientRect().top < innerHeight * 0.55) step = +s.dataset.step!; });
-  markSection(step);
-  $('charts').hidden = $('restart').hidden = step < CONTROL;
-  if (step >= CONTROL) started = true;
+const press = (box: string, key: string, value: string) => $(box).querySelectorAll<HTMLElement>('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === value)));
+function choose(mode: Mode) {
+  wheels = mode;
+  press('modes', 'mode', mode);
+}
+function findSection() {
+  let n = 1;
+  document.querySelectorAll<HTMLElement>('[data-step]').forEach(s => { if (s.getBoundingClientRect().top < innerHeight * 0.55) n = +s.dataset.step!; });
+  if (n === section) return;
+  section = n;
+  scene = SCENES[n - 1];
+  markSection(n);
+  $('caption').textContent = t(scene.caption);
+  $('parts').hidden = n !== PARTS;
+  $('loop').hidden = n < LOOP;
+  $('modes').hidden = n !== 5;
+  $('push').hidden = scene.charts !== 'tiltCharts';
+  $('restart').hidden = !scene.charts;
+  for (const id of ['jointCharts', 'tiltCharts']) $(id).hidden = scene.charts !== id;
+  lightLoop(scene.blocks);
+  restart();
+}
+function lightLoop(on: string[]) {
+  document.querySelectorAll<HTMLElement>('#loop li').forEach(b => b.classList.toggle('on', on.includes(b.dataset.block!)));
 }
 
-$('kp').oninput = $('kd').oninput = setGains;
+$('parts').onclick = e => { const p = (e.target as HTMLElement).dataset.part as Part | undefined; if (p) { part = p; press('parts', 'part', p); } };
+$('modes').onclick = e => { const m = (e.target as HTMLElement).dataset.mode as Mode | undefined; if (m) { choose(m); restart(); } };
+for (const id of ['kp', 'kd']) input(id).oninput = readSliders;
+// A new setting starts from the first pose again, or the robot would still be on the floor from the last try.
+for (const id of ['tiltKp', 'tiltKd', 'lean']) input(id).oninput = () => { readSliders(); choose('tilt'); restart(); };
+$('push').onclick = () => sim.push(BACK);
 $('restart').onclick = restart;
-$('release').onclick = () => { if (sim.free) return restart(); sim.release(); showRelease(); };
-addEventListener('scroll', findStep, { passive: true });
-addEventListener('resize', findStep);
-setGains();
-restart();
-findStep();
+addEventListener('scroll', findSection, { passive: true });
+addEventListener('resize', findSection);
+readSliders();
+findSection();
 
-let last = performance.now(), owed = 0;
+let last = performance.now(), owed = 0, walk = 0;
 requestAnimationFrame(function frame(now) {
   requestAnimationFrame(frame);
-  owed = started ? Math.min(0.1, owed + Math.max(0, now - last) / 1000) : 0;
+  const passed = Math.min(0.1, Math.max(0, now - last) / 1000);
   last = now;
+  owed += passed * (scene.speed ?? 1);
   for (; owed >= TIMESTEP; owed -= TIMESTEP) { sim.step(); record(); }
-  view.draw(sim.pose, sim.com, { labels: step === MODEL, showTarget: step >= CONTROL && !sim.free, free: sim.free });
-  if (step < CONTROL || !$('view').clientWidth) return;
-  $('gap').textContent = Math.abs(sim.calf - TARGET[1]).toFixed(2) + ' rad';
-  drawAngle(history, sim.time);
-  drawTorque(sim.torque);
+  if (scene.loop && sim.time > scene.loop) restart();
+  if (section === LOOP) { walk += passed; lightLoop([BLOCKS[Math.floor(walk / 0.6) % 4]]); }
+  if (!$('view').clientWidth) return;
+  view.draw(sim.pose, sim.com, { ...scene.look, part: section === PARTS ? part : undefined });
+  if (scene.charts === 'jointCharts') {
+    $('gap').textContent = Math.abs(sim.calf - TARGET[1]).toFixed(2) + ' rad';
+    drawHistory('plot', angle, sim.time, [-3.6, 0], [{ at: TARGET[1], name: 'target', target: true }, { at: CALF_LIMIT, name: 'joint limit' }]);
+    drawTorque(sim.torque);
+  } else if (scene.charts === 'tiltCharts') {
+    $('tiltNow').textContent = `${signed(sim.tilt.toFixed(0))}°`;
+    $('rolledNow').textContent = `${Math.abs(sim.rolled).toFixed(1)} m`;
+    drawHistory('tiltPlot', tilt, sim.time, [-90, 90], sim.mode === 'tilt' ? [{ at: sim.lean, name: 'target', target: true }] : [{ at: 0, name: 'upright' }]);
+    const far = Math.max(1, ...rolled.map(([, x]) => Math.abs(x)));
+    drawHistory('rolledPlot', rolled, sim.time, [-far, far], [{ at: 0, name: 'start' }]);
+  }
 });
