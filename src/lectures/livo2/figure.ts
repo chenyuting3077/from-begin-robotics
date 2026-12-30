@@ -50,7 +50,7 @@ export function drawLoop(id: string, active: number, code = false) {
 export function drawTimeline(id: string, s: number) {
   const { g, w, h } = canvas(id), l = 96, r = w - 24, t0 = 0.55, t1 = 2.25, x = (t: number) => l + (r - l) * (t - t0) / (t1 - t0);
   const gather = clamp(s / 0.55), fwd = clamp((s - 0.6) / 0.15), back = clamp((s - 0.8) / 0.2), now = 1 + gather;
-  const yCam = h * 0.14, yImu = h * 0.34, yL0 = h * 0.5, yL1 = h * 0.86;
+  const H = h - 26, yCam = H * 0.14, yImu = H * 0.34, yL0 = H * 0.5, yL1 = H * 0.86;
   small(g, 'Camera', [l - 14, yCam], GREEN, 'right'); small(g, 'IMU', [l - 14, yImu], ORANGE, 'right'); small(g, 'LiDAR', [l - 14, (yL0 + yL1) / 2], BLUE, 'right');
   for (const [t, name] of [[1, 't_{k−1}'], [2, 't_k']] as const) {
     line(g, [[x(t), yCam - 16], [x(t), yL1 + 8]], '#444', 1.5, [5, 5]);
@@ -68,7 +68,7 @@ export function drawTimeline(id: string, s: number) {
   if (gather > 0 && gather < 1) line(g, [[x(now), yCam - 16], [x(now), yL1 + 8]], WHITE, 1.5);
   if (gather === 1) label(g, 'scan k: the points between two images', [(x(1) + x(2)) / 2, yL0 - 12], BLUE);
   if (fwd > 0) { arrow(g, [[x(1), yImu - 20], [x(1) + (x(2) - x(1)) * fwd, yImu - 20]], ORANGE, 3); label(g, 'forward propagation', [(x(1) + x(2)) / 2, yImu - 38], ORANGE); }
-  if (back > 0) label(g, 'backward propagation: each point as if measured at tₖ', [(x(1) + x(2)) / 2, yL1 + 40], BLUE);
+  if (back > 0) label(g, 'backward propagation: each point as if measured at tₖ', [w / 2, yL1 + 40], BLUE, 'center', w - 8);
 }
 
 
@@ -270,7 +270,7 @@ function tile(g: Ctx, vals: number[], x: number, y: number, size: number, name: 
   const cell = size / N;
   vals.forEach((v, k) => { const q = Math.round(clamp(v) * 255); g.fillStyle = `rgb(${q},${q},${q})`; g.fillRect(x + (k % N) * cell, y + Math.floor(k / N) * cell, cell + 0.5, cell + 0.5); });
   g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(x, y, size, size);
-  label(g, name, [x + size / 2, y - 14], c); small(g, note, [x + size / 2, y + size + 16], GREY);
+  name.split('\n').reverse().forEach((row, i) => label(g, row, [x + size / 2, y - 14 - i * 18], c)); small(g, note, [x + size / 2, y + size + 16], GREY);
 }
 /** Seen from above: the reference camera, the new one, the wall at angle α, and the plane of the same depth; under it the three patches. */
 export function drawWarp(id: string, alphaDeg: number) {
@@ -289,16 +289,16 @@ export function drawWarp(id: string, alphaDeg: number) {
   label(g, 'the wall', to([P[0] + along[0] * 1.1 + 0.45, 0, P[2] + along[2] * 1.1]), BLUE); label(g, 'same depth', [to([-1.4, 0, 3])[0] - 4, to([0, 0, 3])[1] - 14], YELLOW);
   const { ref, plane, depth } = patches(alphaDeg), size = min(w / 5, h * 0.27), gap = (w - 3 * size) / 4, y = top + 40;
   tile(g, ref, gap, y, size, 'reference patch', WHITE, '');
-  tile(g, plane, gap * 2 + size, y, size, 'warped by the plane', BLUE, `error ${rms(plane, ref).toFixed(3)}`);
-  tile(g, depth, gap * 3 + size * 2, y, size, 'warped by same depth', YELLOW, `error ${rms(depth, ref).toFixed(3)}`);
+  tile(g, plane, gap * 2 + size, y, size, 'warped by\nthe plane', BLUE, `error ${rms(plane, ref).toFixed(3)}`);
+  tile(g, depth, gap * 3 + size * 2, y, size, 'warped by\nsame depth', YELLOW, `error ${rms(depth, ref).toFixed(3)}`);
 }
 /** The same patch in a new image taken with another exposure: as it is, and scaled by the best τ. */
 export function drawExposure(id: string, expo: number) {
   const { g, w, h } = canvas(id), { ref, plane } = patches(30), dim = plane.map(v => v * expo), tau = bestTau(dim, ref), fixed = dim.map(v => v * tau);
   const size = min(w / 5, h * 0.62), gap = (w - 3 * size) / 4, y = (h - size) / 2 + 4;
   tile(g, ref, gap, y, size, 'reference patch', WHITE, '');
-  tile(g, dim, gap * 2 + size, y, size, `new image, exposure ×${expo.toFixed(2)}`, GREY, `error ${rms(dim, ref).toFixed(3)}`);
-  tile(g, fixed, gap * 3 + size * 2, y, size, `times τ = ${tau.toFixed(2)}`, GREEN, `error ${rms(fixed, ref).toFixed(3)}`);
+  tile(g, dim, gap * 2 + size, y, size, `new image,\nexposure ×${expo.toFixed(2)}`, GREY, `error ${rms(dim, ref).toFixed(3)}`);
+  tile(g, fixed, gap * 3 + size * 2, y, size, `times\nτ = ${tau.toFixed(2)}`, GREEN, `error ${rms(fixed, ref).toFixed(3)}`);
 }
 
 const robot = (g: Ctx, [x, y]: Pt, s: number, c: string, fill = true) => {
@@ -329,9 +329,9 @@ function sensorsIn(g: Ctx, [cx, cy]: Pt, s: number, step: number, t: number) {
 /** Where each sensor alone fails, side by side with the one that does not: by a long wall with a pattern on it (`scene` 0), the LiDAR slides and the camera holds; facing two blank walls (1), the camera wanders and the LiDAR holds. `t` in seconds moves the pose that cannot be fixed. */
 export function drawSensorPair(id: string, scene: number, t: number) {
   const { g, w, h } = canvas(id), sc = min(w / 2 / 5.8, (h - 70) / 4.6);
-  const halves: [number, string, string][] = scene === 0 ? [[1, 'the LiDAR: anywhere along the wall', ORANGE], [2, 'the camera: the pattern places it', GREEN]] : [[3, 'the camera: nothing to match', ORANGE], [4, 'the LiDAR: the corner places it', GREEN]];
+  const halves: [number, string, string][] = scene === 0 ? [[1, 'the LiDAR:\nanywhere along the wall', ORANGE], [2, 'the camera:\nthe pattern places it', GREEN]] : [[3, 'the camera:\nnothing to match', ORANGE], [4, 'the LiDAR:\nthe corner places it', GREEN]];
   halves.forEach(([step, say, c], i) => {
-    label(g, say, [w * (0.25 + 0.5 * i), 22], c);
+    say.split('\n').forEach((row, k) => label(g, row, [w * (0.25 + 0.5 * i), 14 + k * 18], c));
     sensorsIn(g, [w * (0.25 + 0.5 * i), h / 2 + 10], sc, step, t);
   });
   small(g, 'white: where the robot really is · orange: where that sensor alone could put it', [w / 2, h - 12], GREY);
