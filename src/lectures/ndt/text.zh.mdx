@@ -1,0 +1,157 @@
+import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
+
+<Section step={1} fit>
+
+<p class="kicker">配對或體素</p>
+
+## ICP 逐點配對，NDT 不配對
+
+光達里程計 (LiDAR odometry) 把每次新的掃描（**來源** (source)）對齊地圖（**目標** (target)），算出機器人移動了多少。比較兩者的方法有兩種：
+
+- **ICP**，即迭代最近點（<L to="2d-mapping" />）：替每個來源點找出最近的目標點配成一對，移動掃描後再重新配對。每次迭代、每個點都要做一次最近鄰搜尋 (nearest-neighbour search)（<L to="point-clouds" />）。
+- **NDT**，即常態分布變換：把目標切成大小相同的立方體，稱為**體素**，每個體素只留下體素內各點的高斯分布，也就是平均值 (mean) 和共變異數 (covariance)（<L to="noise-and-probability" />）。來源點和附近的高斯分布比較，而且不必搜尋就找得到：座標除以體素邊長再四捨五入，就得到所在的體素。
+
+**NDT 省下的是最近鄰搜尋**，至少在 Gao Xiang 的程式碼裡是如此（點雲庫 (Point Cloud Library, PCL) 的不同之處見第 4 節）。從更遠的地方出發，NDT 並不比較容易收斂。Magnusson、Lilienthal 與 Duckett 用地下礦坑隧道裡的掃描測試，初始位姿 (initial pose) 只偏移位置，或只偏移旋轉：3D NDT 從 2 m 或 0.3 rad 開始失敗，ICP 到 2.5 m 或 0.35 rad 仍然成功；不過多數情況下，NDT 誤差的中位數 (median) 較小。
+
+NDT 由 Biber 與 Straßer 為 2D 掃描提出，Magnusson 再推廣到 3D；本課這一部分依循 Gao 的書。
+
+</Section>
+
+<Section step={2} fit>
+
+<p class="kicker">NDT 的流程</p>
+
+## 地圖轉換一次，每次掃描跑一輪
+
+NDT 分兩部分：
+
+- **建立體素** (voxel construction)：把地圖轉成高斯分布。本講的圖用固定的地圖，只做一次；地圖會成長的里程計，則隨地圖成長重做或更新。
+- **比對** (registration)：每次掃描執行一次。從初始位姿出發，計算每個點的殘差 (residual)，以高斯－牛頓法 (Gauss-Newton method) 走一步，重複到這一步極小為止。得到的位姿就是里程計的輸出；下一次掃描的初始位姿，由這個位姿和前一個位姿預測。
+
+第 4、5 節再改動兩個選擇：以 PCL 的分數 (score) 取代 Gao 的各項，以及體素大小。
+
+圖中的 NDT 在<L to="what-is-slam" />的房間裡執行，用的是光達沿那一圈路線看到的房間。地面平坦，所以只求位置 $x$、$y$ 和航向角 (heading) $\theta$；地面上的點只限制高度和傾斜，對這三個量毫無幫助，因此不用。
+
+</Section>
+
+<Section step={3} fit>
+
+<p class="kicker">1 · 建立體素</p>
+
+## 每個體素一個高斯分布
+
+為了不必搜尋就能拿點和地圖比較，NDT 先把地圖濃縮。圖中把房間的地圖點分進體素，每個體素的高斯分布畫成橢球體 (ellipsoid)，軸沿著共變異數的特徵向量 (eigenvector)（<L to="least-squares" />）：在牆上是扁的，在角落比較圓。每個體素 $k$（體素大小見第 5 節）只保留體素內 $n$ 個點 $\mathbf{p}_j$ 的平均值和共變異數：
+
+$$
+\begin{aligned}
+\boldsymbol{\mu}_k &= \frac{1}{n} \sum_{j} \mathbf{p}_j , \\
+\boldsymbol{\Sigma}_k &= \frac{1}{n-1} \sum_{j} (\mathbf{p}_j - \boldsymbol{\mu}_k)(\mathbf{p}_j - \boldsymbol{\mu}_k)^\top .
+\end{aligned}
+$$
+
+有些 ICP 的變體把點對齊鄰點構成的平面或直線，必須先判斷鄰點像哪一種；高斯分布的形狀兩種都涵蓋，NDT 不必判斷。
+
+**點太少或太扁。** 第 2 節的各項需要 $\boldsymbol{\Sigma}_k^{-1}$；$\boldsymbol{\Sigma}_k$ 在某個方向上是扁的，這個反矩陣就不存在。三個點一定落在同一平面上，所以 Gao 的程式只保留超過三個點的體素，PCL 預設至少要六個點；即使如此，一小片牆面仍接近平面。Gao 的書和本講的圖在對角線元素加上一個小的數，圖中這個數決定牆的高斯分布有多厚；他的程式和 PCL 則改為調高最小的特徵值 (eigenvalue)。
+
+</Section>
+
+<Section step={4} fit>
+
+<p class="kicker">2 · 初始位姿與殘差</p>
+
+## 一個點，七個體素
+
+比對從**初始位姿**出發。初始位姿接近掃描的位姿，但不準確；圖把掃描放在這個位姿，並追蹤其中一個點。用初始位姿放置時，每個掃描點離周圍的高斯分布有多近？
+
+用公尺看不出來。和體素平均值相隔同樣的距離，沿著牆算近，因為高斯分布在這個方向很寬；垂直於牆就算遠，因為高斯分布在這個方向很窄（圖中一角）。所以 NDT 以體素自己的標準差 (standard deviation) 為單位量距離。來源點 $\mathbf{q}$ 在機器人座標系中，旋轉為 $R$、平移為 $\mathbf{t}$（<L to="pose" />），體素的平均值與共變異數為 $\boldsymbol{\mu}$、$\boldsymbol{\Sigma}$，Gao 的殘差和對應的項為
+
+$$
+\mathbf{e} = R\mathbf{q} + \mathbf{t} - \boldsymbol{\mu} , \qquad \mathbf{e}^\top \boldsymbol{\Sigma}^{-1} \mathbf{e} .
+$$
+
+這一項是 Mahalanobis 距離的平方，權重就是共變異數的反矩陣。納入哪些體素：
+
+- **每個點七個。** 位姿有偏差時，點可能落在正確體素的隔壁，所以 Gao 的程式檢查點所在的體素，以及和這個體素共用一個面的六個體素；其中含有高斯分布的，各給出一個殘差。
+- **太遠的不算。** 超過閾值 (threshold) 的項（Gao 的程式中為 20）視為離群值 (outlier) 捨棄。
+
+把保留下來的每組點與體素依序編號為 $i$，Gao 的成本函數 (cost function) 為
+
+$$
+(R, \mathbf{t})^* = \arg\min_{R,\, \mathbf{t}} \sum_i \mathbf{e}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{e}_i ,
+$$
+
+也就是加權最小平方法 (weighted least squares)；分布是高斯分布、配對固定不變時，等同於最大概似估計 (maximum likelihood estimation)（<L to="noise-and-probability" />）。
+
+</Section>
+
+<Section step={5} fit>
+
+<p class="kicker">3 · 高斯－牛頓更新</p>
+
+## 一步一步移動掃描
+
+圖中的掃描一次一步移向地圖。成本是平方和，所以用高斯－牛頓法（<L to="least-squares" />）求解：在目前的位姿把每個保留下來的殘差線性化，再解一個線性方程組，也就是正規方程式 (normal equations)，求出一步 $\Delta\mathbf{x}$。這一步由小旋轉 $\boldsymbol{\delta\theta}$ 和小平移 $\boldsymbol{\delta}\mathbf{t}$ 疊成一個向量。Jacobian 矩陣 $\mathbf{J}_i$ 描述 $\mathbf{e}_i$ 隨這兩者如何變化：
+
+$$
+\begin{gathered}
+\sum_i \mathbf{J}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{J}_i \, \Delta\mathbf{x} = -\sum_i \mathbf{J}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{e}_i , \\
+\frac{\partial \mathbf{e}_i}{\partial \boldsymbol{\delta\theta}} = -R\,[\mathbf{q}_i]_\times , \qquad \frac{\partial \mathbf{e}_i}{\partial \boldsymbol{\delta}\mathbf{t}} = I ,
+\end{gathered}
+$$
+
+其中 $I$ 是單位矩陣，因為平移多少，$\mathbf{e}_i$ 就移動多少；$[\mathbf{q}_i]_\times$ 是和 $\mathbf{q}_i$ 取外積的矩陣（<L to="exp-and-log" />）：小旋轉 $\boldsymbol{\delta\theta}$ 讓點移動 $\boldsymbol{\delta\theta} \times \mathbf{q}_i = -[\mathbf{q}_i]_\times \boldsymbol{\delta\theta}$，再由 $R$ 轉到地圖中。以上是 3D 的公式；圖中只保留 $x$、$y$ 和 $\theta$ 的部分。
+
+**套用這一步。** $\operatorname{Exp}$（<L to="exp-and-log" />）把小的旋轉向量 $\boldsymbol{\delta\theta}$ 轉成旋轉矩陣，在套用 $R$ 之前先在機器人座標系中旋轉點（<L to="rotation-jacobians" />）：$R \leftarrow R\operatorname{Exp}(\boldsymbol{\delta\theta})$，$\mathbf{t} \leftarrow \mathbf{t} + \boldsymbol{\delta}\mathbf{t}$。
+
+**圖中**每條黃線是一個點的拉力：把這個點所在各組配對 $i$ 的 $-\boldsymbol{\Sigma}_i^{-1} \mathbf{e}_i$ 加總，也就是 $-\mathbf{J}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{e}_i$ 的平移部分。單獨一條線不等於這一步；正規方程式把所有的線加權合併。
+
+**何時停止。** Gao 的程式在 $\lVert\Delta\mathbf{x}\rVert$ 夠小（圖中是小於 0.01，這個長度把弧度和公尺加在一起），或走滿設定的步數時停止，不看成本是否不再下降：掃描逐漸就位時，越來越多項降到閾值以下、加入總和，所以圖中平均每項雖然下降，成本大多仍在增加。圖改為計算與真實位姿的距離；房間是虛構的，所以真實位姿已知。
+
+</Section>
+
+<Section step={6} fit>
+
+<p class="kicker">4 · PCL 的 NDT</p>
+
+## PCL 的不同做法
+
+Gao 的項，點越遠拉力越大，超過閾值時整項一下子捨棄（圖中的「一個點的拉力」），所以位姿稍有改變，就可能讓某一項加入或移除。PCL 有兩處不同。
+
+**逐漸衰減的分數。** Magnusson 的版本在每個體素的高斯分布上加一個平坦的均勻分布 (uniform distribution) 部分，Gao 則沒有。第 2 節的一項，扣掉一個常數後，等於點在高斯分布下機率取對數再乘以 −2。加上平坦部分之後，離平均值很遠的點仍有一定的機率，成本因此增長到一定程度就停住，不再無限增長；Magnusson 博士論文的式 6.8 用一個高斯形狀的分數，擬合這條成本隨距離變化的曲線。PCL 用 `outlier_ratio` 設定平坦部分的權重，也就是假設的離群值比例，並引用這個式子，由離群值比例和體素大小算出兩個常數：$d_1$ 是負的，決定分數的高度；$d_2$ 決定衰減的快慢。每個點對所檢查的每個體素各得一個分數，PCL 讓總和越大越好，Gao 則讓成本越小越好：
+
+$$
+-d_1 \exp\!\left(-\tfrac{d_2}{2}\, \mathbf{e}^\top \boldsymbol{\Sigma}^{-1} \mathbf{e}\right) .
+$$
+
+$d_1$ 是負的，所以每個分數都是正的：在平均值上最大，離得越遠越趨近於零。圖中一個點的拉力，是點朝平均值移動時分數增加的快慢：在平均值上分數已經最大，拉力為零；以圖中 0.4 m 的體素，拉力約在一個標準差處最大，到三個標準差剩十分之一，所以不需要閾值。體素越大，$d_2$ 越小，衰減越慢。`outlier_ratio` 決定曲線的形狀，但不捨棄任何點。圖中以 Gao 的七個體素計分，第 2 節那個點在初始位姿幾乎不得分，對齊後的分數高得多。
+
+**牛頓法 (Newton's method) 與直線搜尋 (line search)。** 分數在每個體素內都平滑，有二階導數 (second derivative)，所以 PCL 和 Biber 與 Straßer、Magnusson 一樣使用牛頓法：用分數的精確二階導數，即 Hessian 矩陣，取代 $\sum \mathbf{J}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{J}_i$；在高斯－牛頓法中，這個和只是 Gao 成本二階導數的近似。在分數往上彎的地方，牛頓法算出的一步可能往下走；這時 PCL 把方向反過來，再沿這個方向試幾種步長 (step length)；Gao 則直接走完整的一步。
+
+**終究還是要搜尋。** 為了找出點的體素，PCL 預設在 KD 樹 (k-d tree)（<L to="point-clouds" />）中搜尋離點一個體素邊長以內的體素平均值；Gao 的程式只用索引 (index) 查七個體素。圖中以 Gao 的七個體素計分。
+
+</Section>
+
+<Section step={7} fit>
+
+<p class="kicker">5 · 體素大小</p>
+
+## 能從多遠的地方出發
+
+體素只影響落在其中或旁邊的點。體素小時，點若從偏遠處出發，附近能把它往正確方向拉的高斯分布很少；體素越大，涵蓋得越遠。圖中執行的是 Gao 的 NDT，從相同的起點出發，大體素成功的次數多得多。
+
+代價是細節：體素最大時，柱子和後面的牆混成一團。在 Magnusson、Lilienthal 與 Duckett 的礦坑隧道裡，中等大小的體素誤差最小。這個房間全是大片平牆，用大體素成功的起點，最後全都落在約 2 cm 以內；其他圖用小體素，只是為了讓高斯分布貼合房間的形狀。
+
+Magnusson、Lilienthal 與 Duckett 兼顧這個折衷 (trade-off) 兩端的方法是逐步細分 (iterative subdivision)：先用大體素對齊，再從結果出發改用較小的體素對齊一次。在他們的一個資料集上，這消除了所有失敗的比對，但花的時間更長。
+
+</Section>
+
+<Section step={8} fit>
+
+<p class="kicker">6 · 整體流程</p>
+
+## 一次掃描，從頭到尾
+
+圖從上方把整個流程跑一次：從地圖的高斯分布和位在初始位姿的掃描開始，經過幾步高斯－牛頓更新，到最後得到的位姿，也就是這次掃描的里程計輸出。沒有任何一步搜尋最近鄰：每個點只查自己的七個體素，這正是 Gao 的 NDT 比 ICP 省下的部分。
+
+</Section>

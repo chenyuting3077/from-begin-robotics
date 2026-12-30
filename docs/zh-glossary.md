@@ -61,6 +61,42 @@
 | mean | 平均值 | 樂詞網（數學） |
 | standard deviation | 標準差 | 樂詞網（數學） |
 | Gaussian distribution | 高斯分布 | 樂詞網（數學） |
+| normal distributions transform (NDT) | 常態分布變換 | 樂詞網整詞查無；組成詞 normal distribution＝常態分布（航空太空、氣象）、transform＝變換（電子計算機）。方法名照原文的 normal，是「避免：常態分布」的例外；其他地方仍寫高斯分布。使用者選定（12-30） |
+| iterative closest point (ICP) | 迭代最近點 | 樂詞網 iterative closest point algorithm＝迭代最近點演算法（電子工程） |
+| registration | 比對 | 樂詞網 point cloud registration＝點雲比對（電機工程）；和表裡 scan registration 一致 |
+| source / target | 來源／目標 | 組合詞；source＝源（數學）、target＝目標（工業工程、測量學） |
+| nearest-neighbour search | 最近鄰搜尋 | 樂詞網 nearest neighbor＝最近鄰居（電子、電機工程）；跟表裡的「k 最近鄰」 |
+| Mahalanobis distance | Mahalanobis 距離 | 樂詞網 Mahalanobis距離（數學、統計學）；音譯各領域不一 |
+| maximum likelihood estimation | 最大概似估計 | 樂詞網（機械工程）；和表裡 likelihood＝概似一致 |
+| normal equations | 正規方程式 | 樂詞網（通訊、統計學） |
+| linear system (of equations) | 線性方程組 | 樂詞網 system of linear equations（數學）；「線性系統」在控制指動態系統 |
+| Newton's method | 牛頓法 | 樂詞網（數學、電子工程） |
+| Hessian (matrix) | Hessian 矩陣 | 樂詞網音譯四種互相衝突（Hesse、赫氏、赫士、漢森）；和 Jacobian 成對保留英文 |
+| line search | 直線搜尋 | 樂詞網（航空太空、機械工程） |
+| second derivative | 二階導數 | 樂詞網（機械、經濟） |
+| uniform distribution | 均勻分布 | 樂詞網（數學）；和高斯分布成對 |
+| score（PCL） | 分數 | 樂詞網 score＝得分（數學）；不用統計的「計分函數」 |
+| fade | 衰減 | 樂詞網（電機工程） |
+| pull | 拉力 | 本講的比喻，白話 |
+| step / step length | 一步／步長 | 樂詞網 step length＝步長（數學、電機） |
+| heading | 航向角 | 樂詞網 heading angle＝航向角（機械、造船）；照原文 heading，不用 yaw 的偏航角。使用者選定（12-30） |
+| initial pose | 初始位姿 | 組合詞；樂詞網整詞查無 |
+| voxel construction | 建立體素 | 組合詞 |
+| diagonal (element) | 對角線元素 | 樂詞網 diagonal element＝對角[線]元素（數學） |
+| iterative subdivision | 逐步細分 | 白話；樂詞網整詞查無 |
+| median | 中位數 | 樂詞網（工業工程、經濟） |
+| trade-off | 折衷 | 樂詞網（電子計算機） |
+| k-d tree | KD 樹 | 照第 16 講（12-26 定案） |
+| Point Cloud Library (PCL) | 點雲庫 | 樂詞網（電子工程、電機工程） |
+| index | 索引 | 樂詞網 spatial index＝空間索引（電子計算機） |
+| rounding | 四捨五入 | 樂詞網 round off＝四捨五入（電子計算機）；高翔程式用 round() |
+| smooth | 平滑 | 樂詞網（數學、電子計算機） |
+| data set | 資料集 | 樂詞網（電子工程、工業工程） |
+| outlier ratio | 離群值比例 | 白話；樂詞網整詞查無 |
+| reject | 捨棄 | 樂詞網 reject（電力工程「拒絕，拒收，抑制，衰減，排斥，捨棄」）；指丟掉超過閾值的項 |
+| pair / partner | 配對 | 樂詞網 pair（電子計算機「配對；對」） |
+| align(ment) | 對齊 | 白話；樂詞網 align＝對準（工業工程、通訊），但「對準」偏指儀器校準，把掃描疊到地圖上用白話「對齊」 |
+| true pose | 真實位姿 | 組合詞；樂詞網整詞查無，ground truth 的「地真、實況」偏測繪與氣象 |
 
 ### LiDAR SLAM 第 16 講（FAST-LIO）
 
@@ -479,9 +515,9 @@
 
 | English | 中文（採用） | 樂詞網領域 | 其他譯名／說明 | 黃敬群筆記 | 出處 (URL) |
 |---|---|---|---|---|---|
-| k-d tree | **k-d 樹** | 電子計算機名詞、電子計算機名詞 | 樂詞網無單獨 k-d tree 條目；KD tree＝K 維樹（電子計算機名詞）。**衝突**：採「k-d 樹」（延續電子計算機名詞中 k-d 的寫法） | — | https://terms.naer.edu.tw/detail/8a554d794fa50a8ce81a145a522064e6/<br>https://terms.naer.edu.tw/detail/45254628852d17ca1732ed0ea7057af7/ |
+| k-d tree | **KD 樹** | 電子計算機名詞 | 樂詞網無單獨 k-d tree 條目；KD tree＝K 維樹（電子計算機名詞）。全站用「KD 樹」，照第 16 講 12-26 使用者定案 | — | https://terms.naer.edu.tw/detail/8a554d794fa50a8ce81a145a522064e6/<br>https://terms.naer.edu.tw/detail/45254628852d17ca1732ed0ea7057af7/ |
 | k-nearest neighbors (kNN) | **k 最近鄰** | 電機工程名詞「K 最近鄰」、統計學名詞「k最近鄰」 | 先前寫的「最近鄰搜尋」是自創縮略，已撤回（12-26） |
-| incremental k-d tree | **增量 k-d 樹** | 電子計算機名詞 | incremental＝遞增；增量（電子計算機）；增加的（一般性常見術語）。整詞建議（無官方出處）。避免：增量信息（大陸，見兩岸電力學名詞「增量信息」） | information 在電腦科學語境：臺灣「資訊」，大陸「信息」 → [[it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary)] | https://terms.naer.edu.tw/detail/8f8220f7c88e94112e47b51b33d9f08b/ |
+| incremental k-d tree | **增量 KD 樹** | 電子計算機名詞 | incremental＝遞增；增量（電子計算機）；增加的（一般性常見術語）。整詞建議（無官方出處）。避免：增量信息（大陸，見兩岸電力學名詞「增量信息」） | information 在電腦科學語境：臺灣「資訊」，大陸「信息」 → [[it-vocabulary](https://hackmd.io/@sysprog/it-vocabulary)] | https://terms.naer.edu.tw/detail/8f8220f7c88e94112e47b51b33d9f08b/ |
 | map update | **地圖更新** | 測量學、電機工程名詞 | 整詞樂詞網查無；map＝地圖（測量學、圖書館學）；映射（數學，函數義，不用）；update＝更新（電子、電機工程） | — | https://terms.naer.edu.tw/detail/b21168087a7c041d695c45a76b6b4750/<br>https://terms.naer.edu.tw/detail/b56cf4ce29d699ac1bc40da50a00f626/ |
 | loop closure | **迴環閉合**（12-30 使用者定案；原採「迴路封閉」） | 電子工程名詞、電機工程名詞 | 環線閉合差（測量學，閉合誤差義）。**衝突**：電子工程「迴路封閉」vs 電機工程「環路閉合」，皆為電路語意，非 SLAM 回環義。採「迴路封閉」；SLAM 慣稱「迴環偵測」未驗證，建議交由使用者定奪 | — | https://terms.naer.edu.tw/detail/14849930c1cfa61c5d7b8f9bfb326403/<br>https://terms.naer.edu.tw/detail/cd57d401f25ff6e28d082c2d00b3e243/ |
 | odometry drift | **里程計漂移** | 電子計算機名詞、通訊工程 | 飄移；偏移；偏流（航空太空）；漂移；飄移（生產自動化）。**衝突**：採「漂移」——通訊工程、電子計算機；整詞建議 | — | https://terms.naer.edu.tw/detail/a8b9f682f55f96aeedd995bd8899157a/<br>https://terms.naer.edu.tw/detail/2d98be3df272e6090f9a51358c199648/ |
@@ -539,7 +575,7 @@
 | extrinsic parameters / extrinsics | 外部參數 | 樂詞網 extrinsic 僅有物理義 |
 | extrinsic calibration | 外部參數校正 | 相機校正（電子／電機工程） |
 | global frame / body frame | 全域座標系／機體座標系 | 樂詞網 body frame＝體架（結構義） |
-| incremental k-d tree | 增量 k-d 樹 | incremental＝遞增；增量 |
+| incremental k-d tree | 增量 KD 樹 | incremental＝遞增；增量 |
 | matrix inversion lemma | 矩陣反轉引理（又稱 Woodbury 恆等式） | inverse matrix＝逆矩陣；lemma 未查 |
 | first-order approximation | 一階近似 | approximation＝近似（數學名詞） |
 | exponential map / logarithm map | 指數映射／對數映射 | 指數、對數、映射 |
@@ -567,7 +603,7 @@
 | EKF／IEKF | （迭代）擴展卡爾曼濾波器 | 縮寫保留 |
 | MAP | 最大後驗 | 樂詞網：電機、電子工程 |
 | UAV | 無人機（無人航空載具） | 樂詞網：電子、電機工程；兩岸對照名詞-航空 |
-| k-d tree | k-d 樹 | 資料結構名 |
+| k-d tree | KD 樹 | 資料結構名 |
 | Jacobian | Jacobian（矩陣） | 見上表；不用雅可比（大陸譯名）、賈可比、亞可比 |
 
 ## 避免（大陸用語）
@@ -600,7 +636,7 @@
 | 線性化點 | 工作點 | 樂詞網 operating point |
 | 拉斜 | 剪切 | 樂詞網 shear |
 | 點團 | 這團點 | 第 9 講中文審查：自造詞 |
-| 常態分布 | 高斯分布 | 原文寫 Gaussian |
+| 常態分布（方法名「常態分布變換」除外） | 高斯分布 | 原文寫 Gaussian |
 
 ## 黃敬群筆記（reference）
 

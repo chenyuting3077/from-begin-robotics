@@ -2,52 +2,58 @@
 import { num } from '../../lib/lectures';
 import Slider from '../../components/Slider.astro';
 import '../../styles/figures.css';
+import { t, type Lang } from '../../lib/i18n';
+import './zh';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
 const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>';
 ---
 <div class="panel map" id="mapPanel" hidden>
-  <canvas id="mapFig" role="img" aria-label="The blocks of NDT, small, with the ones this section explains lit"></canvas>
+  <canvas id="mapFig" role="img" aria-label={t("The blocks of NDT, small, with the ones this section explains lit", lang)}></canvas>
 </div>
 <div class="panel snug" id="pairPanel">
-  <div class="scene3d" id="pairFig" style="aspect-ratio:1.5" role="img" aria-label="The same scan, placed 0.36 m and 5° off, next to a wall and a pillar, twice side by side. On the left, ICP's way: a yellow line joins each scan point to its nearest map point. On the right, NDT's way: the map is a set of blue ellipsoids, one per voxel, and the scan points sit among them with no lines"><canvas class="ov" id="pairFigOv"></canvas></div>
-  <div class="now"><p>ICP looks up a partner for every point, in every iteration; NDT keeps a few numbers per voxel and needs no partners.</p></div>
-  <p class="cap"><b>ICP compares points with points; NDT compares points with the Gaussian of the map in each voxel.</b></p>
+  <div class="scene3d" id="pairFig" style="aspect-ratio:1.5" role="img" aria-label={t("The same scan, placed 0.36 m and 5° off, next to a wall and a pillar, twice side by side. On the left, ICP's way: a yellow line joins each scan point to its nearest map point. On the right, NDT's way: the map is a set of blue ellipsoids, one per voxel, and the scan points sit among them with no lines", lang)}><canvas class="ov" id="pairFigOv"></canvas></div>
+  <div class="now"><p>{t("ICP looks up a partner for every point, in every iteration; NDT keeps a few numbers per voxel and needs no partners.", lang)}</p></div>
+  <p class="cap"><b>{t("ICP compares points with points; NDT compares points with the Gaussian of the map in each voxel.", lang)}</b></p>
 </div>
 <div class="panel snug" id="sysPanel" hidden>
-  <canvas class="fill" id="sysFig" style="--ar:1.3" role="img" aria-label="The blocks NDT runs for each scan: voxel construction turns the map into a Gaussian per voxel; the scan starts at an initial pose; residuals and a Gauss-Newton update repeat until the step is tiny; the pose that comes out is the odometry, and the next scan's initial pose is predicted from it and the pose before"></canvas>
-  <div class="ctrl"><button class="play" data-play="sys" aria-label="Pause" set:html={PAUSE} /><Slider id="part" label="Block" min={1} max={5} value={1} /></div>
+  <canvas class="fill" id="sysFig" style="--ar:1.3" role="img" aria-label={t("The blocks NDT runs for each scan: voxel construction turns the map into a Gaussian per voxel; the scan starts at an initial pose; residuals and a Gauss-Newton update repeat until the step is tiny; the pose that comes out is the odometry, and the next scan's initial pose is predicted from it and the pose before", lang)}></canvas>
+  <div class="ctrl"><button class="play" data-play="sys" aria-label={t("Pause", lang)} set:html={PAUSE} /><Slider id="part" label={t("Block", lang)} min={1} max={5} value={1} /></div>
   <div class="now"><p id="sysNow" aria-live="polite"></p></div>
-  <p class="cap"><b>The map becomes Gaussians; each scan then runs the registration loop.</b> The green number on a block is the section that explains it.</p>
+  <p class="cap"><b>{t("The map becomes Gaussians; each scan then runs the registration loop.", lang)}</b> {t("The green number on a block is the section that explains it.", lang)}</p>
 </div>
 <div class="panel snug" id="storyPanel" hidden>
-  <div class="scene3d" id="storyFig" role="img" aria-label={`Lecture ${num('lidar-slam', 'what-is-slam')}'s room as map points, its voxels and their Gaussians; the scan placed 0.36 m and 5° off; one scan point and the seven voxels it checks, with each term; Gauss-Newton moving the scan onto the map step by step`}><canvas class="ov" id="storyFigOv"></canvas></div>
-  <div class="ctrl" id="iterRow" hidden><button class="play" data-play="gn" aria-label="Pause" set:html={PAUSE} /><Slider id="iter" label="Step" min={0} max={13} step={0.01} value={0} /></div>
-  <div class="ctrl" id="timeRow" hidden><button class="play" data-play="all" aria-label="Pause" set:html={PAUSE} /><Slider id="time" label="Time" min={0} max={34} step={0.05} value={0} /></div>
+  <div class="scene3d" id="storyFig" role="img" aria-label={t(`Lecture ${num('lidar-slam', 'what-is-slam')}'s room as map points, its voxels and their Gaussians; the scan placed 0.36 m and 5° off; one scan point and the seven voxels it checks, with each term; Gauss-Newton moving the scan onto the map step by step`, lang)}><canvas class="ov" id="storyFigOv"></canvas></div>
+  <div class="ctrl" id="iterRow" hidden><button class="play" data-play="gn" aria-label={t("Pause", lang)} set:html={PAUSE} /><Slider id="iter" label={t("Step", lang)} min={0} max={13} step={0.01} value={0} /></div>
+  <div class="ctrl" id="timeRow" hidden><button class="play" data-play="all" aria-label={t("Pause", lang)} set:html={PAUSE} /><Slider id="time" label={t("Time", lang)} min={0} max={34} step={0.05} value={0} /></div>
   <div class="now"><p id="storyNow" aria-live="polite"></p>
-    <div class="choice" id="mapRow" hidden><button id="mPoints">1 · Map points</button><button id="mVoxels">2 · Voxels</button><button id="mGauss">3 · Gaussians</button></div>
-    <div class="choice" id="probeRow" hidden><button id="pStart">1 · At the initial pose</button><button id="pAfter">2 · After the alignment</button></div>
+    <div class="choice" id="mapRow" hidden><button id="mPoints">{t("1 · Map points", lang)}</button><button id="mVoxels">{t("2 · Voxels", lang)}</button><button id="mGauss">{t("3 · Gaussians", lang)}</button></div>
+    <div class="choice" id="probeRow" hidden><button id="pStart">{t("1 · At the initial pose", lang)}</button><button id="pAfter">{t("2 · After the alignment", lang)}</button></div>
   </div>
   <p class="cap" id="storyCap"></p>
 </div>
 <div class="panel snug" id="scorePanel" hidden>
-  <canvas class="fill" id="pullFig" style="--ar:1.5" role="img" aria-label="How hard one point pulls against its distance from a voxel's mean, in standard deviations: with Gao's cost it pulls harder the further it is, until 4.5 standard deviations, where the term is rejected and the pull falls to zero; with PCL's score the pull is largest at about one standard deviation and falls to a tenth by three"></canvas>
-  <div class="scene3d" id="scoreFig" role="img" aria-label="The point of section 2 and its seven voxels, each labelled with PCL's score: at the initial pose every voxel scores under 0.01; as the scan moves to where section 3 stops, the point reaches the wall and two voxels score about 0.4 each" hidden><canvas class="ov" id="scoreFigOv"></canvas></div>
-  <div class="now"><p id="scoreNow" aria-live="polite"></p><div class="choice"><button id="sPull">1 · How hard a point pulls</button><button id="sSeven">2 · Seven voxels, scored</button></div></div>
-  <p class="cap"><b>PCL's score of a point fades with distance, so a point far from a voxel hardly pulls; nothing needs to be rejected.</b></p>
+  <canvas class="fill" id="pullFig" style="--ar:1.5" role="img" aria-label={t("How hard one point pulls against its distance from a voxel's mean, in standard deviations: with Gao's cost it pulls harder the further it is, until 4.5 standard deviations, where the term is rejected and the pull falls to zero; with PCL's score the pull is largest at about one standard deviation and falls to a tenth by three", lang)}></canvas>
+  <div class="scene3d" id="scoreFig" role="img" aria-label={t("The point of section 2 and its seven voxels, each labelled with PCL's score: at the initial pose every voxel scores under 0.01; as the scan moves to where section 3 stops, the point reaches the wall and two voxels score about 0.4 each", lang)} hidden><canvas class="ov" id="scoreFigOv"></canvas></div>
+  <div class="now"><p id="scoreNow" aria-live="polite"></p><div class="choice"><button id="sPull">{t("1 · How hard a point pulls", lang)}</button><button id="sSeven">{t("2 · Seven voxels, scored", lang)}</button></div></div>
+  <p class="cap"><b>{t("PCL's score of a point fades with distance, so a point far from a voxel hardly pulls; nothing needs to be rejected.", lang)}</b></p>
 </div>
 <div class="panel snug" id="sizePanel" hidden>
-  <div class="scene3d" id="sizeFig" role="img" aria-label="Seen from above, the map's Gaussians at one voxel size, a white ring at the true pose, and 48 dots, starts 0.2 to 1.2 m away in eight directions; Gauss-Newton runs from each, and the dot turns white if it finds the true pose and grey if it stops elsewhere; with 0.2 m voxels only starts close by turn white, with 1.6 m voxels most do, and the ellipsoids are large blobs"><canvas class="ov" id="sizeFigOv"></canvas></div>
-  <div class="ctrl"><button class="play" data-play="size" aria-label="Pause" set:html={PAUSE} /><Slider id="size" label="Voxel size" min={0} max={3} step={1} value={1} /></div>
-  <div class="now"><p>The dots are 48 starts, 0.2 to 1.2 m off and turned 5°, as in section 2; a start counts as found when Gauss-Newton stops within 5 cm and 1° of the true pose.</p></div>
-  <p class="cap"><b>Larger voxels find the pose from further off, and blur the room into fewer, larger blobs.</b></p>
+  <div class="scene3d" id="sizeFig" role="img" aria-label={t("Seen from above, the map's Gaussians at one voxel size, a white ring at the true pose, and 48 dots, starts 0.2 to 1.2 m away in eight directions; Gauss-Newton runs from each, and the dot turns white if it finds the true pose and grey if it stops elsewhere; with 0.2 m voxels only starts close by turn white, with 1.6 m voxels most do, and the ellipsoids are large blobs", lang)}><canvas class="ov" id="sizeFigOv"></canvas></div>
+  <div class="ctrl"><button class="play" data-play="size" aria-label={t("Pause", lang)} set:html={PAUSE} /><Slider id="size" label={t("Voxel size", lang)} min={0} max={3} step={1} value={1} /></div>
+  <div class="now"><p>{t("The dots are 48 starts, 0.2 to 1.2 m off and turned 5°, as in section 2; a start counts as found when Gauss-Newton stops within 5 cm and 1° of the true pose.", lang)}</p></div>
+  <p class="cap"><b>{t("Larger voxels find the pose from further off, and blur the room into fewer, larger blobs.", lang)}</b></p>
 </div>
 <script>
   import { num } from '../../lib/lectures';
   import { input, $ } from '../../lib/dom';
   import { runStage } from '../../lib/stage';
+  import { t } from '../../lib/i18n';
+  import './zh';
   import { autoplay } from '../rotations/autoplay';
   import { BEAT, createPairView, createScoreView, createSizeView, createStoryView, LAST, SIZES, STEP_S, type MapStep, type ProbeStep } from './ndt3d';
   import { drawLoop, drawPull, PARTS, SECTION } from './figure';
-  const v = (id: string) => +input(id).value, show = (id: string, text: string) => { $(`${id}v`).textContent = text; };
+  const v = (id: string) => +input(id).value, show = (id: string, text: string) => { $(`${id}v`).textContent = t(text); };
   const play = autoplay({ part: 'sys', iter: 'gn', time: 'all', size: 'size' });
   const pair = createPairView($('pairFig'), 'pairFigOv'), story = createStoryView($('storyFig'), 'storyFigOv');
   const score = createScoreView($('scoreFig'), 'scoreFigOv'), size = createSizeView($('sizeFig'), 'sizeFigOv');
@@ -99,23 +105,23 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
         const k = v('part') - 1;
         drawLoop('sysFig', [k]);
         show('part', PARTS[k].name);
-        $('sysNow').textContent = `${SYS[k]} Section ${SECTION[k]}.`;
+        $('sysNow').textContent = `${t(SYS[k])}${t(` Section ${SECTION[k]}.`)}`;
       },
       storyPanel: () => {
         $('mapRow').hidden = section !== 3; $('probeRow').hidden = section !== 4; $('iterRow').hidden = section !== 5; $('timeRow').hidden = section !== 8;
-        $('storyCap').innerHTML = CAP[section];
-        if (section === 3) { const t = mapSteps.tick(); story({ section: 3, step: mapSteps.now, t }); $('storyNow').textContent = MAP_NOW[mapSteps.now]; }
-        else if (section === 4) { const t = probeSteps.tick(); story({ section: 4, step: probeSteps.now, t }); $('storyNow').textContent = PROBE_NOW[probeSteps.now]; }
+        $('storyCap').innerHTML = t(CAP[section]);
+        if (section === 3) { const at = mapSteps.tick(); story({ section: 3, step: mapSteps.now, t: at }); $('storyNow').textContent = t(MAP_NOW[mapSteps.now]); }
+        else if (section === 4) { const at = probeSteps.tick(); story({ section: 4, step: probeSteps.now, t: at }); $('storyNow').textContent = t(PROBE_NOW[probeSteps.now]); }
         else if (section === 5) {
           play('gn', 'iter', 1.2 * LAST * STEP_S, false, openedAt);
           const it = v('iter'); show('iter', `${Math.min(LAST, Math.floor(it) + 1)} of ${LAST}`);
           mapAt = story({ section: 5, it }).active;
-          $('storyNow').textContent = 'Each step: every point pulls towards the means of its kept voxels, and the normal equations turn all the pulls into one move.';
+          $('storyNow').textContent = t('Each step: every point pulls towards the means of its kept voxels, and the normal equations turn all the pulls into one move.');
         } else {
           play('all', 'time', 1.2 * BEAT.last, false, openedAt);
           const time = v('time'); show('time', `${time.toFixed(0)} s`);
           const r = story({ section: 8, time });
-          mapAt = r.active; $('storyNow').textContent = r.say;
+          mapAt = r.active; $('storyNow').textContent = t(r.say);
         }
       },
       scorePanel: () => {
@@ -123,7 +129,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
         const st = scoreSteps.now;
         $('pullFig').hidden = st !== 'pull'; $('scoreFig').hidden = st !== 'seven';
         if (st === 'pull') drawPull('pullFig'); else score(Math.min(11, (performance.now() - scoreSteps.at) / 1000));
-        $('scoreNow').textContent = st === 'pull' ? 'Gao’s term pulls harder the further the point is, until it is rejected. With 0.4 m voxels, PCL’s pulls most at about one standard deviation and falls to a tenth by three.' : 'At the initial pose every voxel scores under 0.01; aligned, the point scores about 0.8.';
+        $('scoreNow').textContent = t(st === 'pull' ? 'Gao’s term pulls harder the further the point is, until it is rejected. With 0.4 m voxels, PCL’s pulls most at about one standard deviation and falls to a tenth by three.' : 'At the initial pose every voxel scores under 0.01; aligned, the point scores about 0.8.');
       },
       sizePanel: () => {
         play('size', 'size', 36);
