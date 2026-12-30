@@ -35,7 +35,7 @@ export const slamLectures: Lecture[] = [
   { part: 2, title: 'IMU and GNSS in an error-state filter', summary: 'Satellite positions on a flat map, and the error-state Kalman filter that fuses them with the IMU.' },
   { part: 2, title: 'Preintegration', summary: 'The same fusion solved as a graph, with the IMU readings between two poses added up once.' },
   { part: 2, title: 'Point clouds', summary: 'Nearest neighbours with grids and k-d trees, and fitting lines and planes to points.' },
-  { part: 2, title: '2D LiDAR mapping', summary: 'Scan matching, occupancy grids, submaps and loop closure on a floor.' },
+  { part: 2, slug: '14-2d-mapping', title: '2D LiDAR mapping', summary: 'Matching scans three ways, occupancy grids in submaps, and closing the loop coarse to fine, on a floor.' },
   { part: 2, title: '3D LiDAR odometry', summary: 'ICP, NDT, feature and direct odometry, deskew, and a LiDAR with an IMU, loosely coupled.' },
   { part: 2, slug: '16-fast-lio', title: 'FAST-LIO', summary: 'Tightly coupled LiDAR-inertial odometry: one iterated error-state filter per scan, feature points against planes and lines, and a gain the size of the state.' },
   { part: 2, slug: '17-fast-lio2', title: 'FAST-LIO2', summary: 'FAST-LIO with every raw point instead of features, the extrinsics in the state, and a map kept in an ikd-Tree that grows.' },
