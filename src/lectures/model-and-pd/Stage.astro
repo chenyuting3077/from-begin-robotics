@@ -14,21 +14,18 @@ const { lang = 'en' } = Astro.props;
   <div class="choice" id="parts" hidden>
     <button data-part="bodies" aria-pressed="true">{t("Bodies", lang)}</button><button data-part="joints" aria-pressed="false">{t("Joints", lang)}</button><button data-part="actuators" aria-pressed="false">{t("Actuators", lang)}</button><button data-part="sensors" aria-pressed="false">{t("Sensors", lang)}</button>
   </div>
-  <div class="choice" id="modes" hidden>
-    <button data-mode="joints" aria-pressed="true">{t("Joints only", lang)}</button><button data-mode="tilt" aria-pressed="false">{t("Joints + tilt", lang)}</button>
-  </div>
   <div class="acts"><button id="push" hidden>{t("Push", lang)}</button><button id="restart" hidden>{t("Restart", lang)}</button></div>
 </div>
 <div class="charts" id="jointCharts" hidden>
   <figure class="chart">
-    <figcaption>{t("Calf angle, distance from the target:", lang)} <b id="gap"></b></figcaption>
+    <figcaption>{t("Calf angle q, error:", lang)} <b id="gap"></b></figcaption>
     <canvas id="plot" role="img" aria-label={t("Calf joint angle over the last five seconds, with its target and its limit", lang)}></canvas>
   </figure>
   <TorqueBars lang={lang} />
 </div>
 <div class="charts" id="tiltCharts" hidden>
   <figure class="chart">
-    <figcaption>{t("Tilt:", lang)} <b id="tiltNow"></b></figcaption>
+    <figcaption>{t("Tilt θ:", lang)} <b id="tiltNow"></b></figcaption>
     <canvas id="tiltPlot" role="img" aria-label={t("Tilt of the body over the last five seconds, with its target", lang)}></canvas>
   </figure>
   <figure class="chart">

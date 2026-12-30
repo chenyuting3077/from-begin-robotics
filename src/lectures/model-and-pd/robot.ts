@@ -38,7 +38,7 @@ with mujoco.viewer.launch_passive(model, data) as viewer:
 
         # 2. compute the torques
         torque = KP * (Q_TARGET - q) - KD * dq
-        torque[[2, 5]] = KP_TILT * (tilt - LEAN) + KD_TILT * tilt_rate
+        torque[[2, 5]] = -(KP_TILT * (LEAN - tilt) - KD_TILT * tilt_rate)
 
         # 3. send them to the motors, 4. simulate one step
         data.ctrl[:] = torque

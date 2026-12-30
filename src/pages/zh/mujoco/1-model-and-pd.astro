@@ -3,7 +3,7 @@ import Lecture from '../../../layouts/Lecture.astro';
 import Stage from '../../../lectures/model-and-pd/Stage.astro';
 import Text from '../../../lectures/model-and-pd/text.zh.mdx';
 ---
-<Lecture title="認識 MuJoCo：讓機器人站起來" lang="zh" other="/mujoco/1-model-and-pd/" lead="沒有程式的機器人會倒下。本講寫出讀取感測器、驅動馬達的控制程式：先用 PD 控制穩住腿，再用 IMU 讓機器人靠輪子站住。物理模擬直接在本頁執行。">
+<Lecture title="認識 MuJoCo：讓機器人站起來" lang="zh" other="/mujoco/1-model-and-pd/" lead="沒有控制系統，機器人就會倒下。本講在物理模擬器 MuJoCo 裡，為一台雙輪足機器人設計控制系統：先用 PD 控制讓腿維持姿勢，再依 IMU 量測的傾斜，用輪子保持平衡。模擬直接在本頁執行。">
   <Stage slot="stage" lang="zh" />
   <Text />
   <Fragment slot="credit">

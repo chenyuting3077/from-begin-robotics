@@ -283,6 +283,8 @@
 | body (of MJCF) | 剛體 | 樂詞網 rigid body＝剛體（物理學、數學） |
 | center of mass | 質心 | 樂詞網（航空太空）；質量中心（機械、數學）較長，不採；12-30 使用者定案 |
 | gain | 增益 | 樂詞網（航空太空、核能） |
+| stiffness (of a spring) | 剛性 | 樂詞網 stiffness；spring stiffness 另有「彈簧勁度」（物理學、力學），不採；硬度是 hardness；12-30 使用者定案 |
+| damping coefficient | 阻尼係數 | 樂詞網（航空太空、化學、地球科學）；12-30 使用者定案 |
 | proportional-derivative (PD) control | 比例微分控制，簡稱 PD 控制 | 樂詞網（材料科學、機械） |
 | PID control / integral | PID 控制／積分 | 樂詞網（機械工程：PID控制；生產自動化：積分控制） |
 | tilt | 傾斜、傾斜角 | 樂詞網 tilt angle＝傾斜角（機械） |
