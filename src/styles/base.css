@@ -6,3 +6,6 @@ a{color:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Archivo",system-ui,sans-serif}
 :lang(zh) body,body:lang(zh){font-family:"Archivo","Noto Sans TC",system-ui,sans-serif;line-height:1.8}
 :focus-visible{outline:2px solid var(--g);outline-offset:2px}
+/* the language switch stays in reach wherever the reader is, in the margin left of the text so it covers nothing */
+.lang{position:fixed;left:8px;bottom:16px;z-index:5;width:36px;height:36px;display:grid;place-items:center;border:1px solid #333;border-radius:50%;background:var(--bg);color:var(--mute);font-size:13px;font-weight:600;text-decoration:none}
+.lang:hover{color:var(--ink);border-color:#666}

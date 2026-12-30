@@ -1,16 +1,17 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { link } from '../../lib/link';
-import { lectures } from '../../lib/lectures';
+import Map from '../../lectures/course-map/Map.astro';
 import '../../styles/home.css';
 ---
-<Base title="MuJoCo course · From Begin: Robotics">
+<Base title="Bipedal robot control · From Begin: Robotics">
 <main>
 <a href={link('/')}>← From Begin: Robotics</a>
-<h1>MuJoCo course</h1>
-<p>Based on the <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo course</a> by <a href="https://github.com/morrisx28">morrisx28</a>, one page per lecture.</p>
-<ul class="list">
-{lectures.map((l, i) => <li><a href={link(`/mujoco/${l.slug}/`)}><p class="no">Lecture {i + 1}</p><h3>{l.title}</h3><p>{l.summary}</p></a></li>)}
-</ul>
+<Map />
+<p class="source">Based on the <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo course</a> by <a href="https://github.com/morrisx28">morrisx28</a>. The robot is the <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini</a> by Antoine Pirrone and contributors.</p>
 </main>
+<a class="lang" href={link('/zh/mujoco/')} hreflang="zh-Hant-TW" title="切換到中文版" aria-label="中文">中</a>
 </Base>
+<style>
+  .source{margin-top:40px;color:var(--mute);font-size:15px}
+</style>

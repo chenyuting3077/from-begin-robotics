@@ -2,7 +2,7 @@
 import 'katex/dist/katex.min.css';
 import '../styles/lecture.css';
 import { link } from '../lib/link';
-import { courseNames, courses } from '../lib/lectures';
+import { courseNames, courses, zhCourses } from '../lib/lectures';
 import { t, type Lang } from '../lib/i18n';
 import '../lectures/zh';
 import Base from './Base.astro';
@@ -11,6 +11,8 @@ interface Props { title: string; lead: string; lang?: Lang; other?: string }
 const { title, lead, lang = 'en', other } = Astro.props;
 const zh = lang === 'zh';
 const [, course = '', slug] = Astro.url.pathname.match(/([^/]+)\/([^/]+)\/?$/) ?? [];
+/** Whether the course has a Chinese page of its own to go back to. */
+const home = zh && zhCourses.includes(course);
 // lectures still to come have no slug, so the pager skips them but keeps every lecture's number
 const built = (courses[course] ?? []).map((l, i) => ({ ...l, n: i + 1 })).filter(l => l.slug);
 const k = built.findIndex(l => l.slug === slug), prev = k > 0 ? built[k - 1] : undefined, next = k >= 0 ? built[k + 1] : undefined;
@@ -19,7 +21,7 @@ const k = built.findIndex(l => l.slug === slug), prev = k > 0 ? built[k - 1] : u
   {Astro.slots.has('flow') && <div class="flowbar"><slot name="flow" /></div>}
   <div class="page">
     <header>
-      {courseNames[course] ? <a class="home" href={link(`/${course}/`)}>← {courseNames[course]}</a> : <a class="home" href={link('/')}>← From Begin: Robotics</a>}
+      {courseNames[course] ? <a class="home" href={link(`${home ? '/zh' : ''}/${course}/`)}>← {home ? t(courseNames[course], lang) : courseNames[course]}</a> : <a class="home" href={link('/')}>← From Begin: Robotics</a>}
       <h1>{title}</h1>
       <p>{lead}</p>
     </header>

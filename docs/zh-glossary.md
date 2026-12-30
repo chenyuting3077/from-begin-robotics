@@ -291,6 +291,25 @@
 | simulator | 模擬器 | 樂詞網（工業工程、物理學） |
 | base / thigh / calf | 機身／大腿／小腿 | base 查無對應用法，用白話；thigh、calf 為樂詞網（動物學） |
 
+### MuJoCo 課程路線圖（12-30 新增，未經使用者定案）
+
+| English | 中文 | 依據 |
+|---|---|---|
+| numerical integration / integrator | 數值積分 | 樂詞網（數學、力學、電子計算機） |
+| constrained optimization | 約束最佳化 | 樂詞網（化學；海洋科技「非線性約束最佳化」）；數學作制限最佳化，不採 |
+| implicit method | 隱式法 | 樂詞網（機械、氣象） |
+| time step | 時間步長 | 樂詞網各領域不一（時步、時間步級、時階），改用白話 |
+| line search | 直線搜尋 | 樂詞網（機械、航空太空） |
+| linearization | 線性化 | 樂詞網（數學、電子計算機） |
+| Riccati equation | Riccati 方程式 | 樂詞網四種音譯衝突，保留英文 |
+| inverted pendulum | 倒單擺 | 樂詞網（機械、電機、電子） |
+| forward / inverse kinematics | 正向／逆向運動學 | 逆向：樂詞網（電機、電子）；forward 為向前運動學（電機），改用正向和逆向成對 |
+| quadratic program | 二次規劃 | 樂詞網（統計、工業工程、電子計算機） |
+| receding horizon | 滾動時域 | 樂詞網查無，組合詞 |
+| reinforcement learning | 強化學習 | 樂詞網（統計學） |
+| policy / reward | 策略 (policy)／獎勵 | 樂詞網 policy＝政策、reward＝回饋、獎賞，非此義 |
+| critic | 保留 critic | 樂詞網（評論家、編碼器）非此義 |
+
 ## 感測器
 
 | English | 中文（採用） | 樂詞網領域 | 其他譯名／說明 | 黃敬群筆記 | 出處 (URL) |

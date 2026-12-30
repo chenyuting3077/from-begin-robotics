@@ -1,15 +1,18 @@
-export interface Lecture { slug?: string; title: string; summary: string; part?: number }
+/** `zh` marks a lecture that also has a Chinese page. */
+export interface Lecture { slug?: string; zh?: boolean; title: string; summary?: string; part?: number }
 
-/** The lectures of the MuJoCo course, in order. */
+/** The lectures of the MuJoCo course, in order. Those without a slug are still to come; lectures/course-map/data.ts says what each is for. */
 export const lectures: Lecture[] = [
-  { slug: '1-model-and-pd', title: 'PD control', summary: 'A control loop that makes a wheeled biped stand: PD control of its joints, then of its tilt with the IMU and the wheels.' },
-  { slug: '2-integrators', title: 'Numerical integrators', summary: 'Six explicit and implicit methods on the same system: energy drift, order of accuracy and stiffness.' },
-  { slug: '3-optimization', title: 'Constrained optimization', summary: 'The KKT conditions, Newton’s method and line search, used to find a standing pose for the biped.' },
-  { slug: '4-lqr', title: 'LQR', summary: 'Linearize, solve the Riccati equation and balance the biped. Then push it.' },
-  { slug: '5-walking', title: 'Walking', summary: 'Plan when and where a biped steps, where the ground pushes and how the body moves.' },
-  { slug: '6-reference-motion', title: 'Reference motion', summary: 'Turn the plan into joint angles with inverse kinematics, and save the walk.' },
-  { slug: '7-mpc', title: 'MPC', summary: 'Plan ahead inside the limits, do the first step and plan again, so the biped stays on its table.' },
-  { slug: '8-rl', title: 'Reinforcement learning', summary: 'No model this time: PPO learns to balance the cart-pole by trial, right in your browser.' },
+  { slug: '1-model-and-pd', zh: true, title: 'PD control' },
+  { slug: '2-integrators', title: 'Numerical integrators' },
+  { slug: '3-optimization', title: 'Constrained optimization' },
+  { slug: '4-lqr', title: 'LQR' },
+  { slug: '5-walking', title: 'Walking' },
+  { slug: '6-reference-motion', title: 'Reference motion' },
+  { slug: '7-mpc', title: 'MPC' },
+  { title: 'Walk with MPC' },
+  { slug: '9-rl', title: 'Reinforcement learning' },
+  { title: 'Walk when pushed' },
 ];
 
 /** The lectures of the 3DGS course, in order. */
@@ -44,4 +47,6 @@ export const slamLectures: Lecture[] = [
 ];
 
 export const courses: Record<string, Lecture[]> = { mujoco: lectures, 'lidar-slam': slamLectures, '3dgs': splattingLectures };
-export const courseNames: Record<string, string> = { mujoco: 'MuJoCo course', 'lidar-slam': 'LiDAR SLAM', '3dgs': '3D Gaussian Splatting' };
+/** The courses whose own page is also in Chinese. */
+export const zhCourses = ['mujoco'];
+export const courseNames: Record<string, string> = { mujoco: 'Bipedal robot control', 'lidar-slam': 'LiDAR SLAM', '3dgs': '3D Gaussian Splatting' };
