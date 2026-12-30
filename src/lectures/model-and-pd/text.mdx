@@ -6,11 +6,9 @@ import Slider from '../../components/Slider.astro';
 
 ## 1. How do we make a robot stand?
 
-This is a robot in **MuJoCo**, a physics simulator. We put it on its wheels and let go. Its legs fold, and it falls.
+This is a robot in **MuJoCo**, a physics simulator. We put it on its wheels and let go. Its legs fold, and it drops to the floor.
 
-Nothing is broken. Its motors do nothing until a program tells them what to do. In this lecture we write that program.
-
-First we write the loop that controls the robot and look at its parts. Then we hold its legs still, and keep its body from tipping over.
+The motors got no commands, so they gave no torque. In this lecture we write the program that commands them.
 
 </Section>
 
@@ -27,15 +25,14 @@ A control program repeats four things:
 
 It runs 200 times a second. On the real robot, step 4 is the real world; the rest stays the same.
 
-When the robot fell, nobody did step 2, so every torque was zero. Sections 4 and 5 compute it: first for the legs, then for the balance.
+The robot fell because nobody did step 2: every torque was zero. Section 4 computes it for the legs, section 5 for the balance.
 
 <details>
 <summary>The loop in Python</summary>
 
 ```python
 while True:
-    q, dq = data.sensordata[:6], data.sensordata[6:12]
-    data.ctrl[:] = compute_torque(q, dq)
+    data.ctrl[:] = compute_torque(data.sensordata)
     mujoco.mj_step(model, data)
 ```
 
@@ -55,13 +52,13 @@ The loop reads sensors and drives motors. These are parts of the robot, and ther
   <dt>Bodies</dt><dd>The rigid parts, each with a mass and a shape.</dd>
   <dt>Joints</dt><dd>Where one body turns against another.</dd>
   <dt>Actuators</dt><dd>The parts that make a robot move, such as motors or hydraulic cylinders. This robot has only motors, which turn a command into a torque.</dd>
-  <dt>Sensors</dt><dd>What the program can measure. The **IMU** in the base measures how the body tilts.</dd>
+  <dt>Sensors</dt><dd>They measure the state of the robot: the angle and the angular velocity of every joint and, with the **inertial measurement unit (IMU)** in the base, the tilt of the body.</dd>
 </dl>
 
 <details>
 <summary>How does MuJoCo know the parts?</summary>
 
-It reads them from a text file in its own format, **MJCF**. Here is the left calf with its joint, motor and sensor:
+It reads them from a text file in its own format, **MJCF**. Here is part of the left calf, with its joint, motor and sensor:
 
 ```xml
 <body name="L_calf_link" pos="0 0.0383 -0.18">
@@ -75,7 +72,7 @@ It reads them from a text file in its own format, **MJCF**. Here is the left cal
 <jointpos name="L_calf_pos" joint="L_calf_joint"/>
 ```
 
-MuJoCo compiles the file into `model`, which never changes, and `data`, which changes at every step: angles, speeds, commands and measurements.
+MuJoCo compiles the file into `model`, which the simulation does not change. From `model` we create `data`, which changes at every step: angles, speeds, commands and measurements.
 
 </details>
 
@@ -93,7 +90,9 @@ Joints follow the order of the body tree. Actuators follow their own list. Here 
 | 4 | <i class="dot left" />L_calf | −3.3 to 0 | <i class="dot" />R_calf | 23.7 |
 | 5 | <i class="dot left" />L_wheel | free | <i class="dot" />R_wheel | 3.69 |
 
-The joint sensors use the actuator order, so `sensordata[i]` and `ctrl[i]` belong to the same joint. In `qpos`, a free base puts 7 more numbers in front: 3 for its position and 4 for its orientation.
+The wheel motors accept commands up to 15 Nm, but the joints limit the torque to 3.69 Nm.
+
+The joint sensors use the actuator order, so `sensordata[i]` and `ctrl[i]` belong to the same joint. `qpos` holds all positions and angles, and `qvel` all speeds. A free base puts 7 more numbers in front of `qpos`, 3 for its position and 4 for its orientation, but only 6 in front of `qvel`.
 
 </details>
 
@@ -105,7 +104,7 @@ The joint sensors use the actuator order, so `sensordata[i]` and `ctrl[i]` belon
 | 0:6 | Joint position |
 | 6:12 | Joint velocity |
 | 12:18 | Joint torque from the actuators |
-| 18:22 | IMU orientation, quaternion (w, x, y, z) |
+| 18:22 | IMU orientation, quaternion (w, x, y, z). A real IMU does not measure it: it is estimated from the two rows below |
 | 22:25 | Gyroscope, in the IMU frame |
 | 25:28 | Accelerometer, in the IMU frame |
 | 28:37 | IMU position, linear and angular velocity, in the world frame |
@@ -138,38 +137,33 @@ pin.centerOfMass(model, data, q)   # centre of mass
 
 <Section step={4}>
 
-## 4. Hold an angle
+## 4. Joint position control: hold a pose
 
-We want the legs in the green pose. But a motor does not understand "go to this angle". It only takes a torque.
-
-So we turn the angle into a torque. The further the joint is from its target, the harder the motor pulls it back, like a spring:
+We want the legs in the green pose. The input of a motor is a torque, not an angle, so we compute a torque from the angle. The further a joint is from its target, the larger the torque, as with a spring:
 
 $$
 \tau = k_p\,(q^* - q)
 $$
 
 - $\tau$: the torque to send to the motor.
-- $q$: the angle of the joint, from its sensor.
-- $q^*$: the target angle. A star always marks a target.
-- $k_p$: how stiff the spring is.
+- $q$: the angle of the joint, from its sensor. $q^*$ is the target angle.
+- $k_p$: the **stiffness**, in Nm/rad: the torque per radian of error.
 
-A spring alone swings past the target, again and again. So we add a second term that works against the motion, like a brake:
+With this term alone, the joint still has speed when it reaches the target, so it passes the target and oscillates. We add a damping torque against the motion:
 
 $$
 \tau = k_p\,(q^* - q) - k_d\,\dot q
 $$
 
-- $\dot q$: the speed of the joint. A dot means "how fast it changes".
-- $k_d$: how strong the brake is.
+- $\dot q$: the angular velocity of the joint.
+- $k_d$: the **damping coefficient**, in Nm·s/rad: the opposing torque per rad/s.
 
-Try both. With $k_d = 0$ the legs keep swinging. Raise $k_d$, and they stop at the pose.
+This is **PD control**: one term *proportional* to the error, one with the *derivative* of the angle. Every joint uses it with its own $q$ and $q^*$.
 
 <Slider id="kp" label="kp" min={0} max={60} value={20} />
 <Slider id="kd" label="kd" min={0} max={2} step={0.1} value={0} />
 
-This is **PD control**: P for the *proportional* spring, D for the brake, which uses the *derivative* of the angle, its speed.
-
-A small error remains, because a spring must stretch a little to carry the weight of the leg. A larger $k_p$ makes it smaller.
+With $k_d = 0$ the legs oscillate for a long time. Set $k_d$ to 1, and they soon stop. A small error remains, because only an error gives the torque that carries the weight of the leg. A larger $k_p$ makes it smaller.
 
 <details>
 <summary>And the I in PID?</summary>
@@ -181,67 +175,98 @@ A small error remains, because a spring must stretch a little to carry the weigh
 <details>
 <summary>Why does the torque bar turn orange?</summary>
 
-A motor has a limit. The calf starts 2.127 rad from its target, so any $k_p$ above 11 asks for more than 23.7 Nm at first. MuJoCo cuts it to the limit, as a real motor would.
+A motor has a limit. The calf starts 2.127 rad from its target, so any $k_p$ above 11 asks for more than 23.7 Nm at first. MuJoCo cuts it to the limit. A real motor has a limit too, and it drops at high speed, which this model leaves out.
 
 </details>
 
 </Section>
 
-<Section step={5}>
+<section>
 
-## 5. Stand up
+## 5. Balance control: stand on the wheels
 
-Put the robot on the floor with its body level, and keep the same control of the joints. **The legs hold their pose, and the robot still falls.** Every joint is at its angle, but nobody looks at the tilt of the body.
+Now the robot goes on the floor, and nothing holds its body.
 
-The IMU measures the tilt $\theta$. If the body tips forward, drive the wheels forward, back under it. This is PD control again, on the tilt instead of a joint:
+<Section step={5} sub fit>
 
-$$
-\tau_\text{wheel} = k_p\,(\theta - \theta^*) + k_d\,\dot\theta
-$$
+### Position control alone falls over
 
-- $\tau_\text{wheel}$: the torque of each wheel motor.
-- $\theta$: the tilt of the body, and $\theta^*$ its target.
-- $\dot\theta$: how fast the body tips over, from the gyroscope in the IMU.
-- $k_p$, $k_d$: as before, but with values of their own.
+The thigh and calf joints keep the control of section 4, with $k_p = 40$ and $k_d = 1$. For now, the wheels hold a fixed angle in the same way.
 
-Press **Joints + tilt**. The robot leans forward a little, and stands.
-
-<Slider id="tiltKp" label="kp of the tilt" min={0} max={80} step={5} value={60} />
-<Slider id="tiltKd" label="kd of the tilt" min={0} max={6} step={0.5} value={3} />
-<Slider id="lean" label="Target tilt θ*" min={0} max={15} value={10} />
-
-Set the target tilt to 0°. The robot falls, although "upright" sounds right. The base is heavier at the back, so it must lean forward by about 10° to bring the centre of mass above the axle.
+The robot starts upright. The tilt $\theta$, the white line in the figure, is the angle of the body from upright, positive forward. At the start it is 0°. **The legs keep their pose, but the whole robot falls over backwards.**
 
 </Section>
 
-<Section step={6}>
+<Section step={6} sub fit>
+
+### The centre of mass gives the target tilt
+
+The **centre of mass** is the average position of all the mass. The robot balances only when it is directly above the axle. The knees point backwards, so at $\theta = 0°$ the centre of mass is behind the axle, and the weight tips the robot backwards.
+
+Tilting the body forward moves the centre of mass forward. At about 14° it is on the grey line. That angle is the **target tilt** $\theta^*$. Drag it back to 0° to compare:
+
+<Slider id="lean" label="Target tilt θ*" min={0} max={20} value={14} />
+
+</Section>
+
+<Section step={7} sub fit>
+
+### The wheels keep the tilt
+
+This balance is unstable: once the robot tips a little too far, it tips further and further. So the wheels must correct the tilt all the time. When the body tips forward, they roll forward, back under it.
+
+The wheels no longer hold a fixed angle. Their torque now comes from the tilt:
+
+$$
+\tau_\text{wheel} = -\big[\,k_{p,\theta}\,(\theta^* - \theta) - k_{d,\theta}\,\dot\theta\,\big]
+$$
+
+- $\tau_\text{wheel}$: the torque of each wheel. Positive rolls forward.
+- $\theta$: the tilt. $\theta^*$ is the target found above.
+- $\dot\theta$: the angular velocity of the tilt, from the gyroscope in the IMU.
+- $k_{p,\theta}$, $k_{d,\theta}$: the gains of the tilt, apart from those of the joints.
+
+The brackets hold the PD formula of section 4: the torque that turns the body to its target. A motor pushes both ways: a torque that turns the wheel forward turns the body backward. That is why there is a minus in front.
+
+<Slider id="tiltKp" label="kp of the tilt" min={0} max={80} step={5} value={60} />
+<Slider id="tiltKd" label="kd of the tilt" min={0} max={6} step={0.5} value={3} />
+
+Set the kd to 0, and small pushes make the robot fall within seconds. Lower the kp, and it rolls further after each push.
+
+</Section>
+
+</section>
+
+<Section step={8}>
 
 ## 6. What PD leaves open
 
-Press **Push**. The robot stays up, but rolls away for metres. The program watches the tilt, not the place.
+Press **Push**. With a target of 14° the robot rolls away and stops, but it never comes back to where it started. The program controls the tilt, not the place or the speed.
 
-So the robot stands, with three questions left:
+Three questions are left:
 
-- **Which pose is balanced?** We found 10° by trying. <L n={3}>Lecture 3</L> computes it.
-- **How do we hold the tilt and the place?** PD looks at the tilt only. <L n={4}>Lecture 4</L> uses both.
+- **Which pose is balanced?** We found the angle by moving a slider. <L n={3}>Lecture 3</L> computes a balanced pose.
+- **How do we hold the tilt, the place and the speed?** PD looks at the tilt only. <L n={4}>Lecture 4</L> uses all of them.
 - **Which gains are good?** We moved a slider. <L n={4}>Lecture 4</L> computes them.
 
 There is one more, about the simulator itself: we chose a step of 5 ms. Would the robot behave the same with 20 ms? <L n={2}>Lecture 2</L> starts there.
 
 </Section>
 
-<Section step={7}>
+<Section step={9}>
 
 ## 7. Run it yourself
 
-Install MuJoCo, then save both files in the same folder. The program uses your slider settings.
+Install MuJoCo, then save both files in the same folder. The program uses your settings of section 5.
 
 <div class="files"><button id="getXml">Download pineapple_v0.xml</button><button id="getPy">Download balance.py</button></div>
 
 ```bash
 pip install mujoco
-python balance.py     # on macOS: mjpython balance.py
+python balance.py
 ```
+
+On macOS, run `mjpython balance.py` instead.
 
 <details>
 <summary>Read balance.py</summary>

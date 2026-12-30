@@ -1,8 +1,8 @@
 /* figures of the model and PD lecture */
 #jointCharts{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 #tiltCharts{grid-template-columns:1fr 1fr}
-.chart canvas{display:block;width:100%;height:130px;margin-top:6px}
-@container (max-width:540px){.chart canvas{height:100px}}
+.chart canvas{display:block;width:100%;height:150px;margin-top:6px}
+@container (max-width:540px){.chart canvas{height:125px}}
 .loop ol{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;list-style:none;margin:0;padding:0}
 .loop li{position:relative;margin:0;padding:9px 6px;border:1px solid #555;border-radius:8px;text-align:center;font-size:13px;font-weight:600;line-height:1.25;color:var(--mute);background:var(--bg2);display:grid;align-content:center;transition:color .15s,border-color .15s}
 .loop li:not(:last-child)::after{content:"→";position:absolute;right:-19px;top:50%;translate:0 -50%;color:var(--mute);font-weight:400}
@@ -24,3 +24,8 @@ dd{margin:0;color:#d9d9d9}
 pre b{color:var(--g)}
 .slider output{min-width:3.2ch}
 .files{display:flex;gap:10px;margin-top:.8em}
+.tag.left{translate:calc(-100% - 44px) 0}
+.tag.white{border-color:#fff;color:#fff}
+.tag.grey{border-color:#a3a3a3;color:#a3a3a3}
+.tag.blue{border-color:#4a8fe7;color:#4a8fe7}
+#jointCharts .bar:not(.max) .track i{background:#4a8fe7}

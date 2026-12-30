@@ -6,11 +6,9 @@ import Slider from '../../components/Slider.astro';
 
 ## 1. 如何讓機器人站起來
 
-右邊是物理模擬器 **MuJoCo** 裡的機器人。讓機器人以輪子著地，然後放手，腿就會折起來，整台倒下。
+右邊是物理模擬器 **MuJoCo** 裡的機器人。讓機器人以輪子著地，然後放手，腿就會折起來，機身落到地上。
 
-機器人沒有壞，只是還沒有程式告訴馬達該做什麼，馬達就不會出力。本講就來寫這個程式。
-
-先寫出控制流程，並認識機器人的零件，接著讓腿維持姿勢，最後讓機身不倒。
+馬達沒有收到指令，所以不出力。本講就來寫控制馬達的程式。
 
 </Section>
 
@@ -21,21 +19,20 @@ import Slider from '../../components/Slider.astro';
 控制程式反覆做四件事：
 
 1. **讀取**感測器 (sensor)。
-2. **計算**每個馬達的力矩 (torque)，也就是轉動的力道。
+2. **計算**每個馬達的力矩 (torque)，也就是使關節轉動的作用，單位是 Nm。
 3. 把力矩**送給**馬達。
 4. **模擬**一小步物理，長度為 5 ms。
 
 這個流程每秒執行 200 次。換成真的機器人，第 4 步就是真實世界，其餘三步不變。
 
-剛才會倒下，是因為沒有做第 2 步，每個力矩都是零。第 4、5 節就來計算力矩：先穩住腿，再保持平衡。
+剛才機身會落地，是因為沒有做第 2 步，每個力矩都是零。第 4 節計算腿的力矩，第 5 節計算維持平衡的力矩。
 
 <details>
 <summary>用 Python 寫這個流程</summary>
 
 ```python
 while True:
-    q, dq = data.sensordata[:6], data.sensordata[6:12]
-    data.ctrl[:] = compute_torque(q, dq)
+    data.ctrl[:] = compute_torque(data.sensordata)
     mujoco.mj_step(model, data)
 ```
 
@@ -55,13 +52,13 @@ while True:
   <dt>剛體 (body)</dt><dd>不會變形的零件，各有質量和形狀。</dd>
   <dt>關節 (joint)</dt><dd>兩個剛體相接、可以轉動的地方。</dd>
   <dt>致動器 (actuator)</dt><dd>讓機器人動起來的零件，例如馬達、液壓缸。這台機器人用的都是馬達，收到指令就輸出力矩。</dd>
-  <dt>感測器</dt><dd>程式量得到的東西。機身裡的**慣性測量單元 (inertial measurement unit, IMU)** 量測機身傾斜多少。</dd>
+  <dt>感測器</dt><dd>量測機器人狀態的零件：每個關節的角度和角速度，以及機身的傾斜。量測傾斜的是機身裡的**慣性測量單元 (inertial measurement unit, IMU)**。</dd>
 </dl>
 
 <details>
 <summary>MuJoCo 怎麼知道有哪些零件？</summary>
 
-MuJoCo 從文字檔讀入機器人，檔案格式稱為 **MJCF**。以左小腿為例，剛體、關節、馬達和感測器寫成：
+MuJoCo 從文字檔讀入機器人，檔案格式稱為 **MJCF**。以下節錄左小腿的剛體、關節、馬達和感測器：
 
 ```xml
 <body name="L_calf_link" pos="0 0.0383 -0.18">
@@ -75,7 +72,7 @@ MuJoCo 從文字檔讀入機器人，檔案格式稱為 **MJCF**。以左小腿�
 <jointpos name="L_calf_pos" joint="L_calf_joint"/>
 ```
 
-MuJoCo 把檔案編譯成兩個物件：`model` 固定不變；`data` 每一步都會更新，存放角度、速度、指令和量測值。
+MuJoCo 把檔案編譯成 `model`，模擬過程不會更動；再由 `model` 建立 `data`，每一步都會更新，存放角度、速度、指令和量測值。
 
 </details>
 
@@ -93,7 +90,9 @@ MuJoCo 把檔案編譯成兩個物件：`model` 固定不變；`data` 每一步�
 | 4 | <i class="dot left" />L_calf | −3.3 到 0 | <i class="dot" />R_calf | 23.7 |
 | 5 | <i class="dot left" />L_wheel | 不限 | <i class="dot" />R_wheel | 3.69 |
 
-關節感測器的順序和致動器相同，所以 `sensordata[i]` 和 `ctrl[i]` 屬於同一個關節。機身可以自由移動時，`qpos` 前面會多出 7 個數字：3 個是位置，4 個是方向。
+輪子馬達的指令上限是 15 Nm，但關節把實際力矩限制在 3.69 Nm。
+
+關節感測器的順序和致動器相同，所以 `sensordata[i]` 和 `ctrl[i]` 屬於同一個關節。`qpos` 存放所有位置與角度，`qvel` 存放所有速度。機身可以自由移動時，`qpos` 前面會多出 7 個數字：3 個是位置，4 個是方向；`qvel` 前面則只多 6 個。
 
 </details>
 
@@ -105,7 +104,7 @@ MuJoCo 把檔案編譯成兩個物件：`model` 固定不變；`data` 每一步�
 | 0:6 | 關節角度 |
 | 6:12 | 關節角速度 |
 | 12:18 | 致動器施加在關節上的力矩 |
-| 18:22 | IMU 的方向，以四元數 (quaternion) (w, x, y, z) 表示 |
+| 18:22 | IMU 的方向，以四元數 (quaternion) (w, x, y, z) 表示。真的 IMU 量不到方向，要由下面兩列估計 |
 | 22:25 | 陀螺儀 (gyroscope)，在 IMU 座標系中 |
 | 25:28 | 加速度計 (accelerometer)，在 IMU 座標系中 |
 | 28:37 | IMU 的位置、速度與角速度，在世界座標系中 |
@@ -115,7 +114,7 @@ MuJoCo 把檔案編譯成兩個物件：`model` 固定不變；`data` 每一步�
 <details>
 <summary>用 URDF 和 Pinocchio 讀同一台機器人</summary>
 
-**URDF** 是另一種描述機器人的 XML 格式，常用於 ROS。**Pinocchio** 是讀取 URDF 並計算機器人各種量的程式庫，例如各零件的位置、質心 (center of mass)、抵抗重力所需的力矩。MuJoCo 負責模擬，Pinocchio 則幫控制程式計算。
+**URDF** 是另一種描述機器人的 XML 格式，常用於 ROS。**Pinocchio** 是讀取 URDF 並計算機器人各種量的程式庫，例如各零件的位置、質心、抵抗重力所需的力矩。MuJoCo 負責模擬，Pinocchio 則幫控制程式計算。
 
 原課程提供[這台機器人的 URDF](https://github.com/morrisx28/mujoco_course/blob/53f7390/robot/pineapple_v0/urdf/quick_bipedal.urdf)：
 
@@ -138,38 +137,33 @@ pin.centerOfMass(model, data, q)   # centre of mass
 
 <Section step={4}>
 
-## 4. 讓關節停在指定角度
+## 4. 關節位置控制：維持姿勢
 
-目標是讓腿擺成綠色的姿勢。但馬達聽不懂「轉到這個角度」，只接受力矩。
-
-所以要把角度換成力矩。關節離目標越遠，馬達就用越大的力矩拉回來，像彈簧一樣：
+目標是讓腿擺成綠色的姿勢。馬達的輸入是力矩，不是角度，所以要由角度算出力矩。關節離目標越遠，力矩越大，作用和彈簧相同：
 
 $$
 \tau = k_p\,(q^* - q)
 $$
 
 - $\tau$：送給馬達的力矩。
-- $q$：關節角度，由感測器讀取。
-- $q^*$：目標角度。星號一律表示目標值。
-- $k_p$：彈簧的硬度。
+- $q$：關節角度，由感測器讀取；$q^*$ 是目標角度。
+- $k_p$：**剛性 (stiffness)**，單位是 Nm/rad，即每 1 rad 誤差對應的力矩。
 
-只有彈簧，腿會一再擺過頭。所以再加一項，力矩與轉動方向相反，像煞車一樣：
+只有這一項時，關節到達目標的瞬間仍有角速度，於是越過目標，來回振盪。所以再加一項與轉動方向相反的阻尼力矩：
 
 $$
 \tau = k_p\,(q^* - q) - k_d\,\dot q
 $$
 
-- $\dot q$：關節的角速度。上方的點表示變化的快慢。
-- $k_d$：煞車的強度。
+- $\dot q$：關節的角速度。
+- $k_d$：**阻尼係數 (damping coefficient)**，單位是 Nm·s/rad，即每 1 rad/s 對應的反向力矩。
 
-兩個都調調看。$k_d = 0$ 時，腿擺個不停；調高 $k_d$，腿就停在目標姿勢。
+這就是**比例微分控制 (proportional-derivative control, PD control)**，以下簡稱 PD 控制：一項與誤差成*比例*，一項用角度的*微分*。每個關節各自計算，各有自己的 $q$ 和 $q^*$。
 
 <Slider id="kp" label="kp" min={0} max={60} value={20} />
 <Slider id="kd" label="kd" min={0} max={2} step={0.1} value={0} />
 
-這種方法稱為**比例微分控制 (proportional-derivative control, PD control)**，以下簡稱 PD 控制：P 是與誤差成*比例*的彈簧，D 是用角度的*微分*（即角速度）做成的煞車。
-
-最後仍有小小的誤差，因為彈簧要稍微拉長，才撐得住腿的重量。$k_p$ 越大，誤差越小。
+$k_d = 0$ 時，腿會振盪很久；把 $k_d$ 調到 1，腿很快就停住。最後仍有小的誤差，因為有誤差才有力矩，才撐得住腿的重量。$k_p$ 越大，誤差越小。
 
 <details>
 <summary>PID 的 I 是什麼？</summary>
@@ -181,68 +175,99 @@ $$
 <details>
 <summary>力矩的橫條為什麼會變成橘色？</summary>
 
-馬達的力矩有上限。小腿一開始離目標 2.127 rad，只要 $k_p$ 大於 11，算出的力矩一開始就會超過 23.7 Nm。MuJoCo 會截到上限，和真的馬達一樣。
+馬達的力矩有上限。小腿一開始離目標 2.127 rad，只要 $k_p$ 大於 11，算出的力矩一開始就會超過 23.7 Nm。MuJoCo 會截到上限。真的馬達也有上限，而且轉得越快上限越低，這個模型沒有算進去。
 
 </details>
 
 </Section>
 
-<Section step={5}>
+<section>
 
-## 5. 站起來
+## 5. 傾斜平衡控制：用輪子站住
 
-把機器人放在地上，機身擺正，關節照樣控制。**腿維持住姿勢，機器人還是倒下**。每個關節的角度都對，但程式沒有理會機身的傾斜。
+接著把機器人放到地上，機身不再固定。
 
-IMU 量得到機身的傾斜角 $\theta$。機身往前倒，就讓輪子往前轉，回到機身下方。這同樣是 PD 控制，只是對象從關節換成傾斜角：
+<Section step={5} sub fit>
 
-$$
-\tau_\text{wheel} = k_p\,(\theta - \theta^*) + k_d\,\dot\theta
-$$
+### 只有位置控制，機器人會倒下
 
-- $\tau_\text{wheel}$：每個輪子馬達的力矩。
-- $\theta$：機身的傾斜角；$\theta^*$ 是目標傾斜角。
-- $\dot\theta$：機身傾倒的角速度，由 IMU 裡的陀螺儀 (gyroscope) 量測。
-- $k_p$、$k_d$：作用和前面相同，但數值另外設定。
+大腿和小腿的關節沿用第 4 節的控制，$k_p = 40$、$k_d = 1$。輪子暫時也用同樣的方式，維持在固定的角度。
 
-按下**關節＋傾斜**，機器人稍微前傾，就站住了。
-
-<Slider id="tiltKp" label="傾斜的 kp" min={0} max={80} step={5} value={60} />
-<Slider id="tiltKd" label="傾斜的 kd" min={0} max={6} step={0.5} value={3} />
-<Slider id="lean" label="目標傾斜角 θ*" min={0} max={15} value={10} />
-
-把目標傾斜角設為 0°，機器人反而倒下，雖然「直立」聽起來才對。這是因為機身後側較重，要前傾約 10°，質心才會落在輪軸正上方。
+機器人從直立開始。傾斜角 $\theta$ 是機身偏離直立方向的角度，往前為正，圖中以白線表示，一開始是 0°。**腿維持住姿勢，整台機器人卻往後倒**。
 
 </Section>
 
-<Section step={6}>
+<Section step={6} sub fit>
+
+### 由質心找出目標傾斜角
+
+**質心 (center of mass)** 是全身質量的平均位置，要在輪軸正上方，機器人才能平衡。這台機器人的膝蓋朝後，所以 $\theta = 0°$ 時質心在輪軸後方，重力使機器人往後倒。
+
+機身前傾，質心就往前移。前傾約 14° 時，質心落在灰線上，這個角度就是**目標傾斜角** $\theta^*$。拖回 0° 可以比較：
+
+<Slider id="lean" label="目標傾斜角 θ*" min={0} max={20} value={14} />
+
+</Section>
+
+<Section step={7} sub fit>
+
+### 由輪子維持傾斜角
+
+這個平衡不穩定：稍微偏多一點，機器人就會越倒越快。所以輪子要不斷修正傾斜角：機身往前倒，輪子就往前滾，回到機身下方。
+
+輪子不再維持固定的角度，力矩改由傾斜角算出：
+
+$$
+\tau_\text{wheel} = -\big[\,k_{p,\theta}\,(\theta^* - \theta) - k_{d,\theta}\,\dot\theta\,\big]
+$$
+
+- $\tau_\text{wheel}$：每個輪子的力矩，正值往前滾。
+- $\theta$：傾斜角；$\theta^*$ 是上面找到的目標傾斜角。
+- $\dot\theta$：傾斜的角速度，由 IMU 裡的陀螺儀 (gyroscope) 量測。
+- $k_{p,\theta}$、$k_{d,\theta}$：傾斜角的增益 (gain)，和關節的 $k_p$、$k_d$ 分開設定。
+
+中括號裡是第 4 節的 PD 公式，也就是把機身轉向目標所需的力矩。馬達讓輪子往前轉時，機身會受到往後的反作用力矩，兩者方向相反，所以前面加負號。
+
+<Slider id="tiltKp" label="傾斜的 kp" min={0} max={80} step={5} value={60} />
+<Slider id="tiltKd" label="傾斜的 kd" min={0} max={6} step={0.5} value={3} />
+
+把 $k_{d,\theta}$ 設為 0，輕推幾次，機器人幾秒內就倒下；$k_{p,\theta}$ 越小，輕推後滾得越遠。
+
+</Section>
+
+</section>
+
+<Section step={8}>
 
 ## 6. PD 控制沒有解決的問題
 
-按下**推一下**，機器人沒有倒，卻一路滑走好幾公尺，因為程式只管傾斜，不管位置。
+按下**推一下**，目標傾斜角為 14° 時，機器人滾了一段就停住，但不會回到起點，因為程式只控制傾斜角，沒有控制位置和速度。
 
-機器人站起來了，但還有三個問題：
+還有三個問題：
 
-- **哪個姿勢能平衡？** 這裡的 10° 是試出來的。<L n={3} />用計算求出。
-- **怎麼同時顧好傾斜和位置？** PD 控制只看傾斜。<L n={4} />兩者都用。
-- **增益 (gain) 該設多少？** 增益就是 $k_p$ 和 $k_d$，這裡靠滑桿調整。<L n={4} />用計算求出。
+- **哪個姿勢能平衡？** 這裡是拖動滑桿找到角度，<L n={3} />用計算求出平衡的姿勢。
+- **如何同時控制傾斜角、位置和速度？** 這裡的 PD 控制只用傾斜角。<L n={4} />三者都用。
+- **增益該設多少？** 這裡靠滑桿調整。<L n={4} />用計算求出。
 
 還有一個問題與模擬器本身有關：我們選了 5 ms 作為一步的長度，改成 20 ms，機器人的表現還會一樣嗎？<L n={2} />從這裡開始。
 
 </Section>
 
-<Section step={7}>
+<Section step={9}>
 
 ## 7. 自己執行
 
-先安裝 MuJoCo，再把兩個檔案存到同一個資料夾。程式會使用你在滑桿上選的設定。
+先安裝 MuJoCo，再把兩個檔案存到同一個資料夾。程式會使用你在第 5 節選的設定。
 
 <div class="files"><button id="getXml">下載 pineapple_v0.xml</button>
 <button id="getPy">下載 balance.py</button></div>
 
 ```bash
 pip install mujoco
-python balance.py     # macOS: mjpython balance.py
+python balance.py
 ```
+
+在 macOS 上改用 `mjpython balance.py`。
 
 <details>
 <summary>閱讀 balance.py</summary>
