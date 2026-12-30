@@ -15,7 +15,7 @@ const [, course = '', slug] = Astro.url.pathname.match(/([^/]+)\/([^/]+)\/?$/) ?
 const built = (courses[course] ?? []).map((l, i) => ({ ...l, n: i + 1 })).filter(l => l.slug);
 const k = built.findIndex(l => l.slug === slug), prev = k > 0 ? built[k - 1] : undefined, next = k >= 0 ? built[k + 1] : undefined;
 ---
-<Base title={title} lang={lang}>
+<Base title={title} description={lead} lang={lang}>
   {Astro.slots.has('flow') && <div class="flowbar"><slot name="flow" /></div>}
   <div class="page">
     <header>
