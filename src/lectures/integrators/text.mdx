@@ -4,49 +4,78 @@ import L from '../../components/L.astro';
 import Section from '../../components/Section.astro';
 import Slider from '../../components/Slider.astro';
 import Svg from '../../components/Svg.astro';
-import { explicitSteps, implicitSteps, phasePlane, tangents } from './figures';
+import { explicitSteps, implicitSteps, lateTorque, phasePlane, tangents } from './figures';
 
 <Section step={1}>
 
 ## 1. Why do the legs shake?
 
-<L to="model-and-pd" cap /> ended with a question: we chose a time step of 5 ms. Would the robot behave the same with 20 ms?
+A simulator cuts time into short pieces and computes one piece per step. The length of a piece is the **time step**. A longer time step needs fewer steps, so the simulation runs faster. <L to="model-and-pd" cap /> used 5 ms. With 20 ms there is only a quarter of the work, but the legs never stop shaking.
 
-It does not. The two robots in the figure are the same, and so is the controller: PD with $k_p = 20$ and $k_d = 1$, with the base held in the air. Only the **time step** differs: the time that one step of the simulation covers. With 5 ms the legs reach their targets and stop. With 20 ms they never stop shaking.
+The two robots in the figure are the same, and so is the controller: PD with $k_p = 20$ and $k_d = 1$, with the base held in the air. With 5 ms the legs reach their targets and stop. With 20 ms they keep moving.
 
-Nothing in the robot shakes. The motion comes from the calculation: at 20 ms the simulator gives a wrong answer.
+The robot and the gains are the same. Only the time step changed.
 
 This lecture explains what one step computes, why it can go wrong, and how to choose the method and the time step.
 
 </Section>
 
-<Section step={2}>
+<section>
+
+<Section step={2} sub>
 
 ## 2. What one step computes
 
-Forces give the acceleration, but the simulator needs the position. **Integration** gets there, in two stages:
+The simulator has to find where the robot will be next, but no law of physics gives a position directly. The laws give forces: from the angles and the speeds of now, we can compute the motor torques, gravity and friction.
+
+From the forces, $F = ma$ gives the acceleration, which is how fast the velocity changes. **Integration**, done twice, then gives the velocity and the position:
 
 <ForceChain />
 
-No formula gives the position of a robot at every time, because the forces keep changing. So the simulator takes small steps. This is **numerical integration**.
+The motor torques change all the time with the angles and the speeds, so no formula gives the position at every moment. The simulator takes one step after another instead. This is **numerical integration**.
 
-### Area is distance
+### How the error builds up
 
-Drop the robot. In the plot of its speed, the distance is the area under the line. Stepping replaces that area with rectangles: each step keeps the speed it had at its start.
+At the top is the robot of section 1, 10 times slower: with a step of 0.5 ms on the left, and with the step you choose on the right. Below are the angle and the motor torque of one calf. The white line marks the time of the replay:
 
-<Slider id="bdt" min={0} max={3} value={2} />
+- **Grey**: a step of 0.5 ms, taken as the right result.
+- **Orange**: the step you choose with the slider. Each dot is one step.
+- **Yellow**: the gap between the two, which is the error.
 
-The robot speeds up during each step, so each rectangle misses a triangle. The first one has no height at all, because the robot starts at rest. **The missing area is the error of the integration.** Smaller steps miss less, but need more calculation.
+With a step of 20 ms the error builds up like this:
 
-### The slope of the state
+1. **Within a step, the torque and the acceleration stay the same.** Once the leg moves, the torque should drop, but the simulator keeps the value from the start of the step. After the first step the calf turns at −33 rad/s. The right result is −27 rad/s. The simulator then uses this final speed for the whole step to update the angle, so the calf has turned 38° instead of 19°.
+2. **The next step starts from a wrong state.** Its own error adds to the one before.
+3. **The controller uses the wrong state too.** It computes the torque from a wrong angle and a wrong speed, so the torque is wrong as well. These values are also one step old (section 3), so the torque comes too late. The calf passes its target of −122° and reaches −164°. The controller pushes it back, and again too far.
 
-The **state** $x$ holds everything that describes the robot at one moment: its positions and its velocities. Its **derivative** $\dot{x}$ is how fast each of these numbers changes. In a plot over time, the derivative is the **slope** of the curve.
+Drag **Time step** and compare the error:
+
+- **5 ms**: at most about 9°. The controller keeps pulling the leg to its target, so the error fades.
+- **10 ms and 15 ms**: at most about 24° and 42°. It still fades.
+- **20 ms**: at most about 68°. The torque comes too late and pushes too far every time, so the leg keeps swinging.
+
+Shorter steps are more accurate, but need more calculation: 0.5 ms takes 10 times the work of 5 ms.
+
+</Section>
+
+<Section step={3} sub>
+
+### One step with the dynamics model
+
+The **state** $x$ holds everything that describes the robot at one moment: the angles $q$ of its joints and their speeds $\dot{q}$.
+
+The **dynamics model** $f$ tells how fast the state changes, which is its **derivative** $\dot{x}$:
 
 $$
-\dot{x} = f(x)
+\dot{x} = f(x), \qquad
+x = \begin{bmatrix} q \\ \dot{q} \end{bmatrix}, \quad
+f(x) = \begin{bmatrix} \dot{q} \\ \ddot{q} \end{bmatrix}
 $$
 
-The function $f$ takes the state and returns the slope: the velocities, and the accelerations from the forces. This is an **ordinary differential equation** (ODE). One step is then:
+- **The change of the angles** is the speed $\dot{q}$, which is already in the state.
+- **The change of the speeds** is the acceleration $\ddot{q}$, which comes from the forces: compute the motor torques, gravity and friction from the state, then use $F = ma$. The masses and lengths of the robot, and its controller, all enter here.
+
+$\dot{x} = f(x)$ is an **ordinary differential equation** (ODE). It only tells how fast the state changes, which is the **slope** of the curve in the figure. The integration method uses this slope to find the next state:
 
 $$
 x_{k+1} = x_k + \Delta t\,f(x_k)
@@ -56,11 +85,17 @@ $$
 - $\Delta t$: the time step.
 - $f(x_k)$: the slope at the start of the step.
 
-This is **Forward Euler**, the simplest method: follow the slope at the start in a straight line for the whole step. The rectangles above are the same rule, applied to the distance.
+This is **Forward Euler**, the simplest method: follow the slope at the start in a straight line for the whole step.
+
+The right result is the grey curve, whose slope changes during the step. The slope of the straight line does not, so the line ends with an error. The next step starts from that end, and uses the slope there.
+
+The robot of section 1 updates its speed this way: it keeps one acceleration for the whole step.
 
 </Section>
 
-<Section step={3}>
+</section>
+
+<Section step={4}>
 
 ## 3. Why the step overshoots
 
@@ -71,10 +106,12 @@ I\,\dot{\omega} = -k_d\,\omega
 $$
 
 - $\omega$: the angular velocity of the wheel, the $\dot q$ above.
-- $I$: its inertia, 0.011 kg m², with the motor.
-- $k_d$: the damping coefficient, 1 Nm s/rad.
+- $I$: its inertia, 0.0109 kg·m², with the motor.
+- $k_d$: the damping coefficient, 1 Nm·s/rad.
 
-The torque always acts against the motion, so the real speed falls to zero without changing direction. One step of Forward Euler gives
+The damping torque can only slow the wheel down: the slower the wheel, the smaller the torque, and at rest it is zero. So a real wheel comes to a stop, and never turns backwards.
+
+One step of Forward Euler gives
 
 $$
 \omega_{k+1} = \Big(1 - \frac{k_d\,\Delta t}{I}\Big)\,\omega_k
@@ -86,21 +123,36 @@ Each step multiplies the speed by the same number. Move the slider at the bottom
 - **From 11 ms** it is negative. The torque is kept for too long, and the wheel turns backwards at the end of the step.
 - **From 22 ms** it is below −1. Each step leaves the wheel faster than before.
 
-The largest time step that still settles is the **stability limit**: here $2I/k_d$ = 22 ms. A light part with strong damping has a low limit. Such a system is called **stiff**.
+The largest time step that still settles is the **stability limit**: here $2I/k_d$ is about 22 ms. The speed of a light part with strong damping decays fast, so its limit is low. When stability, not accuracy, limits the step like this, the equation is called **stiff**.
 
-### Our loop is one step late
+### The torque uses the speed of one step ago
 
-The robot shakes earlier than 22 ms. Our loop reads the sensors after each step, but MuJoCo measured them at the start of that step. The next torque therefore uses the speed of one step ago: the yellow line. Set the slider to 12 ms: the orange line settles, the yellow one grows.
+The robot shakes earlier than 22 ms, because its torque is also one step late. In every step, the program of <L to="model-and-pd" /> does three things:
 
-The wheel has already turned back, but the torque from the old speed still pushes it further that way. This halves the limit: $I/k_d$ = 11 ms.
+1. It reads the speed from the sensors.
+2. It computes the torque with the PD controller.
+3. It lets MuJoCo simulate one step.
+
+The problem is in point 1. After a step, the speed of the wheel has changed, but the sensors are not updated yet. The program reads the speed from before the step.
+
+The yellow line in the figure includes this delay. Set the slider to 12 ms. The wheel starts at 10 rad/s, and the torque limit of the motor is ignored here:
+
+<Svg figure={lateTorque()} />
+
+- **First step**: the torque is computed from 10 rad/s, and slows the wheel down. It goes too far: the wheel ends at −1 rad/s, and already turns backwards.
+- **Second step**: the sensors still show 10 rad/s, so the torque is the same as before, and pushes the wheel further backwards. It ends at −12 rad/s, faster than at the start.
+
+Without the delay (the orange line), the second torque is computed from −1 rad/s, and the wheel almost stops. The delay halves the stability limit: $I/k_d$ is about 11 ms.
 
 The whole robot also has the $k_p$ term, which lowers the limit, and friction in the joints, which hides small shaking. In the simulation, its wheels are calm at 10 ms and shake at 11 ms.
+
+The controller of a real robot also reads its sensors only at intervals. If it updates too slowly, the real robot shakes too.
 
 </Section>
 
 <section>
 
-<Section step={4} sub>
+<Section step={5} sub>
 
 ## 4. Use the slope at the end
 
@@ -112,11 +164,21 @@ $$
 x_{k+1} = x_k + \Delta t\,f(x_{k+1})
 $$
 
-The unknown $x_{k+1}$ is now on both sides, so we have to solve for it. For the wheel, $\omega_{k+1} = \omega_k - \frac{k_d\,\Delta t}{I}\,\omega_{k+1}$, which gives
+This is a circle: we need the slope to find the end point, and the end point to find the slope. So we cannot compute one after the other. We treat the end point as an **unknown**, write both in one equation, and solve it.
+
+For the wheel, the unknown is the speed $\omega_{k+1}$ at the end, and the slope there is $-\frac{k_d}{I}\,\omega_{k+1}$. Put it into the equation above:
+
+$$
+\omega_{k+1} = \omega_k - \frac{k_d\,\Delta t}{I}\,\omega_{k+1}
+$$
+
+Collect the terms with $\omega_{k+1}$ on one side, and solve:
 
 $$
 \omega_{k+1} = \frac{\omega_k}{1 + k_d\,\Delta t/I}
 $$
+
+For example, a step of 12 ms from 10 rad/s gives 4.8 rad/s. To check it, take the step with the slope at 4.8 rad/s: the speed falls by 5.2 rad/s, exactly from 10 to 4.8.
 
 The division gives a smaller speed with the same direction, for any $\Delta t$. Two steps of 33 ms:
 
@@ -128,21 +190,27 @@ A method like Forward Euler, which computes the next state directly, is **explic
 
 </Section>
 
-<Section step={5} sub>
+<Section step={6} sub>
 
-### When the equation has no simple solution
+### When the equation has no simple solution: Newton’s method
 
-For the wheel we could solve for $\omega_{k+1}$ by hand. For a robot, $f$ holds sines, cosines and products of speeds. So we guess the next state and correct the guess.
+The equation of the wheel is **linear**: the unknown $\omega_{k+1}$ is only multiplied by a constant, so we can move its terms to one side.
 
-Put a guess in place of $x_{k+1}$. The **residual** $r$ measures how wrong it is, and is zero at the solution:
+For a robot, $f$ is **nonlinear**: take a swinging link, at an angle $q$ from the vertical. The torque of gravity is proportional to $\sin q$, not to $q$. An unknown angle inside a sine cannot be moved to one side alone. So we guess the next state and correct the guess.
+
+Put a guess in place of $x_{k+1}$, and take the step from the start with the slope at the guess. The **residual** $r$ is the point we reach minus the guess. When the guess is right, the two are the same, and $r = 0$:
 
 $$
 r = x_k + \Delta t\,f(x_{k+1}) - x_{k+1}
 $$
 
-**Newton’s method** uses a slope once more, this time the slope of $r$. It follows the tangent to $r = 0$, and that is the next guess.
+The wheel needs no guessing, so the figure uses a drag that grows with the cube of the speed: one step of 1 s of $\dot{v} = -3v^3$, from $v = 1$. The first guess is 1. The slope there is −3, so the step reaches −2, and the residual is −2 − 1 = −3.
 
-The wheel needs no guessing, so the figure uses a drag that grows with the cube of the speed: one step of 1 s of $\dot{v} = -3v^3$, from $v = 1$. The curve bends, so the tangent does not land exactly on the solution. Press the button to repeat.
+Every guess has its own $r$. Together they form the grey curve in the figure, with the guess on the horizontal axis and $r$ on the vertical one. The solution is where the curve crosses $r = 0$.
+
+**Newton’s method** finds this point with the tangent of the curve. The slope of the tangent tells how much $r$ changes when the guess changes. At the guess 1, $r = -3$ and the slope is −10, so the guess has to go down by 3/10. The next guess is 0.7.
+
+The curve bends, so the tangent does not land exactly on the solution. Press the button to repeat.
 
 For a robot, $r$ has one entry per number in the state, and its slope becomes a matrix of derivatives, the **Jacobian**. Each correction then solves a system of linear equations. That is the price of an implicit step.
 
@@ -150,19 +218,18 @@ For a robot, $r$ has one entry per number in the state, and its slope becomes a 
 
 </section>
 
-<Section step={6}>
+<Section step={7}>
 
 ## 5. Energy shows the error
 
-Backward Euler stops the shaking, but a calm motion can still be wrong. How do we notice an error that does not shake?
+Backward Euler stops the shaking, but a calm motion can still be wrong. An error that does not shake shows up in the **energy**.
 
-We check the **energy**. Without motors and friction, the sum of kinetic and potential energy cannot change. **Any change is an error of the integration.** The reverse is not true: a method can keep the energy and still be early or late.
+Without motors and friction, the sum of kinetic and potential energy cannot change. **Any change is an error of the integration.** The reverse is not true: a method can keep the energy and still be early or late.
 
 In the figure, one leg swings from its upper joint without motors, damping or joint limits. After 10 s with a step of 5 ms:
 
 - **Forward Euler gains energy.** The leg ends with more than three times the energy, and turns full circles.
 - **Backward Euler loses energy.** Less than a quarter is left. The leg swings less and less, as if it had friction. This is **numerical damping**.
-- **RK4**, the green leg, stays within 0.001 J. The next section explains it.
 
 Numerical damping is easy to miss, because the motion looks calm. A controller that works in such a simulation may shake on the real robot.
 
@@ -171,29 +238,27 @@ Numerical damping is easy to miss, because the motion looks calm. A controller t
 
 Both links have the length $L$ = 0.18 m. $\theta_1$ and $\theta_2$ are the angles of the thigh and the calf from straight down, $m_1$ = 0.9 kg and $m_2$ = 0.7 kg the masses at the knee and the wheel. The leg starts with 5.4 J, measured from hanging straight down.
 
-```text
-c, s = cos(θ1 - θ2), sin(θ1 - θ2)
-den  = L (m1 + m2 s²)
-
-θ1'' = ( m2 g sin(θ2) c
-         - m2 s L (c θ1'² + θ2'²)
-         - (m1 + m2) g sin(θ1) ) / den
-
-θ2'' = ( (m1 + m2) (L θ1'² s - g sin(θ2)
-                    + g sin(θ1) c)
-         + m2 L θ2'² s c ) / den
-```
+$$
+\begin{aligned}
+c &= \cos(\theta_1 - \theta_2), \quad s = \sin(\theta_1 - \theta_2) \\
+D &= L\,(m_1 + m_2 s^2) \\[6pt]
+D\,\ddot\theta_1 &= m_2 g\, c \sin\theta_2 - (m_1 + m_2)\, g \sin\theta_1 \\
+&\quad - m_2 L s\,(c\,\dot\theta_1^2 + \dot\theta_2^2) \\[6pt]
+D\,\ddot\theta_2 &= (m_1 + m_2)\, g\,(c \sin\theta_1 - \sin\theta_2) \\
+&\quad + (m_1 + m_2)\, L s\,\dot\theta_1^2 + m_2 L s c\,\dot\theta_2^2
+\end{aligned}
+$$
 
 </details>
 
 ### Why Euler gains or loses
 
-Near the bottom, the leg swings like a weight on a spring: the further it is from the middle, the harder it is pulled back. Plot the velocity $v$ against the position $x$. With units in which the mass and the stiffness are 1, the slope is $\dot{x} = v$, $\dot{v} = -x$. The exact motion is a circle, and the energy is half the radius squared.
+The horizontal axis is the position, the vertical one the velocity, and the grey circle is the exact motion. A point outside the circle has gained energy, a point inside has lost some. After one step:
 
 <Svg figure={tangents()} />
 
-- **Forward Euler** follows the tangent at the start. A tangent leaves the circle, so the step lands outside.
-- **Backward Euler** follows the tangent at the end point. Seen from there, the start is outside, so the step lands inside.
+- **Forward Euler** uses the slope at the start. It lands outside the circle.
+- **Backward Euler** uses the slope at the end. It lands inside.
 
 Every step errs to the same side, and the errors add up. This is **energy drift**. After 27 steps:
 
@@ -203,17 +268,27 @@ Forward Euler spirals outwards at any time step here, because nothing slows the 
 
 </Section>
 
-<Section step={7}>
+<Section step={8}>
 
 ## 6. More slopes, more accuracy
 
-How do we get closer to the true motion? Both Euler methods use one slope for the whole step. **Runge-Kutta** methods try several points inside the step, and average their slopes.
+How do we get closer to the true motion? Both Euler methods use one slope for the whole step. **Runge-Kutta** methods try several points inside the step, and combine their slopes.
 
 Take an equation with a known solution, $\dot{x} = x$: the larger $x$ is, the faster it grows. One step with $\Delta t = 1$; the white dots are the points where the slope is taken:
 
 <Svg figure={explicitSteps()} />
 
-The **explicit midpoint** method takes half a step, and uses the slope found there. **RK4** takes four slopes:
+The **explicit midpoint** method takes half a step with the slope $k_1$ at the start. Then it takes the whole step from the start with the slope $k_2$ found there:
+
+$$
+\begin{aligned}
+k_1 &= f(x_k) \\
+k_2 &= f\big(x_k + \tfrac{\Delta t}{2}\,k_1\big) \\
+x_{k+1} &= x_k + \Delta t\,k_2
+\end{aligned}
+$$
+
+**RK4** takes four slopes:
 
 $$
 x_{k+1} = x_k + \frac{\Delta t}{6}\,(k_1 + 2k_2 + 2k_3 + k_4)
@@ -229,52 +304,72 @@ The figure shows the largest energy error of the swinging leg, for five time ste
 - a method of **order 2** by about 4,
 - a method of **order 4** by about 16.
 
-<MethodTable head={['Method', 'Order', 'Slopes per step']} rows={[[0, 1, '1'], [1, 2, '2'], [2, 4, '4'], [3, 1, '1, but in an equation to solve']]} />
-
 These factors hold only for small steps. RK4 is also explicit: for the wheel, its four slopes raise the stability limit from 22 to 30 ms, but do not remove it.
+
+### Four methods
+
+The methods differ in where they take the slope within a step:
+
+<MethodTable head={['Method', 'Type', 'Order', 'Where it takes the slope']} rows={[
+  [0, 'explicit', 1, 'start'],
+  [1, 'explicit', 2, 'start, middle'],
+  [2, 'explicit', 4, 'start, middle twice, end'],
+  [3, 'implicit', 1, 'end'],
+]} />
 
 </Section>
 
-<Section step={8}>
+<section>
+
+<Section step={9} sub>
 
 ## 7. Fix the robot
 
-There are two ways to stop the shaking:
+The legs shake because the torque uses the speed of one step ago. Here are two ways to fix this. In the figure, grey is the speed of the calf, and yellow is the speed that the torque uses:
 
-- **Take a smaller step.** At 10 ms and below, the wheels of this robot are calm. This works with any controller, but takes more computation.
-- **Move the PD controller into the model.** A torque computed in our program is just a number to MuJoCo. In the model it uses the speed of now, so the delay of section 3 is gone, and MuJoCo can compute the damping implicitly.
+- **Take a smaller step**: yellow follows grey more closely, but it takes twice the computation.
+- **Let MuJoCo compute the torque**: yellow starts on the grey points, without delay, and there is no extra step.
 
-With the controller in the model, 20 ms is already calm. The figure uses 50 ms, ten times the step of <L to="model-and-pd" />, to show what the implicit method adds. With MuJoCo’s `Euler` the legs shake; with `implicitfast` they come to rest in the right pose.
+### Take a smaller step
 
-The way there is still wrong: in the first step the calf swings about three times too far. Stable is not accurate, so 50 ms is a test of the method, not a step to use.
+The torque is still one step late. But a step is only 10 ms, so the speed is newer, and the legs reach their targets and stop.
 
-```xml
-<option timestep="0.05" integrator="implicitfast"/>
-...
-<position name="L_calf" joint="L_calf_joint"
-          kp="20" kv="1" forcerange="-23.7 23.7"/>
-```
+The controller stays as it is, so this works with any controller.
 
-The program then sends the target angle in place of a torque: `data.ctrl[:] = Q_TARGET`.
+</Section>
+
+<Section step={10} sub>
+
+### Let MuJoCo compute the PD torque
+
+Until now, our program read the sensors, computed the torque and sent it to MuJoCo, one step late.
+
+A motor in MuJoCo can also be a position controller: we write $k_p$ and $k_d$ into the model file, and our program only sends the target angle. MuJoCo then computes the torque in every step from the angle and the speed of now. The delay of section 3 is gone, and the damping can be computed implicitly.
+
+The robot at the bottom of the figure uses implicitfast, an implicit integrator of MuJoCo. The step is still 20 ms, and the legs reach their targets and stop. At 20 ms, removing the delay is enough. Longer steps need an implicit integrator.
 
 ### The integrators of MuJoCo
 
 | Name | What it does |
 | --- | --- |
-| `Euler` (default) | **Semi-implicit** Euler, not the Forward Euler of section 2: the position uses the new velocity, so at small steps it does not spiral outwards. Only the `damping` of the joints is implicit, not that of the motors. |
-| `RK4` | The method of section 6. Four slopes per step, no implicit part. |
-| `implicitfast` | Implicit in the velocity, including the motors’ damping `kv`. The position term `kp` stays explicit, so a limit remains: this robot fails at 100 ms. |
+| Euler (default) | **Semi-implicit** Euler, not the Forward Euler of section 2: the position uses the new velocity, so at small steps it does not spiral outwards. Only the damping of the joints themselves is implicit, not the $k_d$ of the motors. |
+| RK4 | The method of section 6. Four slopes per step, no implicit part. |
+| implicitfast | Implicit in the velocity, including the motors’ damping $k_d$, except while a motor is at its torque limit. The position term $k_p$ stays explicit. So a limit remains: this robot fails at 100 ms, because its torques reach their limits. |
 
-MuJoCo has two more: `implicit`, and `discrete`, which is new and still in development.
+MuJoCo has two more: implicit, and discrete, which is new and still in development.
 
 ### How to choose
 
-1. Start with `implicitfast`. A step of 2 to 5 ms is a reasonable start for a robot of this size.
-2. Put the PD controller of the joints into the model if you can. A torque from your own program, like the balance of the wheels, stays explicit. It is also one step late, unless the program calls `mj_forward` before it reads the sensors.
-3. **Halve the time step and run again.** If the motion changes by more than you can accept, the step was too large. Falls and impacts always change a little.
+1. Start with implicitfast. A step of 2 to 5 ms is a reasonable start for a robot of this size.
+2. Let MuJoCo compute the PD torque of the joints if you can. A torque from your own program, like the balance of the wheels, stays explicit. It is also one step late if you read the sensors right after a step. Let MuJoCo update the sensors first to avoid this.
+3. **Halve the time step and run again.** If the motion changes by more than you can accept, the step was too large. After falls and impacts the details can differ a lot, so compare the overall outcome.
 
-### What we have, and what is missing
+### Next lecture
 
-We can now tell whether a motion comes from the robot or from the method. We still have to tell the robot which pose to hold, and in <L to="model-and-pd" /> we found it by moving a slider. <L to="optimization" cap /> computes it, with Newton’s method.
+The legs shook because, with a long step, the torque used a speed that was too old, and kept it for the whole step. A smaller step stops the shaking, and so does letting MuJoCo compute the torque. Even longer steps also need an implicit method to stay stable. But stable does not mean accurate.
+
+The legs now stop at their target angles, but we still lack a good way to choose those angles: in <L to="model-and-pd" /> we found the standing pose by moving a slider. <L to="optimization" cap /> computes it, with Newton’s method.
 
 </Section>
+
+</section>

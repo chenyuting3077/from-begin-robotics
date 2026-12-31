@@ -359,6 +359,7 @@
 
 | English | 中文 | 依據 |
 |---|---|---|
+| dynamics model | 動力學模型 | 使用者用語；樂詞網只有氣象、經濟等領域的「動力模式／動態模型」 |
 | Forward / Backward Euler | 前向／後向 Euler 法 | Euler法：樂詞網（數學）；backward Euler 作反向歐拉（電力工程），改用前向與後向成對 |
 | explicit method | 顯式法 | 樂詞網（數學、電機工程） |
 | midpoint method | 中點法 | 樂詞網（數學） |

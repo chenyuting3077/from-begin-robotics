@@ -18,8 +18,8 @@ export const sim = {
   owed: 0,
   e0: 0,
   runs: [] as Run[],
-  /** The methods of the energy figure: Forward Euler, RK4 and Backward Euler. */
-  shown: new Set<Method>([METHODS[0], METHODS[2], METHODS[3]]),
+  /** The methods of the energy figure: Forward Euler and Backward Euler. */
+  shown: new Set<Method>([METHODS[0], METHODS[3]]),
 
   get time() { return this.ticks * this.dt; },
   get visible() { return METHODS.map((m, i) => ({ m, run: this.runs[i] })).filter(({ m }) => this.shown.has(m)); },

@@ -5,13 +5,13 @@ import { t } from '../../lib/i18n';
 import { TIMESTEP, robotXml } from '../../lib/pineapple';
 import { buildRobot, createScene, placeBodies } from '../../lib/robotScene';
 import { TARGET } from '../model-and-pd/robot';
+import { SPAN, type Track } from './calf';
 
 /** `inside` puts the PD controller into the model, so that MuJoCo computes the torque from the speed of now. */
 interface Setup { name: string; h: number; integrator: 'Euler' | 'implicitfast'; inside: boolean }
 export type Comparison = [Setup, Setup];
 export const SHAKE: Comparison = [{ name: 'Time step 5 ms', h: 0.005, integrator: 'Euler', inside: false }, { name: 'Time step 20 ms', h: 0.02, integrator: 'Euler', inside: false }];
-export const FIXED: Comparison = [{ name: 'Time step 50 ms, Euler', h: 0.05, integrator: 'Euler', inside: true }, { name: 'Time step 50 ms, implicit', h: 0.05, integrator: 'implicitfast', inside: true }];
-const KP = 20, KD = 1, LOOP = 6;
+const KP = 20, KD = 1;
 
 const xml = ({ h, integrator, inside }: Setup) => {
   const timed = robotXml(false).replace(`timestep="${TIMESTEP}"`, `timestep="${h}" integrator="${integrator}"`);
@@ -23,20 +23,37 @@ export function createPair(mj: MainModule) {
     const view = createScene(box, [0.5, 1.3, 0.72], [-0.02, -0.076, 0.62], 0.2);
     return { box, view, bodies: buildRobot(view.scene) };
   });
-  const models = new Map<Setup, MjModel>();
-  let running: { setup: Setup; model: MjModel; data: MjData; owed: number }[] = [], time = 0;
+  const models = new Map<Setup, MjModel>(), tracks = new Map<string, Track>();
+  let running: { setup: Setup; model: MjModel; data: MjData; owed: number }[] = [];
 
   const restart = () => {
-    time = 0;
     running.forEach(r => { r.data.delete(); r.data = new mj.MjData(r.model); r.owed = 0; mj.mj_forward(r.model, r.data); });
   };
-  const step = ({ setup, model, data }: (typeof running)[number]) => {
+  const step = ({ setup, model, data }: { setup: Setup; model: MjModel; data: MjData }) => {
     const s = data.sensordata;
     TARGET.forEach((q, i) => { data.ctrl[i] = setup.inside ? q : KP * (q - s[i]) - KD * s[6 + i]; });
     mj.mj_step(model, data);
   };
   return {
-    restart,
+    /** The left calf with time step h, controlled as in SHAKE, or by MuJoCo with implicitfast. The model lists the right leg first; sensors and motors list the left leg first. */
+    track(h: number, inside = false): Track {
+      const id = `${h} ${inside}`, known = tracks.get(id);
+      if (known) return known;
+      const setup: Setup = { name: '', h, integrator: inside ? 'implicitfast' : 'Euler', inside }, model = mj.MjModel.from_xml_string(xml(setup)), data = new mj.MjData(model), made: Track = { h, angle: [], speed: [], used: [], torque: [], pose: [] };
+      mj.mj_forward(model, data);
+      for (let k = 0; k <= Math.round(SPAN / h); k++) {
+        made.angle.push((data.qpos[4] * 180) / Math.PI);
+        made.speed.push(data.qvel[4]);
+        made.used.push(inside ? data.qvel[4] : data.sensordata[7]);
+        step({ setup, model, data });
+        made.torque.push(data.actuator_force[1]);
+        // mj_step leaves the body poses of the start of the step
+        made.pose.push({ pos: data.xpos.slice(), quat: data.xquat.slice() });
+      }
+      data.delete(); model.delete();
+      tracks.set(id, made);
+      return made;
+    },
     show(pair: Comparison) {
       running.forEach(r => r.data.delete());
       running = pair.map((setup, i) => {
@@ -48,8 +65,6 @@ export function createPair(mj: MainModule) {
       restart();
     },
     draw(passed: number) {
-      time += passed;
-      if (time > LOOP) restart();
       running.forEach((r, i) => {
         for (r.owed += passed; r.owed >= r.setup.h; r.owed -= r.setup.h) step(r);
         placeBodies(boxes[i].bodies, { pos: r.data.xpos, quat: r.data.xquat });

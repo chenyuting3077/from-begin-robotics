@@ -1,5 +1,5 @@
-/** Keeps inline math together with the full-width punctuation right after it, so a line never starts with "：" or "，". Usage: rehypePlugins: [rehypeKatex, rehypeMathPunct] */
-const PUNCT = /^[，。：；、！？）」』】〉》]+/;
+/** Keeps inline math together with the punctuation right after it, so a line never starts with "：" or "，". Usage: rehypePlugins: [rehypeKatex, rehypeMathPunct] */
+const PUNCT = /^[，。：；、！？）」』】〉》,.;:!?)]+/;
 
 export default function rehypeMathPunct() {
   return tree => walk(tree);

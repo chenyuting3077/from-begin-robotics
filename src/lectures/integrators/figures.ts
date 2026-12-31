@@ -1,11 +1,45 @@
+import { ORANGE, YELLOW } from '../../lib/colors';
 import { num } from '../../lib/format';
 import { t, type Lang } from '../../lib/i18n';
-import { pen, spread, type Figure, type Point } from '../../lib/svg';
+import { arrow, pen, spread, type Figure, type Pen, type Point } from '../../lib/svg';
 import { METHODS, type Dynamics, type Vec } from './integrators';
 import './zh';
 
 const EXACT = { stroke: '#8a8a8a', 'stroke-width': 6, opacity: 0.5 };
 const dashed = (implicit: boolean) => ({ 'stroke-dasharray': implicit ? '6 4' : 'none' });
+
+/** Two Forward Euler steps on x' = 0.8 (1 - x), with every term of the formula marked on the first. */
+export function oneStep(lang: Lang = 'en'): Figure {
+  const p = pen(), f = (x: number) => 0.8 * (1 - x), x1 = f(0), x2 = x1 + f(x1), exact = (s: number) => 1 - Math.exp(-0.8 * s);
+  const at = (s: number, x: number): Point => [44 + s * 170, 420 - x * 370], [a, b, c] = [at(0, 0), at(1, x1), at(2, x2)];
+  const thin = { stroke: '#a3a3a3', 'stroke-width': 1.5 }, foot = at(1, 0), side = foot[0] + 14;
+  p.line([a[0], 450], [a[0], 10], { stroke: '#555' });
+  p.line([a[0], 450], [424, 450], { stroke: '#555' });
+  p.small(424, 470, t('time', lang), 'end');
+  p.small(a[0] + 10, 20, t('one number of the state, such as a joint speed', lang), 'start');
+  p.polyline(spread(0, 2.1, 50).map(s => at(s, exact(s))), EXACT);
+  // the step to the right, and the change of the state
+  p.line(a, foot, { ...thin, 'stroke-dasharray': '4 4' });
+  p.small((a[0] + foot[0]) / 2, a[1] + 18, 'Δt');
+  p.polyline([[side - 5, a[1]], [side, a[1]], [side, b[1]], [side - 5, b[1]]], thin);
+  p.small(side + 8, a[1] - 90, 'Δt · f(xₖ)', 'start');
+  p.line(b, c, { stroke: ORANGE, 'stroke-width': 2.5, opacity: 0.45 });
+  p.line(a, b, { stroke: ORANGE, 'stroke-width': 3 });
+  p.line(at(1, exact(1)), b, { stroke: YELLOW, 'stroke-width': 4 });
+  p.add('text', { x: side + 8, y: b[1] + 38, class: 'small', style: `text-anchor:start;fill:${YELLOW}` }, t('error', lang));
+  p.dot(a, 5, { fill: '#fff' });
+  p.dot(b, 5, { fill: ORANGE });
+  p.dot(c, 5, { fill: ORANGE, opacity: 0.45 });
+  p.small(a[0] - 12, a[1] + 4, 'xₖ', 'end');
+  p.small(b[0], b[1] - 14, 'xₖ₊₁');
+  p.small(c[0], c[1] - 12, t('next step', lang));
+  p.small(at(0.5, x1 / 2)[0] - 12, at(0.5, x1 / 2)[1] - 8, t('slope f(xₖ)', lang), 'end');
+  p.small(at(1.75, 0)[0], at(0, exact(1.75))[1] + 48, t('right result', lang));
+  return {
+    viewBox: '0 0 440 480', body: p.markup(),
+    label: t('One step of Forward Euler. From the state now, a straight line follows the slope at the start for one time step. The right result is a curve that bends away, and the gap at the end of the step is the error. The next step starts from the end of the line.', lang),
+  };
+}
 
 /** One step of each explicit method on x' = x. */
 export function explicitSteps(lang: Lang = 'en'): Figure {
@@ -55,41 +89,47 @@ export function implicitSteps(lang: Lang = 'en'): Figure {
   };
 }
 
-/** One step on the circle; the right angles show why the radius changes. */
+/** Axes of position and velocity through the centre of the circle. */
+function phaseAxes(p: Pen, [cx, cy]: Point, halfX: number, halfY: number, lang: Lang) {
+  p.line([cx - halfX, cy], [cx + halfX, cy], { stroke: '#555' });
+  p.line([cx, cy + halfY], [cx, cy - halfY], { stroke: '#555' });
+  p.small(cx + halfX, cy - 8, `${t('position', lang)} x`, 'end');
+  p.small(cx + 8, cy - halfY + 10, `${t('velocity', lang)} v`, 'start');
+}
+
+/** One step on the quarter circle it crosses; the dotted arc holds the energy after the step. */
 export function tangents(lang: Lang = 'en'): Figure {
-  const p = pen(), R = 170, f: Dynamics = ([x, v]) => [v, -x], start: Vec = [1, 0];
+  const p = pen(), R = 160, f: Dynamics = ([x, v]) => [v, -x], start: Vec = [1, 0];
   [0, 3].forEach((n, i) => {
-    const m = METHODS[n], cx = i * 280 + 14, at = ([x, v]: Vec): Point => [cx + R * x, 66 - R * v];
-    const end = m.step(f, start, 0.5)!, corner = i ? end : start, len = Math.hypot(...corner);
-    const arc = (r: number, attrs: Record<string, string | number>) => p.polyline(spread(0.12, -0.72, 30).map(a => at([r * Math.cos(a), r * Math.sin(a)])), attrs);
-    p.add('text', { x: cx + 110, y: 16 }, t(m.name, lang));
+    const m = METHODS[n], o: Point = [16 + i * 280, 60], at = ([x, v]: Vec): Point => [o[0] + R * x, o[1] - R * v];
+    const end = m.step(f, start, 0.6)!, [x, y] = at(end);
+    const arc = (r: number, attrs: Record<string, string | number>) => p.polyline(spread(0, -Math.PI / 2, 40).map(a => at([r * Math.cos(a), r * Math.sin(a)])), attrs);
+    p.add('text', { x: o[0] + 115, y: 14 }, t(m.name, lang));
+    p.line([o[0], o[1]], [o[0] + 236, o[1]], { stroke: '#555' });
+    p.line([o[0], o[1] - 30], [o[0], o[1] + 200], { stroke: '#555' });
+    p.small(o[0] + 236, o[1] - 8, `${t('position', lang)} x`, 'end');
+    p.small(o[0] + 8, o[1] - 20, `${t('velocity', lang)} v`, 'start');
     arc(1, EXACT);
     arc(Math.hypot(...end), { stroke: m.color, 'stroke-width': 1.5, 'stroke-dasharray': '2 5' });
-    p.line(at([0, 0]), at(start), { stroke: '#777' });
-    p.line(at([0, 0]), at(end), { stroke: '#777' });
-    const u = corner.map(c => (c / len) * 0.07), side = i ? 1 : -1, across = [-u[1] * side, u[0] * side];
-    const q = (a: number, b: number) => at([corner[0] - a * u[0] + b * across[0], corner[1] - a * u[1] + b * across[1]]);
-    p.polyline([q(1, 0), q(1, 1), q(0, 1)], { stroke: '#fff', 'stroke-width': 1.5 });
-    p.line(at(start), at(end), { stroke: m.color, 'stroke-width': 3 });
-    const marks: [Vec, string, string, number, number][] = [[start, '#fff', 'start', i ? 26 : 44, 4], [end, m.color, i ? 'lands inside' : 'lands outside', i ? -56 : 54, 16]];
-    for (const [c, fill, text, dx, dy] of marks) {
-      const [x, y] = at(c);
-      p.dot([x, y], 5, { fill });
-      p.small(x + dx, y + dy, t(text, lang));
-    }
+    p.line(at(start), [x, y], { stroke: m.color, 'stroke-width': 3 });
+    p.dot(at(start), 5, { fill: '#fff' });
+    p.dot([x, y], 5, { fill: m.color });
+    p.small(o[0] + R, o[1] - 12, t('start', lang));
+    p.small(x + (i ? -12 : 12), y + 4, t(i ? 'lands inside' : 'lands outside', lang), i ? 'end' : 'start');
   });
   return {
-    viewBox: '0 0 540 192', body: p.markup(),
-    label: t('One step on the circle. Forward Euler follows the tangent at the start and lands outside. Backward Euler follows the tangent at the end point and lands inside.', lang),
+    viewBox: '0 0 540 264', body: p.markup(),
+    label: t('One step on the circle. Forward Euler uses the slope at the start and lands outside. Backward Euler uses the slope at the end point and lands inside.', lang),
   };
 }
 
-/** 27 steps of three methods in the phase plane. */
+/** 27 steps of both Euler methods in the phase plane. */
 export function phasePlane(lang: Lang = 'en'): Figure {
   const p = pen(), h = 0.2, R = 78, f: Dynamics = ([x, v]) => [v, -x], at = ([x, v]: Vec): Point => [285 + R * x, 165 - R * v];
   const exact = { stroke: '#8a8a8a', 'stroke-width': 6, opacity: 0.45 };
+  phaseAxes(p, at([0, 0]), 162, 156, lang);
   p.dot(at([0, 0]), R, { fill: 'none', ...exact });
-  [0, 3, 2].forEach((i, n) => {
+  [0, 3].forEach((i, n) => {
     const m = METHODS[i], points = [at([1, 0])], y = 20 + n * 22;
     let x: Vec = [1, 0];
     for (let k = 0; k < 27; k++) { x = m.step(f, x, h)!; points.push(at(x)); }
@@ -98,10 +138,37 @@ export function phasePlane(lang: Lang = 'en'): Figure {
     p.line([8, y], [34, y], { stroke: m.color, 'stroke-width': 3, ...dashed(m.implicit) });
     p.add('text', { x: 42, y: y + 4.5 }, t(m.name, lang));
   });
-  p.line([8, 86], [34, 86], exact);
-  p.add('text', { x: 42, y: 90.5 }, t('Exact', lang));
+  p.line([8, 64], [34, 64], exact);
+  p.add('text', { x: 42, y: 68.5 }, t('Exact', lang));
   return {
-    viewBox: '0 0 420 330', body: p.markup(),
-    label: t('Phase plane: Forward Euler spirals outward, Backward Euler spirals inward, RK4 stays on the circle', lang),
+    viewBox: '0 0 450 330', body: p.markup(),
+    label: t('Phase plane: Forward Euler spirals outward, Backward Euler spirals inward, the exact motion is a circle', lang),
   };
+}
+
+/** The first two steps of a wheel whose torque is one step late, at 12 ms. */
+export function lateTorque(lang: Lang = 'en'): Figure {
+  const p = pen(), states = [[156, '10', 'start'], [318, '−1', 'after step 1'], [480, '−12', 'after step 2']] as const, blocks = [237, 399];
+  const box = (x: number, y: number, w: number, h: number, stroke: string) => p.add('rect', { x: x - w / 2, y, width: w, height: h, rx: 8, fill: '#111', stroke, 'stroke-width': 1.5 });
+  p.add('text', { x: 0, y: 48, style: 'text-anchor:start' }, t('wheel', lang));
+  p.small(0, 66, 'rad/s', 'start');
+  p.add('text', { x: 0, y: 178, style: 'text-anchor:start' }, t('program', lang));
+  // the old speed goes into both steps
+  arrow(p, [150, 72], [212, 146], YELLOW, 2);
+  arrow(p, [172, 72], [358, 146], YELLOW, 3);
+  p.line([334, 72], [388, 142], { stroke: '#777', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' });
+  p.add('text', { x: 363, y: 112, style: 'text-anchor:middle;fill:#fff' }, '✕');
+  arrow(p, [258, 146], [306, 74], '#a3a3a3', 2);
+  arrow(p, [420, 146], [468, 74], '#a3a3a3', 2);
+  states.forEach(([x, speed, when]) => {
+    box(x, 32, 76, 40, '#777');
+    p.add('text', { x, y: 58, style: 'text-anchor:middle' }, speed);
+    p.small(x, 20, t(when, lang));
+  });
+  blocks.forEach(x => {
+    box(x, 148, 128, 52, YELLOW);
+    p.add('text', { x, y: 170, style: 'text-anchor:middle' }, t('reads 10', lang));
+    p.small(x, 189, t('torque −10 Nm', lang));
+  });
+  return { viewBox: '0 0 540 208', body: p.markup(), label: t('The first two steps. The wheel turns at 10 rad/s. In step 1 the program reads 10 and the wheel ends at minus 1. In step 2 the program still reads 10, not minus 1, so the torque is the same and the wheel ends at minus 12.', lang) };
 }

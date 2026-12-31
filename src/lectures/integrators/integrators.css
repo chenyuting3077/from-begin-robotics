@@ -2,7 +2,9 @@
 .pair{flex:1;min-height:0;position:relative;display:grid;grid-template-rows:1fr 1fr;gap:12px}
 .pair.rows{display:flex;flex-direction:column}
 .pair h3{right:18px}
-#again{position:absolute;right:12px;top:12px;z-index:1}
+.replay{display:flex;gap:12px;height:34%}
+.replay .view{border-radius:12px}
+.replay h3{left:12px;top:auto;bottom:8px}
 .panel canvas{flex:1;min-height:0;width:100%}
 #wheelRows p{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:15px}
 .exact{margin:0;font-size:13px;color:var(--mute)}
@@ -17,3 +19,15 @@
 @container (max-width:540px){.charts{grid-template-columns:1fr}#energy{height:120px}}
 .spiral{display:block;width:100%;max-width:420px;margin:22px auto 0}
 .spiral text{font:13px "Archivo",system-ui;fill:#d9d9d9}
+.methods{word-break:keep-all}
+main .sub{min-height:55vh}
+
+.fix{flex:1;min-height:0;display:grid;grid-template-columns:32% 1fr;gap:14px;transition:opacity .3s}
+.fix.off{opacity:.5}
+.fix .view{border-radius:12px}
+.fix h3{left:10px;top:auto;bottom:6px}
+.fix .plot{display:flex;flex-direction:column;min-width:0;min-height:0}
+.fix .plot p{display:flex;flex-direction:column;margin:0 0 4px;font-size:14px}
+.fix .plot span{color:var(--mute);font-variant-numeric:tabular-nums}
+.keys i{width:20px;height:3px;background:#a3a3a3}
+.keys .used-speed{background:#f2c14e}

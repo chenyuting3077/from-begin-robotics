@@ -1,7 +1,10 @@
 ---
 import Slider from '../../components/Slider.astro';
+import Svg from '../../components/Svg.astro';
 import { t, type Lang } from '../../lib/i18n';
 import MethodKey from './MethodKey.astro';
+import { oneStep } from './figures';
+import { FIXES } from './fixes';
 import { METHODS } from './integrators';
 import './zh';
 import './integrators.css';
@@ -13,10 +16,29 @@ const { lang = 'en' } = Astro.props;
   <div class="view scene" id="robotB"><h3></h3></div>
   <p id="msg">{t('Loading the simulation…', lang)}</p>
 </div>
-<div class="view" id="fall" hidden>
-  <h3>{t('The robot falls, 10 times slower', lang)}</h3>
-  <canvas id="fallPlot" role="img" aria-label={t('A falling robot, exact and stepped, next to its speed plot. Rectangles under the speed line show the distance the steps cover', lang)}></canvas>
-  <button id="again">{t('Restart', lang)}</button>
+<div class="panel" id="calf" hidden>
+  <h3>{t('10 times slower', lang)}</h3>
+  <div class="replay">
+    <div class="view scene" id="calfA"><h3></h3></div>
+    <div class="view scene" id="calfB"><h3></h3></div>
+  </div>
+  <canvas id="calfPlot" role="img" aria-label={t('Angle and motor torque of the calf over time, with the chosen time step and with a step of 0.5 ms. The area between the two angles is the error', lang)}></canvas>
+  <Slider id="cdt" label={t('Time step', lang)} min={0} max={3} value={3} />
+</div>
+<div class="panel" id="fixes" hidden>
+  <h3>{t('10 times slower; time across, in ms', lang)}</h3>
+  <p class="keys"><span><i class="now-speed"></i>{t('speed of the calf (rad/s)', lang)}</span><span><i class="used-speed"></i>{t('speed that the torque uses', lang)}</span></p>
+  {FIXES.map(({ name }, i) => <div class="fix" id={`fix${i}`}>
+    <div class="view scene" id={`fixView${i}`}><h3></h3></div>
+    <div class="plot">
+      <p><b>{t(name, lang)}</b><span id={`fixNote${i}`}></span></p>
+      <canvas id={`fixPlot${i}`} role="img" aria-label={t('Speed of the calf over time, and the speed that its torque uses', lang)}></canvas>
+    </div>
+  </div>)}
+</div>
+<div class="panel" id="oneStep" hidden>
+  <h3>{t('One step of Forward Euler', lang)}</h3>
+  <Svg figure={oneStep(lang)} />
 </div>
 <div class="panel" id="wheel" hidden>
   <h3>{t('Speed of the wheel (rad/s)', lang)}</h3>

@@ -1,10 +1,11 @@
-import { unified } from '@astrojs/markdown-remark';
+import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
 import rehypeMathPunct from './src/lib/rehypeMathPunct.mjs';
+import { sectionLinks } from './src/lib/sectionLinks.mjs';
 
 export default defineConfig({
   devToolbar: { enabled: false },
@@ -14,7 +15,7 @@ export default defineConfig({
   vite: { optimizeDeps: { exclude: ['@mujoco/mujoco'] } },
   markdown: {
     syntaxHighlight: false,
-    processor: unified({ remarkPlugins: [remarkMath], rehypePlugins: [[rehypeKatex, { trust: (c) => c.command === '\\htmlId' }], rehypeMathPunct] }),
+    processor: unified({ remarkPlugins: [remarkMath], rehypePlugins: [[rehypeKatex, { trust: (c) => c.command === '\\htmlId' }], rehypeMathPunct, rehypeHeadingIds, sectionLinks] }),
     // \htmlId lets a figure's script update numbers inside an equation in the text.
   },
 });

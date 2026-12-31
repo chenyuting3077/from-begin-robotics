@@ -7,7 +7,7 @@ import './zh';
 interface Props { head: string[]; rows: (string | number)[][]; lang?: Lang }
 const { head, rows, lang = 'en' } = Astro.props;
 ---
-<table>
+<table class="methods">
   <thead><tr>{head.map(h => <th>{h}</th>)}</tr></thead>
   <tbody>{rows.map(([i, ...cells]) => <tr><th><MethodKey m={METHODS[+i]} />{t(METHODS[+i].name, lang)}</th>{cells.map(c => <td>{c}</td>)}</tr>)}</tbody>
 </table>

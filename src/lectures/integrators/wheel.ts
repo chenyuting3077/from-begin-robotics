@@ -8,7 +8,7 @@ import { spread, type Point } from '../../lib/svg';
 import { METHODS, type Dynamics } from './integrators';
 import { key } from './tip';
 
-/** Inertia of the wheel with its motor (kg m²), and the damping coefficient of lecture 1 (Nm s/rad). */
+/** Inertia of the wheel with its motor (kg·m²), and the damping coefficient of lecture 1 (Nm·s/rad). */
 export const INERTIA = 0.0109, KD = 1;
 const RATE = KD / INERTIA, START = 10;
 const slow: Dynamics = ([v]) => [-RATE * v];
@@ -16,7 +16,7 @@ const slow: Dynamics = ([v]) => [-RATE * v];
 interface Curve { name: string; color: string; implicit: boolean; next: (track: number[], h: number) => number }
 const method = (i: number): Curve => ({ ...METHODS[i], next: (track, h) => METHODS[i].step(slow, [track[track.length - 1]], h)![0] });
 /** The loop of lecture 1 reads the sensors after a step, so its torque uses the speed from one step earlier. */
-const loop: Curve = { name: 'Our loop, one step late', color: YELLOW, implicit: false, next: (track, h) => track[track.length - 1] - h * RATE * (track[track.length - 2] ?? track[0]) };
+const loop: Curve = { name: 'Torque from the speed of one step ago', color: YELLOW, implicit: false, next: (track, h) => track[track.length - 1] - h * RATE * (track[track.length - 2] ?? track[0]) };
 const SETS = { late: [method(0), loop], implicit: [method(0), method(3)] };
 export type WheelSet = keyof typeof SETS;
 
