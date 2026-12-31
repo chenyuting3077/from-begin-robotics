@@ -224,7 +224,7 @@ export function createCombineView(box: HTMLElement, overlay: string) {
     d.tag('prior', V(X - 2 * P, BELL_Y, a.z * 0.15), ORANGE, -30, 0);
     if (step >= 1) d.tag('measurement', V(Z + 2 * sigmaR, BELL_Y, b.z * 0.15), BLUE, 40, 0);
     if (step >= 2) d.tag(`K = ${fmt(c.K)}`, m, GREEN, 0, -16);
-    title(d.g, d.w, ['The prior: where the IMU says the robot is', 'The measurement: where the range says it is', `The product: ${fmt(c.K * 100, 0)}% of the way to z`][step], [ORANGE, BLUE, GREEN][step]);
+    title(d.g, d.w, ['The prior: where the IMU says the robot is', 'The measurement: the position worked out from the LiDAR range', `The product: ${fmt(c.K * 100, 0)}% of the way to z`][step], [ORANGE, BLUE, GREEN][step]);
     keys(d.g, d.w, d.h, 'grey: the real robot');
   };
 }

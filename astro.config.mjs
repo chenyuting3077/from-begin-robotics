@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
+import rehypeMathPunct from './src/lib/rehypeMathPunct.mjs';
 
 export default defineConfig({
   devToolbar: { enabled: false },
@@ -13,7 +14,7 @@ export default defineConfig({
   vite: { optimizeDeps: { exclude: ['@mujoco/mujoco'] } },
   markdown: {
     syntaxHighlight: false,
-    processor: unified({ remarkPlugins: [remarkMath], rehypePlugins: [[rehypeKatex, { trust: (c) => c.command === '\\htmlId' }]] }),
+    processor: unified({ remarkPlugins: [remarkMath], rehypePlugins: [[rehypeKatex, { trust: (c) => c.command === '\\htmlId' }], rehypeMathPunct] }),
     // \htmlId lets a figure's script update numbers inside an equation in the text.
   },
 });

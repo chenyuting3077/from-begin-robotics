@@ -286,6 +286,7 @@
 | English | 中文 | 依據 |
 |---|---|---|
 | belief | 信念 | 樂詞網（電子計算機） |
+| band (the states a reading allows) | 帶狀區域 | 使用者定案；樂詞網 band、strip＝帶（數學）單字難讀；confidence band＝信賴帶（統計）指曲線的上下界，意思不同不採 |
 | likelihood | 概似 | 樂詞網（統計）；維基台灣版概似函數 |
 | Gaussian (distribution) | 高斯分布 | 樂詞網；原文寫 Gaussian 不寫 normal，故不用常態分布 |
 | Bayes' rule / Bayes filter | 貝氏定理／貝氏濾波器 | 樂詞網 Bayes theorem＝貝氏定理；Bayes filter 查無，貝氏＋濾波器組合；樂詞網 Bayesian filter＝貝氏過濾器指資訊過濾，不採 |
