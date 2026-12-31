@@ -4,6 +4,8 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { BLUE, GREEN, GREY, ORANGE, WHITE, YELLOW } from '../../lib/colors';
+/** The residual z − h in the EKF figure: its own colour, apart from the measurement's blue. */
+const PURPLE = '#b58cff';
 import { label } from '../../lib/figure';
 import { t as tr } from '../../lib/i18n';
 import { arrow } from '../rotations/figure';
@@ -287,30 +289,31 @@ export function createChartView(box: HTMLElement, overlay: string) {
 export function createLinearizeView(box: HTMLElement, overlay: string) {
   const f = figure(box, overlay, 40, [6.0, -3.7, 2.6], [6.0, 2.0, 1.1]), scene = corridor(true, 1), ch = chart(scene, f.L, 0, 4);
   const real = bot(scene, WHITE, 0.3), est = bot(scene, ORANGE, 0.95), ray = beam(scene, BLUE);
-  const hCurve = f.L.curve(scene, BLUE, 3), tangent = f.L.curve(scene, WHITE, 3, true), resid = f.L.curve(scene, BLUE, 5), zLine = f.L.curve(scene, BLUE, 2, true), xLine = f.L.curve(scene, ORANGE, 2, true);
+  const hCurve = f.L.curve(scene, BLUE, 3), tangent = f.L.curve(scene, WHITE, 3, true), resid = f.L.curve(scene, PURPLE, 9), zLine = f.L.curve(scene, BLUE, 2, true), xLine = f.L.curve(scene, ORANGE, 2, true);
   const step = arrow(scene, GREEN);
-  const gaps = Array.from({ length: 9 }, () => f.L.curve(scene, GREY, 5));
+  const gaps = Array.from({ length: 9 }, () => f.L.curve(scene, YELLOW, 5));
   hCurve.set(ch.clip(Array.from({ length: 200 }, (_, i) => ch.to(CX0 + ((CX1 - CX0) * i) / 199, K.pillarRange(CX0 + ((CX1 - CX0) * i) / 199)))));
   return (which: K.NearCase) => {
     const c = K.NEAR_CASES[which], { h, H } = K.pillarModel([c.estimate, 0], 1), z = K.pillarRange(c.truth), P = 0.3 ** 2, R = K.SIGMA_Z ** 2;
     const line = (p: number) => h + H[0] * (p - c.estimate);
     tangent.set(ch.clip(Array.from({ length: 40 }, (_, i) => { const p = c.estimate + (i / 39 - 0.5) * 3; return ch.to(p, line(p)); })));
-    zLine.set([ch.to(CX0 + 0.1, z), ch.to(CX1 - 0.1, z)]); resid.set([ch.to(c.estimate, h), ch.to(c.estimate, z)].map(v => v.setY(CHART_Y - 0.04))); xLine.set([ch.to(c.estimate, 0), ch.to(c.estimate, 4)]);
+    zLine.set([ch.to(CX0 + 0.1, z), ch.to(CX1 - 0.1, z)]); resid.set([ch.to(c.estimate + 0.12, h), ch.to(c.estimate + 0.12, z)].map(v => v.setY(CHART_Y - 0.04))); xLine.set([ch.to(c.estimate, 0), ch.to(c.estimate, 4)]);
     gaps.forEach((gp, i) => { const p = c.estimate + (i / 8 - 0.5) * 1.6; gp.set(which === 'far' ? [] : [ch.to(p, K.pillarRange(p)), ch.to(p, line(p))].map(v => v.setY(CHART_Y - 0.03))); });
     at(real, c.truth); at(est, c.estimate); real.visible = which === 'flat'; ray.set(c.truth, PILLAR_AT(1));
     const move = ((P * H[0]) / (H[0] * H[0] * P + R)) * (z - h);
     step.g.visible = which === 'flat'; if (step.g.visible) step.set(V(c.estimate, K.LANE - 0.55, 0.1), V(move > 0 ? 1 : -1, 0, 0), max(0.3, abs(move)));
     const d = f.draw([scene]); if (!d) return;
-    for (const p of [4, 5, 6, 7, 8]) d.tag(`${p} m`, ch.to(p, 0), GREY, 0, 12);
+    for (const p of [4, 5, 6, 7]) d.tag(`${p} m`, ch.to(p, 0), GREY, 0, 12);
     for (const r of [1, 2, 3]) d.tag(`${r} m`, ch.to(CX0, r), GREY, -18);
     d.tag('range h(p)', ch.to(4.0, K.pillarRange(3.8)), BLUE, 0, -6);
-    d.tag('tangent, slope H', ch.to(c.estimate - 0.8, line(c.estimate - 0.8)), WHITE, 0, 16);
-    if (abs(z - h) > 0.15) d.tag('residual', ch.to(c.estimate, max(h, z)), BLUE, -44, -12);
-    d.tag(`z = ${fmt(z)} m`, ch.to(CX1 - 0.5, z), BLUE, 0, -12);
+    d.tag('position p', ch.to(CX1 - 0.4, 0), GREY, 0, 12); d.tag('range to the pillar', ch.to(CX0, 3.5), GREY, 30, -22);
+    d.tag('tangent, slope H', ch.to(c.estimate + 0.9, line(c.estimate + 0.9)), WHITE, 0, which === 'near' ? 9 : 16);
+    if (abs(z - h) > 0.15) d.tag('residual z − h', ch.to(c.estimate + 0.12, max(h, z)), PURPLE, -50, -12);
+    d.tag(`z = ${fmt(z)} m`, ch.to(CX0 + 1.0, z), BLUE, 0, -12);
     d.tag('the pillar', PILLAR_AT(1).setZ(0), WHITE, 0, 16);
     if (which === 'flat') d.tag(`the EKF’s step: ${fmt(abs(move))} m of ${fmt(abs(c.estimate - c.truth))}`, V(c.estimate, K.LANE - 0.55, 0.1), GREEN, 0, 40);
     title(d.g, d.w, { far: 'Far from the pillar: nearly straight', near: 'Next to the pillar: the curve bends', flat: 'At the bottom: the tangent is nearly flat' }[which], { far: WHITE, near: WHITE, flat: WHITE }[which]);
-    keys(d.g, d.w, d.h, which === 'flat' ? 'grey: the real robot · green: the EKF’s step' : 'orange: the estimate · grey: the tangent’s error');
+    keys(d.g, d.w, d.h, which === 'flat' ? 'grey: the real robot · green: the EKF’s step' : 'orange: the estimate · yellow: the tangent’s error');
   };
 }
 

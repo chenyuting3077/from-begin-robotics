@@ -7,6 +7,10 @@ import './zh';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
 ---
+<div class="panel map" id="mapPanel" hidden>
+  <canvas id="mapFig" role="img" aria-label={t("The Kalman filter as a loop: each IMU reading goes into the prediction, which hands the prior to the update; each LiDAR reading goes into the update, which hands the posterior back to the prediction; from section 8, the iterated filter goes round the update again. The blocks this section explains are lit", lang)}></canvas>
+  <p class="cap" id="mapCap" hidden>{t("Each green tag is the section that explains that block.", lang)}</p>
+</div>
 <div class="panel snug" id="sensorsPanel">
   <div class="scene3d" id="sensorsFig" style="aspect-ratio:1.6" role="img" aria-label={t(`Lecture ${num('lidar-slam', 'what-is-slam')}'s robot drives along the bottom corridor of its world; a green arrow shows the acceleration its IMU reads, and once a second a blue beam shows the range its LiDAR reads to the wall behind it`, lang)}><canvas class="ov" id="sensorsFigOv"></canvas></div>
   <p class="cap"><b>{t("The robot reads two things: how fast its speed changes, and how far it is from the wall behind it.", lang)}</b> {t("It plays by itself; drag the scene to turn it.", lang)}</p>
@@ -58,6 +62,7 @@ const { lang = 'en' } = Astro.props;
   import './zh';
   import { createAloneView, createChartView, createCombineView, createDriveView, createIterateView, createLinearizeView, createSensorsView } from './kf3d';
   import type { NearCase } from './kf';
+  import { drawFlow, type Lit } from './flow';
   const v = (id: string) => +input(id).value;
   /** Makes a view the first time its panel is drawn, so hidden panels cost nothing. */
   const lazy = <F extends (...a: never[]) => unknown>(make: () => F) => { let f: F | undefined; return (...a: Parameters<F>) => (f ??= make())(...a); };
@@ -104,8 +109,8 @@ const { lang = 'en' } = Astro.props;
   ];
   const LIN = {
     far: 'Far from the pillar the curve is nearly straight, and the tangent fits it well.',
-    near: 'Near the pillar the curve bends. The grey gaps are the errors the tangent makes.',
-    flat: 'At the bottom the tangent is nearly flat: it says a move changes the range little, so the EKF barely moves toward the robot, 0.9 m away. The blue bar is the residual.',
+    near: 'Near the pillar the curve bends. Each yellow bar is how far the tangent is from the curve.',
+    flat: 'At the bottom the tangent is nearly flat: it says a move changes the range little, so the EKF barely moves toward the robot, 0.9 m away. The purple bar is the residual.',
   };
   const ITER = [
     'The cost: the orange term, distance from the prior, plus the blue term, range error, each over its variance. Its lowest point is the MAP estimate; the second dip fits the same range from the other side.',
@@ -113,6 +118,18 @@ const { lang = 'en' } = Astro.props;
     'The iEKF relinearizes where each step lands (Gauss-Newton); after three steps it sits at the lowest point of this dip.',
   ];
 
+  /** The blocks of the flowchart each section explains; section 3 shows it whole, section 9 lights the two steps in turn. */
+  const MAP_AT: Record<number, Lit[]> = { 3: [], 4: ['update'], 5: ['imu', 'predict'], 6: ['lidar', 'update'], 7: ['update'], 8: ['update', 'iterate'], 9: [] };
+  let section = 0, mapDrawn = '';
+  requestAnimationFrame(function map() {
+    requestAnimationFrame(map);
+    const lit = MAP_AT[section];
+    if (!lit) return;
+    // section 9: the rhythm of one scan a second, not tied to the moments its figure updates
+    const now: Lit[] = section === 9 ? ((performance.now() / 1000) % 1 < 0.75 ? ['imu', 'predict'] : ['lidar', 'update']) : lit;
+    const key = `${section}:${now}:${$('mapFig').clientWidth}`;
+    if (key !== mapDrawn) { mapDrawn = key; drawFlow('mapFig', now, section !== 3); }
+  });
   runStage(
     ['sensorsPanel', 'alonePanel', 'cyclePanel', 'combinePanel', 'predictPanel', 'updatePanel', 'linPanel', 'iterPanel', 'runPanel'],
     {
@@ -135,7 +152,7 @@ const { lang = 'en' } = Astro.props;
         $('runNow').textContent = t(rMode.pick === 'kf' ? 'Bias in the state. Each IMU reading predicts; each scan updates the position, and through it the speed and bias.' : 'IMU only: the belief spreads, and the bias carries the estimate ahead.');
       },
     },
-    () => {},
+    n => { section = n; $('mapPanel').hidden = !MAP_AT[n]; $('mapFig').style.aspectRatio = n === 3 ? '2' : ''; $('mapCap').hidden = n !== 3; },
     0.35,
     330,
   );

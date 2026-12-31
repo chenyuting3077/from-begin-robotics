@@ -131,6 +131,13 @@ F_w &= \begin{bmatrix} \Delta t^2/2 \\ \Delta t \end{bmatrix}
 \end{aligned}
 $$
 
+| Symbol | What it is |
+|---|---|
+| $i$, $\Delta t$ | the IMU readings in order, and the time between two |
+| $a_i$ | the acceleration of reading $i$ |
+| $F$ | how the state moves on in $\Delta t$: the position grows by the speed times $\Delta t$ |
+| $F_w$ | how an acceleration, or its noise, enters the state: in both position and speed |
+
 The reading has noise $w$, the **process noise**, of variance $Q$. The covariance follows the two moves of the cloud:
 
 $$
@@ -139,10 +146,6 @@ $$
 
 | Symbol | What it is |
 |---|---|
-| $i$, $\Delta t$ | the IMU readings in order, and the time between two |
-| $a_i$ | the acceleration of reading $i$ |
-| $F$ | how the state moves on in $\Delta t$: the position grows by the speed times $\Delta t$ |
-| $F_w$ | how an acceleration, or its noise, enters the state: in both position and speed |
 | $w$, $Q$ | the noise of a reading, and its variance |
 | $\widehat{P}_i$ | the covariance after reading $i$, 2 × 2; $\widehat{P}_0$ is the last update's $\bar{P}$ |
 
@@ -172,7 +175,7 @@ This is <L to="fast-lio" />'s forward propagation, with 18 states instead of 2.
 
 A scan reads the position only. On the chart it is a vertical band: every state with that position, give or take the noise, at any speed. The update weighs each dot by how well it fits the band, the likelihood again, so the dots inside count most. Because the cloud slants, those dots also share a narrower range of speeds: reading the position has corrected the speed.
 
-In symbols, the **measurement model** $H$ picks out what the sensor reads: $\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$, with $H = [\,1 \;\; 0\,]$ and noise $n$ of variance $\textcolor{#4a8fe7}{R}$; the band spans $\pm 2\sqrt{\textcolor{#4a8fe7}{R}}$. Section 4's update becomes:
+In symbols, the **measurement model** $H$ picks out what the sensor reads: $\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$, with $H = [\,1 \;\; 0\,]$. To find $H$, write the reading as a function of the state: the range is measured from the back wall, so $z = 1 \cdot p + 0 \cdot v$, and the two coefficients in a row are $H$. The noise $n$ has variance $\textcolor{#4a8fe7}{R}$; the band spans $\pm 2\sqrt{\textcolor{#4a8fe7}{R}}$. Section 4's update becomes:
 
 $$
 \begin{aligned}
@@ -211,13 +214,17 @@ $\textcolor{#76b900}{\bar{P}}$ does not depend on $\textcolor{#4a8fe7}{z}$ here,
 
 ## The extended Kalman filter
 
-The wall is not always in view; a pillar is, $c$ along the corridor and $d$ to the side. Picture the range against the position, as on the figure's chart: the wall's range would be a straight line; the pillar's is a curve, lowest beside the pillar:
+The update of section 6 assumes one thing: the reading can be written as $\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$, with $H$ fixed numbers. The range to the back wall is the position itself, so $H = [\,1 \;\; 0\,]$; plotted against the position, the range is a straight line.
+
+In a real corridor the back wall is often too far away or blocked; a pillar beside the path is nearer and usually in view, $c$ along the corridor and $d$ to the side. The range to the pillar is:
 
 $$
 h(\mathbf{x}) = \sqrt{(p - c)^2 + d^2}
 $$
 
-A curve has no matrix $H$. The **extended Kalman filter** (EKF) **linearizes**: it lays a straight line along the curve, the tangent at the estimate, the **operating point**, and uses the tangent's slope, the Jacobian (<L to="rotation-jacobians" />), as $H$:
+On the figure's chart the horizontal axis is the position $p$ and the vertical axis the range to the pillar; the blue curve is $h$, lowest beside the pillar. The curve's slope differs at every position, so no fixed $H$ exists, and the update of section 6 cannot be used as it stands.
+
+The **extended Kalman filter** (EKF) **linearizes**: it draws the straight line that touches the curve at the estimate, the **operating point**, and uses the line's slope, the Jacobian (<L to="rotation-jacobians" />), as $H$. With the tangent in place of the curve, the reading is a straight line again, and the update of section 6 works as before:
 
 $$
 \begin{aligned}
@@ -228,7 +235,13 @@ $$
 
 The second entry is 0 because the range does not depend on the speed. In the figure the curve is blue, a measurement model, and the tangent white and dashed. The residual uses the curve itself; only $S$, $K$ and $\bar{P}$ use the tangent. A nonlinear motion model is handled the same way.
 
-The tangent is right only near the estimate. Far from the pillar the curve is nearly straight. Near the bottom the tangent is nearly flat: it says moving 0.9 m changes the range by 0.11 m, while the curve says 0.47 m. The range then looks insensitive to the position, so $K$ is small, and in the figure the estimate, 0.9 m off, moves only 0.22 m. The residual, the blue bar, does say the robot is elsewhere; the flat tangent hides it. Exactly beside the pillar $H$ and the gain are zero.
+The tangent is right only near the estimate. The figure's three buttons each show one case:
+
+- **Far**: far from the pillar the curve is nearly straight, and the tangent nearly lies on it.
+- **Near**: next to the pillar the curve bends, and the further from the estimate, the more the tangent and the curve differ; each yellow bar in the figure joins the tangent to the curve, and its length is the difference there.
+- **At the bottom**: the estimate is at 6.9 m and the robot at 6.0 m, 0.9 m apart. This is the curve's lowest point, so the tangent is nearly flat. By the tangent, moving 0.9 m changes the range by 0.11 m; by the curve itself, by 0.47 m. $H$ is the tangent's slope, so $H$ is small, the filter takes the range to say almost nothing about the position, $K$ is small too, and the estimate moves only 0.22 m toward the robot.
+
+Yet the reading $\textcolor{#4a8fe7}{z}$ and the predicted range $h(\widehat{\mathbf{x}})$ are well apart: that gap, the residual of section 4, the purple bar in the figure, does say the robot is not at the estimate. But the residual changes the estimate only through $K$, and with $K$ small it does almost nothing. With the estimate exactly beside the pillar the tangent is level, $H$ and $K$ are zero, and the reading changes nothing.
 
 </Section>
 
