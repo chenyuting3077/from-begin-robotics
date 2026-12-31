@@ -88,7 +88,7 @@ const { lang = 'en' } = Astro.props;
 
   const COMBINE = [
     'The prior: the position the IMU predicts, with its variance. Wider means less sure.',
-    'The measurement: the position the range to the wall gives, z, with variance R.',
+    'The measurement: the position z worked out from the LiDAR range to the back wall, with variance R.',
     'Their product, normalized, is narrower than either. K says how far its peak moves from the prior toward z.',
   ];
   const PREDICT = [

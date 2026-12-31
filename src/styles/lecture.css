@@ -161,3 +161,6 @@ main.dim [data-step]:not(.here,:hover){opacity:.4}
 /* Chinese glyphs fill the em box, so the kicker no longer tucks into the space above the heading */
 :lang(zh) .kicker{margin-bottom:.5em;font-size:14px;letter-spacing:.12em}
 :lang(zh) :is(h1,h2){line-height:1.3;letter-spacing:.04em}
+/* KaTeX falls back to a serif CJK font that looks larger than the math; use the page's sans at a smaller size for CJK only. */
+@font-face{font-family:"KaTeX CJK";src:local("Noto Sans CJK TC"),local("Noto Sans TC"),local("Noto Sans CJK JP"),local("PingFang TC"),local("Microsoft JhengHei");unicode-range:U+3000-303F,U+4E00-9FFF,U+FF00-FFEF;size-adjust:85%}
+.katex .text{font-family:KaTeX_Main,"KaTeX CJK",sans-serif}

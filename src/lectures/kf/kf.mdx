@@ -28,7 +28,13 @@ A real robot also turns; <L n={11} /> and <L n={16} /> add the rotation, and eve
 
 ## Each sensor alone goes wrong
 
-**The IMU alone.** Adding up accelerations gives the speed; adding up speeds gives the position. Each reading has noise and a **bias** $b$, an error that stays the same. The bias puts the speed off by $b\,t$ and the position by $\tfrac{1}{2} b\, t^2$: with $b = 0.03$ m/s², $\tfrac{1}{2} \cdot 0.03 \cdot 16^2 \approx 3.8$ m after 16 s. Nothing tells the robot it is wrong, so the error grows without limit.
+**The IMU alone.** Adding up accelerations gives the speed; adding up speeds gives the position. Each reading has noise and a **bias** $b$, an error that stays the same. The bias puts the speed off by $b\,t$ and the position by
+
+$$
+\frac{1}{2} b\, t^2 ;
+$$
+
+with $b = 0.03$ m/s², about 3.8 m after 16 s. Nothing tells the robot it is wrong, so the error grows without limit.
 
 **The LiDAR alone.** The error does not grow, but each range is off by about 15 cm, so the position jumps from scan to scan. It does not read the speed, and between scans it says nothing.
 
@@ -42,7 +48,7 @@ The IMU is smooth and fast but drifts; the LiDAR does not drift but is noisy and
 
 ## Predict, then update
 
-Keep not one guess but a **belief**: how likely each state is. Picture it as a distribution drawn on the corridor floor, as in the figure: its height at each position says how likely the robot is there. The peak is the **estimate**; the width is how unsure it is. A Gaussian (<L n={7} />) describes such a distribution by its mean, the estimate, and its variance, or for several numbers its **covariance** matrix $P$. The filter repeats two steps:
+To say how much to believe each, the filter must also know how sure it is of where the robot is. So it keeps not just one guess at the state but a **belief**: the probability distribution of the state, given every reading and every motion so far. Picture it as a distribution drawn on the corridor floor, as in the figure: its height at each position says how likely the robot is there. The peak is the **estimate**; the width is how unsure it is. A Gaussian (<L n={7} />) describes such a distribution by its mean, the estimate, and its variance, or for several numbers its **covariance** matrix $P$. The filter repeats two steps:
 
 1. **Prediction step.** At each IMU reading the distribution moves with the robot and spreads, as the unsure speed and the reading's noise add up. The belief just before a scan is the **prior**.
 2. **Update step.** A scan's range gives a second distribution, the **likelihood**: how well each position explains the range. It is drawn on the floor too, because the range is a position. Prior times likelihood, position by position, gives the **posterior**, a narrower distribution:
@@ -63,15 +69,23 @@ As in <L n={16} />, a hat ($\widehat{\mathbf{x}}$) marks a predicted value and a
 
 ## Two Gaussians make one
 
-Start with the position alone. In the figure the prior is an orange distribution at $\textcolor{#e0662f}{\widehat{p}}$, of variance $\textcolor{#e0662f}{\widehat{P}}$; the range is a blue distribution at $\textcolor{#4a8fe7}{z}$, of variance $\textcolor{#4a8fe7}{R}$. Their product is high only where both are high: a green distribution between them, narrower than either, and nearer the narrower one. The symbols below take the same colours.
+Start with the position alone. In the figure the prior is an orange distribution at $\textcolor{#e0662f}{\widehat{p}}$, of variance $\textcolor{#e0662f}{\widehat{P}}$; the LiDAR reads $\textcolor{#4a8fe7}{z}$, and its likelihood is the blue distribution, of variance $\textcolor{#4a8fe7}{R}$. Their product is high only where both are high: a green distribution between them, narrower than either, and nearer the narrower one. The symbols below take the same colours.
 
-To find it, multiply the two Gaussians: their exponents add, $-\tfrac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \tfrac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}}$, again a square in $p$. Completing the square gives a Gaussian whose inverse variance is the sum of the two, $1/\textcolor{#76b900}{\bar{P}} = 1/\textcolor{#e0662f}{\widehat{P}} + 1/\textcolor{#4a8fe7}{R}$, and whose mean is the average of $\textcolor{#e0662f}{\widehat{p}}$ and $\textcolor{#4a8fe7}{z}$ weighted by those inverses; multiplying top and bottom by $\textcolor{#e0662f}{\widehat{P}}\textcolor{#4a8fe7}{R}$, $\textcolor{#76b900}{\bar{p}} = (\textcolor{#4a8fe7}{R}\,\textcolor{#e0662f}{\widehat{p}} + \textcolor{#e0662f}{\widehat{P}}\,\textcolor{#4a8fe7}{z}) / (\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R})$. Taking $\textcolor{#e0662f}{\widehat{p}}$ out:
+To find it, multiply the prior and the likelihood, two Gaussians: their exponents add to
+
+$$
+-\frac{(p - \textcolor{#e0662f}{\widehat{p}})^2}{2\textcolor{#e0662f}{\widehat{P}}} - \frac{(\textcolor{#4a8fe7}{z} - p)^2}{2\textcolor{#4a8fe7}{R}} ,
+$$
+
+again a square in $p$. Completing the square gives a Gaussian whose inverse variance is the sum of the prior's and the likelihood's, and whose mean is the average of $\textcolor{#e0662f}{\widehat{p}}$ and $\textcolor{#4a8fe7}{z}$ weighted by those inverses, here with top and bottom multiplied by $\textcolor{#e0662f}{\widehat{P}}\textcolor{#4a8fe7}{R}$, and then with $\textcolor{#e0662f}{\widehat{p}}$ taken out:
 
 $$
 \begin{aligned}
-\textcolor{#76b900}{K} &= \frac{\textcolor{#e0662f}{\widehat{P}}}{\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R}} \\
-\textcolor{#76b900}{\bar{p}} &= \textcolor{#e0662f}{\widehat{p}} + \textcolor{#76b900}{K}\,(\textcolor{#4a8fe7}{z} - \textcolor{#e0662f}{\widehat{p}}) \\
-\textcolor{#76b900}{\bar{P}} &= (1 - \textcolor{#76b900}{K})\,\textcolor{#e0662f}{\widehat{P}}
+\frac{1}{\textcolor{#76b900}{\bar{P}}} &= \frac{1}{\textcolor{#e0662f}{\widehat{P}}} + \frac{1}{\textcolor{#4a8fe7}{R}} , \\
+\textcolor{#76b900}{\bar{p}} &= \frac{\textcolor{#4a8fe7}{R}\,\textcolor{#e0662f}{\widehat{p}} + \textcolor{#e0662f}{\widehat{P}}\,\textcolor{#4a8fe7}{z}}{\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R}} \\
+&= \textcolor{#e0662f}{\widehat{p}} + \textcolor{#76b900}{K}\,(\textcolor{#4a8fe7}{z} - \textcolor{#e0662f}{\widehat{p}}) , \\
+\textcolor{#76b900}{K} &= \frac{\textcolor{#e0662f}{\widehat{P}}}{\textcolor{#e0662f}{\widehat{P}} + \textcolor{#4a8fe7}{R}} , \\
+\textcolor{#76b900}{\bar{P}} &= (1 - \textcolor{#76b900}{K})\,\textcolor{#e0662f}{\widehat{P}} .
 \end{aligned}
 $$
 
@@ -105,7 +119,7 @@ $$
 P = \begin{bmatrix} P_{pp} & P_{pv} \\ P_{vp} & P_{vv} \end{bmatrix}
 $$
 
-$P_{pp}$, $P_{vv}$ are the variances, the cloud's width across and its height; $P_{pv} = P_{vp}$ is the covariance, its slant: positive when states further ahead tend to be faster. Position and speed are then **correlated**.
+$P_{pp}$ and $P_{vv}$ are the variances of the position and of the speed, the cloud's width across and its height; $P_{pv} = P_{vp}$ is the covariance of the position and the speed, the cloud's slant: positive when states further ahead tend to be faster. Position and speed are then **correlated**.
 
 The **motion model** moves the mean, and every dot the same way, over $\Delta t$:
 
@@ -138,7 +152,13 @@ $$
 P = \operatorname{avg}\big(\mathbf{e}\,\mathbf{e}^\top\big) \;\to\; \operatorname{avg}\big(F\mathbf{e}\,(F\mathbf{e})^\top\big) = \textcolor{#e0662f}{F P F^\top}
 $$
 
-$\textcolor{#f2c14e}{F_w Q F_w^\top}$ is the spreading: an error $w$ moves a dot by $F_w w$, $w\,\Delta t^2/2$ in position and $w\,\Delta t$ in speed, along the yellow slant; by the same average it adds $\operatorname{avg}\big(F_w w\,(F_w w)^\top\big) = F_w Q F_w^\top$. The ellipse's area never shrinks here; the position's variance alone can, when $P_{pv}$ is negative enough.
+$\textcolor{#f2c14e}{F_w Q F_w^\top}$ is the spreading: an error $w$ moves a dot along the yellow slant by
+
+$$
+F_w w = \begin{bmatrix} \frac{1}{2} w\,\Delta t^2 \\ w\,\Delta t \end{bmatrix} ,
+$$
+
+and by the same average the covariance gains $\operatorname{avg}\big(F_w w\,(F_w w)^\top\big) = F_w Q F_w^\top$. The ellipse's area never shrinks here; the position's variance alone can, when $P_{pv}$ is negative enough.
 
 This is <L n={16}>lecture 16</L>'s forward propagation, with 18 states instead of 2.
 
@@ -171,7 +191,13 @@ $$
 | $\textcolor{#76b900}{K}$ | the Kalman gain, here 2 × 1: one number for the position, one for the speed |
 | $I$ | the identity matrix |
 
-Here $S = \textcolor{#e0662f}{\widehat{P}_{pp}} + \textcolor{#4a8fe7}{R}$, a single number: the cloud's variance in position plus the band's. $(I - KH)$ is how much the band narrows the cloud, in position and, through the slant, in speed. The position's gain is section 4's $\textcolor{#e0662f}{\widehat{P}_{pp}} / S$; the speed's is $\textcolor{#e0662f}{\widehat{P}_{vp}} / S$, the slant, which is why it is not zero. In the same way, in <L n={16} /> distances to walls correct the IMU biases.
+Here $S = \textcolor{#e0662f}{\widehat{P}_{pp}} + \textcolor{#4a8fe7}{R}$, a single number: the cloud's variance in position plus the band's. $(I - KH)$ is how much the band narrows the cloud, in position and, through the slant, in speed. The gain has one entry for the position and one for the speed:
+
+$$
+\textcolor{#76b900}{K} = \begin{bmatrix} \frac{\textcolor{#e0662f}{\widehat{P}_{pp}}}{S} \\ \frac{\textcolor{#e0662f}{\widehat{P}_{vp}}}{S} \end{bmatrix} .
+$$
+
+The position's is section 4's; the speed's comes from the slant, which is why it is not zero. In the same way, in <L n={16} /> distances to walls correct the IMU biases.
 
 With $m$ ranges in a scan, stack them: $\textcolor{#4a8fe7}{\mathbf{z}}$ and $H$ get $m$ rows, $\textcolor{#4a8fe7}{R}$ and $S$ are $m \times m$.
 
@@ -195,7 +221,7 @@ A curve has no matrix $H$. The **extended Kalman filter** (EKF) **linearizes**: 
 
 $$
 \begin{aligned}
-H &= \frac{\partial h}{\partial \mathbf{x}}\bigg|_{\textcolor{#e0662f}{\widehat{\mathbf{x}}}} = \begin{bmatrix} \dfrac{\textcolor{#e0662f}{\widehat{p}} - c}{h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})} & 0 \end{bmatrix} \\
+H &= \frac{\partial h}{\partial \mathbf{x}}\bigg|_{\textcolor{#e0662f}{\widehat{\mathbf{x}}}} = \begin{bmatrix} \frac{\textcolor{#e0662f}{\widehat{p}} - c}{h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})} & 0 \end{bmatrix} \\
 \textcolor{#76b900}{\bar{\mathbf{x}}} &= \textcolor{#e0662f}{\widehat{\mathbf{x}}} + \textcolor{#76b900}{K}\,\big(\textcolor{#4a8fe7}{z} - h(\textcolor{#e0662f}{\widehat{\mathbf{x}}})\big)
 \end{aligned}
 $$
@@ -214,7 +240,13 @@ The tangent is right only near the estimate. Far from the pillar the curve is ne
 
 Turn the posterior distribution upside down and it becomes a valley: a **cost** over the positions, high where a position is far from the prior or would give the wrong range. The most likely position is the bottom of the valley. The figure draws it on the wall: the white curve is the orange prior term plus the blue range term.
 
-To get it, take $-2\log$ of the posterior: the prior gives $(p - \widehat{p})^2 / \widehat{P}$ and the likelihood $(z - h(p))^2 / R$, plus constants. With vectors, dividing by a variance becomes multiplying by the inverse covariance; writing $\|\mathbf{r}\|^2_M = \mathbf{r}^\top M \mathbf{r}$, and $\arg\min$ for the $\mathbf{x}$ that makes the cost smallest:
+To get it, take $-2\log$ of the posterior; the first term comes from the prior and the second from the likelihood:
+
+$$
+-2\log(\text{posterior}) = \frac{(p - \widehat{p})^2}{\widehat{P}} + \frac{(z - h(p))^2}{R} + \text{constant} ,
+$$
+
+With vectors, dividing by a variance becomes multiplying by the inverse covariance; writing $\|\mathbf{r}\|^2_M = \mathbf{r}^\top M \mathbf{r}$, and $\arg\min$ for the $\mathbf{x}$ that makes the cost smallest:
 
 $$
 \bar{\mathbf{x}} = \arg\min_{\mathbf{x}} \;\; \textcolor{#e0662f}{\big\| \mathbf{x} - \widehat{\mathbf{x}} \big\|^2_{\widehat{P}^{-1}}} + \textcolor{#4a8fe7}{\big\| \mathbf{z} - h(\mathbf{x}) \big\|^2_{R^{-1}}}
