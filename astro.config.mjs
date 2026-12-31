@@ -7,7 +7,8 @@ import remarkMath from 'remark-math';
 
 export default defineConfig({
   devToolbar: { enabled: false },
-  integrations: [mdx(), sitemap({ filter: page => !page.endsWith('/mujoco/8-rl/') })],
+  // the redirect pages from the old numbered URLs stay out of the sitemap
+  integrations: [mdx(), sitemap({ filter: (page) => !/\/\d+-[^/]+\/$/.test(page) })],
   // Vite's dependency bundling moves the script away from its .wasm file.
   vite: { optimizeDeps: { exclude: ['@mujoco/mujoco'] } },
   markdown: {

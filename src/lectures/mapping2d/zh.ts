@@ -1,10 +1,11 @@
 /** Chinese for the figures of lecture 14, 2D mapping; the terms follow docs/zh-glossary.md. */
+import { num } from '../../lib/lectures';
 import { addZh } from '../../lib/i18n';
 import '../zh';
 
 addZh({
   "The blocks of 2D mapping, small, with the ones this section explains lit": "2D 光達地圖建構的方塊縮圖，亮起的是本節講的方塊",
-  "Lecture 1's robot in its corridor with one level beam turning round once; an orange dot is left where the beam stops on a wall, a pillar or a crate; then blue rays join the LiDAR to each dot": "第 1 講的機器人在走廊裡，一道水平光束轉一圈；光束停在牆、柱子或箱子上的地方留下一個橘點；接著藍色射線把光達連到每個橘點",
+  [`Lecture ${num('lidar-slam', 'what-is-slam')}'s robot in its corridor with one level beam turning round once; an orange dot is left where the beam stops on a wall, a pillar or a crate; then blue rays join the LiDAR to each dot`]: `第 ${num('lidar-slam', 'what-is-slam')} 講的機器人在走廊裡，一道水平光束轉一圈；光束停在牆、柱子或箱子上的地方留下一個橘點；接著藍色射線把光達連到每個橘點`,
   "1 · Scan": "1 · 掃描",
   "2 · End points": "2 · 落點",
   "3 · Rays": "3 · 射線",

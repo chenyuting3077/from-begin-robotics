@@ -10,7 +10,7 @@ import { explicitSteps, implicitSteps, phasePlane, tangents } from './figures';
 
 ## 1. Why do the legs shake?
 
-<L n={1}>Lecture 1</L> ended with a question: we chose a time step of 5 ms. Would the robot behave the same with 20 ms?
+<L to="model-and-pd" cap /> ended with a question: we chose a time step of 5 ms. Would the robot behave the same with 20 ms?
 
 It does not. The two robots in the figure are the same, and so is the controller: PD with $k_p = 20$ and $k_d = 1$, with the base held in the air. Only the **time step** differs: the time that one step of the simulation covers. With 5 ms the legs reach their targets and stop. With 20 ms they never stop shaking.
 
@@ -244,7 +244,7 @@ There are two ways to stop the shaking:
 - **Take a smaller step.** At 10 ms and below, the wheels of this robot are calm. This works with any controller, but takes more computation.
 - **Move the PD controller into the model.** A torque computed in our program is just a number to MuJoCo. In the model it uses the speed of now, so the delay of section 3 is gone, and MuJoCo can compute the damping implicitly.
 
-With the controller in the model, 20 ms is already calm. The figure uses 50 ms, ten times the step of lecture 1, to show what the implicit method adds. With MuJoCo’s `Euler` the legs shake; with `implicitfast` they come to rest in the right pose.
+With the controller in the model, 20 ms is already calm. The figure uses 50 ms, ten times the step of <L to="model-and-pd" />, to show what the implicit method adds. With MuJoCo’s `Euler` the legs shake; with `implicitfast` they come to rest in the right pose.
 
 The way there is still wrong: in the first step the calf swings about three times too far. Stable is not accurate, so 50 ms is a test of the method, not a step to use.
 
@@ -275,6 +275,6 @@ MuJoCo has two more: `implicit`, and `discrete`, which is new and still in devel
 
 ### What we have, and what is missing
 
-We can now tell whether a motion comes from the robot or from the method. We still have to tell the robot which pose to hold, and in lecture 1 we found it by moving a slider. <L n={3}>Lecture 3</L> computes it, with Newton’s method.
+We can now tell whether a motion comes from the robot or from the method. We still have to tell the robot which pose to hold, and in <L to="model-and-pd" /> we found it by moving a slider. <L to="optimization" cap /> computes it, with Newton’s method.
 
 </Section>

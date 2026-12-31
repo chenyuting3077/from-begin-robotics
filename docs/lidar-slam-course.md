@@ -37,10 +37,10 @@
 
 | 講 | 內容 | 之後用在 | 狀態 |
 |---|---|---|---|
-| 1 | LiDAR 量到什麼、SLAM 在解什麼、odometry 和 SLAM 差在哪；待補 MAP 框架圖（狀態、量測、雜訊；前端／後端；濾波／最佳化）與前置知識（矩陣乘法與反矩陣、偏導數與鏈鎖律、複雜度與樹） | 全部 | 已上線（[頁面](../src/pages/lidar-slam/1-what-is-slam.astro)） |
-| 2 | 朝向怎麼寫下來：2D 航向角 → 2D 矩陣 → 3D 轉動順序有差 → Euler 角與 gimbal lock → 旋轉矩陣，命名 SO(3) → 旋轉向量 | 所有姿態 | 已完成（[頁面](../src/pages/lidar-slam/2-orientation.astro)）；標題改成 Writing down a rotation，和第 3 講 Changing a rotation a little 成對 |
-| 3 | 旋轉怎麼加減：矩陣不能直接相加 → 2D 單位圓上的 Exp／Log（359° 和 1° 的平均）→ Exp 把旋轉向量變成矩陣 → ⊕／⊖ → 命名 so(3)、Rodrigues | 每個估計器修正旋轉的方式 | 已完成（[頁面](../src/pages/lidar-slam/3-exp-and-log.astro)） |
-| 4 | 位姿：加上位置 ${}^{m}\mathbf{p} = R\,{}^{b}\mathbf{p} + \mathbf{t}$ → 一個矩陣 $T$，命名 SE(2)、SE(3) → 座標系串接與外參 ${}^{m}T_{b}\,{}^{b}T_{l}$、反運算；和高翔寫法的對照表 → 相對位姿 ${}^{1}T_{2}$、旋轉和平移分開修正 → 兩個位姿之間的內插，用一次掃描的變形預告 deskew | 第 11–18 講 | 初版完成（[頁面](../src/pages/lidar-slam/4-pose.astro)）；SE(2)、SE(3) 的 Log 留到第 17 講的 pose graph |
+| 1 | LiDAR 量到什麼、SLAM 在解什麼、odometry 和 SLAM 差在哪；待補 MAP 框架圖（狀態、量測、雜訊；前端／後端；濾波／最佳化）與前置知識（矩陣乘法與反矩陣、偏導數與鏈鎖律、複雜度與樹） | 全部 | 已上線（[頁面](../src/pages/lidar-slam/what-is-slam.astro)） |
+| 2 | 朝向怎麼寫下來：2D 航向角 → 2D 矩陣 → 3D 轉動順序有差 → Euler 角與 gimbal lock → 旋轉矩陣，命名 SO(3) → 旋轉向量 | 所有姿態 | 已完成（[頁面](../src/pages/lidar-slam/orientation.astro)）；標題改成 Writing down a rotation，和第 3 講 Changing a rotation a little 成對 |
+| 3 | 旋轉怎麼加減：矩陣不能直接相加 → 2D 單位圓上的 Exp／Log（359° 和 1° 的平均）→ Exp 把旋轉向量變成矩陣 → ⊕／⊖ → 命名 so(3)、Rodrigues | 每個估計器修正旋轉的方式 | 已完成（[頁面](../src/pages/lidar-slam/exp-and-log.astro)） |
+| 4 | 位姿：加上位置 ${}^{m}\mathbf{p} = R\,{}^{b}\mathbf{p} + \mathbf{t}$ → 一個矩陣 $T$，命名 SE(2)、SE(3) → 座標系串接與外參 ${}^{m}T_{b}\,{}^{b}T_{l}$、反運算；和高翔寫法的對照表 → 相對位姿 ${}^{1}T_{2}$、旋轉和平移分開修正 → 兩個位姿之間的內插，用一次掃描的變形預告 deskew | 第 11–18 講 | 初版完成（[頁面](../src/pages/lidar-slam/pose.astro)）；SE(2)、SE(3) 的 Log 留到第 17 講的 pose graph |
 | 5 | 運動學：$\dot R = R[\boldsymbol\omega]_\times$、Euler 積分（積分器連到 MuJoCo 第 2 講）、機體速度和世界速度不同 | 第 10–12 講 | 未開始 |
 | 6 | 對旋轉求導：右擾動、$\partial(R\mathbf{a})/\partial R$、adjoint $R\,\mathrm{Exp}(\boldsymbol\phi)R^\top = \mathrm{Exp}(R\boldsymbol\phi)$、$J_r$ 與小角度展開、BCH 一階 | 第 11、12、15、16 講 | 未開始 |
 | 7 | 機率與雜訊：高斯、共變異數的線性傳播、樣本均值與共變異數、Mahalanobis 距離與 χ² 門檻、資訊矩陣；高斯雜訊下 MAP 就是加權最小平方 | 第 10–18 講 | 未開始 |

@@ -1,10 +1,11 @@
 import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
 
 <Section step={1}>
 
 ## 1. The goal
 
-The robot stands on a small table. Press **Push**. The controller is LQR from lecture 4.
+The robot stands on a small table. Press **Push**. The controller is LQR from <L to="lqr" />.
 
 It does not fall over. But to stay upright, it rolls forward, and off the table.
 
@@ -24,7 +25,7 @@ MPC is **model predictive control**. It repeats three steps, 50 times a second:
 
 ## 2. A plan is a list of torques
 
-We go back to the cart-pole of lecture 4: the wheels are the cart, the body is the pole. Its model gives the state one step later:
+We go back to the cart-pole of <L to="lqr" />: the wheels are the cart, the body is the pole. Its model gives the state one step later:
 
 $$
 x_{i+1} = A_d\, x_i + B_d\, u_i

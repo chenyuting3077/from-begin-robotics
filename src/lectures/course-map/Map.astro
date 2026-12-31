@@ -9,10 +9,10 @@ import './zh';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
 const T = (en: string) => t(en, lang);
-type Stop = { slug?: string; zh?: boolean };
+type Stop = { slug: string; soon?: true; zh?: boolean };
 /** A lecture without a Chinese page opens in English. */
-const href = ({ slug, zh }: Stop) => slug && link(`${lang === 'zh' && zh ? '/zh' : ''}/mujoco/${slug}/`);
-const note = ({ slug }: Stop) => slug ? '' : ` · ${T('planned')}`;
+const href = ({ slug, soon, zh }: Stop) => soon ? undefined : link(`${lang === 'zh' && zh ? '/zh' : ''}/mujoco/${slug}/`);
+const note = ({ soon }: Stop) => !soon ? '' : ` · ${T('planned')}`;
 const drawing = (n: number) => art[n].replace(/>([^<>]+)<\/text>/g, (_, x) => `>${T(x)}</text>`);
 const stops = lectures.map((l, i) => ({ ...l, ...duties[i], n: i + 1 }));
 const W = 220, H = 168, X = (c: number) => c * 255, TOP = 34, UP = 296, LOW = 522, F = (UP + LOW) / 2;
@@ -44,7 +44,7 @@ const roads: [number, string][] = [[UP, 'A. How to move its legs'], [LOW, 'B. Ho
   <text class="roadName" x={C8} y={F - 13}>{T('A + B: it walks')}</text>
   {edges.map(([a, b, d]) => <path class="edge" data-a={a} data-b={b} d={d} marker-end="url(#mapTip)" />)}
   {stops.map(s => { const [x, y] = at[s.n]; return (
-    <a class:list={['node', { soon: !s.slug, end: s.n === 10 }]} data-n={s.n} href={href(s)} tabindex="0" {...{ transform: `translate(${x} ${y})` }}>
+    <a class:list={['node', { soon: s.soon, end: s.n === 10 }]} data-n={s.n} href={href(s)} tabindex="0" {...{ transform: `translate(${x} ${y})` }}>
       <rect width={W} height={H} rx="14" /><svg x="44" y="8" width="132" height="83" viewBox="0 0 160 100"><Fragment set:html={drawing(s.n)} /></svg>
       <text class="no" x="14" y="112">{s.n}{note(s)}</text><text class="name" x="14" y="133">{T(s.title)}</text><text class="ask" x="14" y="154">{T(s.ask)}</text>
     </a>); })}

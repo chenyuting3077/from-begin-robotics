@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { link } from '../lib/link';
 import { lectures, slamLectures, splattingLectures } from '../lib/lectures';
-const mujocoBuilt = lectures.filter(l => l.slug).length, slamBuilt = slamLectures.filter(l => l.slug).length;
+const mujocoBuilt = lectures.filter(l => !l.soon).length, slamBuilt = slamLectures.filter(l => !l.soon).length;
 import '../styles/home.css';
 ---
 <Base title="From Begin: Robotics">

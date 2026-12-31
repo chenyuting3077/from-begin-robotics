@@ -1,17 +1,18 @@
 /** Chinese for the figures of lecture 16, FAST-LIO; the terms follow docs/zh-glossary.md. */
+import { num } from '../../lib/lectures';
 import { addZh } from '../../lib/i18n';
 import '../zh';
 
 addZh({
   "The blocks of FAST-LIO, small, with the ones this section explains lit": "FAST-LIO 的小架構圖：亮起的是本節說明的方塊",
-  "The robot of lecture 1 in its room, facing a flat wall, with either of two LiDARs: a spinning one whose 16 beams sweep all the way round, leaving the same 16 lines on the walls each turn, or a prism one that covers a cone ahead with a rosette that keeps filling in": "第 1 講的機器人在房間裡面對一面平牆，可換裝兩種光達：旋轉式光達的 16 道光束繞一整圈掃過，每圈都在牆上留下同樣的 16 條掃描線；稜鏡式光達只涵蓋前方的錐形範圍，花瓣狀的掃描型樣越來越密",
+  [`The robot of lecture ${num('lidar-slam', 'what-is-slam')} in its room, facing a flat wall, with either of two LiDARs: a spinning one whose 16 beams sweep all the way round, leaving the same 16 lines on the walls each turn, or a prism one that covers a cone ahead with a rosette that keeps filling in`]: `第 ${num('lidar-slam', 'what-is-slam')} 講的機器人在房間裡面對一面平牆，可換裝兩種光達：旋轉式光達的 16 道光束繞一整圈掃過，每圈都在牆上留下同樣的 16 條掃描線；稜鏡式光達只涵蓋前方的錐形範圍，花瓣狀的掃描型樣越來越密`,
   "Time": "時間",
   "Spinning": "旋轉式",
   "Prism": "稜鏡式",
   "Both": "兩者",
   "A spinning LiDAR sees all the way round, along the same 16 lines each turn; a solid-state one sees only a cone ahead, in a pattern that keeps moving.": "旋轉式光達看得到一整圈，每圈都掃過同樣的 16 條掃描線；固態（稜鏡式）光達只看得到前方的錐形範圍，掃描型樣持續移動。",
   "Switch between them; drag the scene to turn it; time runs by itself.": "可切換光達種類；拖動畫面可旋轉視角；時間自動前進。",
-  "Lecture 1's robot with a prism LiDAR faces one long flat wall, twice side by side, with a dashed line along the wall of every spot where its scan fits the wall; each robot carries its scan, which lands on the wall wherever it is. Loosely-coupled, on the left: the registration slides along the line and picks wherever it stops; fused with the IMU's estimate, the pose is pulled off. Tightly-coupled, on the right: the whole line is kept open, the points fix the distance to the wall, and the IMU picks where along it": "第 1 講的機器人裝著稜鏡式光達，面對一面長平牆，左右並排兩組。沿牆的虛線是掃描能吻合牆面的所有位置；機器人走到哪，掃描都落在牆上。左邊鬆耦合：比對結果沿虛線滑動，停在哪裡就取那個位姿，再和 IMU 的估計融合，結果偏了。右邊緊耦合：整條虛線都仍是候選，點決定與牆的距離，IMU 決定沿牆的位置",
+  [`Lecture ${num('lidar-slam', 'what-is-slam')}'s robot with a prism LiDAR faces one long flat wall, twice side by side, with a dashed line along the wall of every spot where its scan fits the wall; each robot carries its scan, which lands on the wall wherever it is. Loosely-coupled, on the left: the registration slides along the line and picks wherever it stops; fused with the IMU's estimate, the pose is pulled off. Tightly-coupled, on the right: the whole line is kept open, the points fix the distance to the wall, and the IMU picks where along it`]: `第 ${num('lidar-slam', 'what-is-slam')} 講的機器人裝著稜鏡式光達，面對一面長平牆，左右並排兩組。沿牆的虛線是掃描能吻合牆面的所有位置；機器人走到哪，掃描都落在牆上。左邊鬆耦合：比對結果沿虛線滑動，停在哪裡就取那個位姿，再和 IMU 的估計融合，結果偏了。右邊緊耦合：整條虛線都仍是候選，點決定與牆的距離，IMU 決定沿牆的位置`,
   "1 · The points": "1 · 只用點",
   "2 · Add the IMU": "2 · 加上 IMU",
   "FAST-LIO's three troubles, each with an earlier method beside FAST-LIO's answer: the matrix earlier filters invert, m by m, against FAST-LIO's 18 by 18; and a scan placed with LOAM's constant speed, still bent, against one placed with a pose at each IMU reading, straight": "FAST-LIO 的三個難題，各自把之前的方法和 FAST-LIO 並排：之前的濾波器要對 m × m 矩陣求反矩陣，FAST-LIO 只要 18 × 18；依 LOAM 等速度假設放置的掃描仍然彎曲，用每筆 IMU 讀數的位姿放置則是直的",

@@ -1,4 +1,5 @@
 /** Chinese for the map of the MuJoCo course; the terms follow docs/zh-glossary.md. */
+import { num } from '../../lib/lectures';
 import { addZh } from '../../lib/i18n';
 import '../zh';
 
@@ -32,7 +33,7 @@ addZh({
   'KKT conditions, Newton’s method, line search.': 'KKT 條件、牛頓法、直線搜尋。',
   'A pose where all forces cancel.': '所有力互相抵消的姿勢。',
   'What if someone pushes it?': '受到推力怎麼辦？',
-  'The robot of lecture 1 stands, but after a push it never comes back.': '第 1 講的機器人能站立，但被推之後不會回到原位。',
+  [`The robot of lecture ${num('mujoco', 'model-and-pd')} stands, but after a push it never comes back.`]: `第 ${num('mujoco', 'model-and-pd')} 講的機器人能站立，但被推之後不會回到原位。`,
   'The cart-pole, linearization, Q and R, the Riccati equation.': '倒單擺台車、線性化、Q 與 R、Riccati 方程式。',
   'Feedback that brings the robot back.': '使機器人回到原位的回授控制。',
   'When and where does it step?': '何時踏步、踏在哪裡？',
@@ -48,7 +49,7 @@ addZh({
   'Prediction, limits, quadratic programs, the receding horizon.': '預測、限制條件、二次規劃、滾動時域。',
   'A controller that looks ahead.': '能預測未來的控制器。',
   'Does the whole robot walk?': '整台機器人走得起來嗎？',
-  'Lecture 7 steers a point. A robot has legs, motors and contacts.': '第 7 講只控制一個點，真正的機器人還有腿、馬達和接觸力。',
+  [`Lecture ${num('mujoco', 'mpc')} steers a point. A robot has legs, motors and contacts.`]: `第 ${num('mujoco', 'mpc')} 講只控制一個點，真正的機器人還有腿、馬達和接觸力。`,
   'The reference motion, MPC, joint control and physics in one loop.': '把參考動作、MPC、關節控制和物理模擬整合成一個迴圈。',
   'A robot that walks on its own motors.': '靠自己的馬達行走的機器人。',
   'Can it learn by itself?': '機器人能自己學會嗎？',
@@ -56,7 +57,7 @@ addZh({
   'Rewards, policies, the critic, PPO.': '獎勵、策略 (policy)、critic、PPO。',
   'A policy learned by trial.': '從嘗試中學到的策略。',
   'Does it survive a push?': '受到推力還站得住嗎？',
-  'The robot of lecture 9 only knows a perfect simulation.': '第 9 講的機器人只在理想的模擬中訓練過。',
+  [`The robot of lecture ${num('mujoco', 'rl')} only knows a perfect simulation.`]: `第 ${num('mujoco', 'rl')} 講的機器人只在理想的模擬中訓練過。`,
   'Training on many robots, testing in another simulator.': '用多種機器人參數訓練，在另一個模擬器測試。',
   'A walk that survives noise, delay and pushes.': '在雜訊、延遲和推力下仍能行走。',
 });

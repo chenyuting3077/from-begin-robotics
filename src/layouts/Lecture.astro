@@ -13,8 +13,8 @@ const zh = lang === 'zh';
 const [, course = '', slug] = Astro.url.pathname.match(/([^/]+)\/([^/]+)\/?$/) ?? [];
 /** Whether the course has a Chinese page of its own to go back to. */
 const home = zh && zhCourses.includes(course);
-// lectures still to come have no slug, so the pager skips them but keeps every lecture's number
-const built = (courses[course] ?? []).map((l, i) => ({ ...l, n: i + 1 })).filter(l => l.slug);
+// the pager skips lectures still to come but keeps every lecture's number
+const built = (courses[course] ?? []).map((l, i) => ({ ...l, n: i + 1 })).filter(l => !l.soon);
 const k = built.findIndex(l => l.slug === slug), prev = k > 0 ? built[k - 1] : undefined, next = k >= 0 ? built[k + 1] : undefined;
 ---
 <Base title={title} description={lead} lang={lang}>

@@ -1,9 +1,10 @@
 /** Chinese for the figures of lecture 9, the Kalman filter; the terms follow docs/zh-glossary.md. */
+import { num } from '../../lib/lectures';
 import { addZh } from '../../lib/i18n';
 import '../zh';
 
 addZh({
-  "Lecture 1's robot drives along the bottom corridor of its world; a green arrow shows the acceleration its IMU reads, and once a second a blue beam shows the range its LiDAR reads to the wall behind it": "第 1 講的機器人沿著世界底部的走廊行駛；綠色箭頭是 IMU 讀到的加速度，每秒一次的藍色光束是光達讀到的後牆距離",
+  [`Lecture ${num('lidar-slam', 'what-is-slam')}'s robot drives along the bottom corridor of its world; a green arrow shows the acceleration its IMU reads, and once a second a blue beam shows the range its LiDAR reads to the wall behind it`]: `第 ${num('lidar-slam', 'what-is-slam')} 講的機器人沿著世界底部的走廊行駛；綠色箭頭是 IMU 讀到的加速度，每秒一次的藍色光束是光達讀到的後牆距離`,
   "The robot reads two things: how fast its speed changes, and how far it is from the wall behind it.": "機器人讀到兩樣東西：速度變化得多快，以及離後牆多遠。",
   "It plays by itself; drag the scene to turn it.": "自動播放；拖動畫面可旋轉視角。",
   "The same drive twice, one above the other. Above, the IMU alone: its readings added up put the robot further and further ahead of where it is, until it is past the end wall. Below, the LiDAR alone: the position jumps once a second, and the speed worked out from two ranges jumps with it": "同一段行駛上下並排兩次。上面只靠 IMU：讀數累加後，估計的位置越跑越前面，最後穿過盡頭的牆。下面只靠光達：位置每秒跳一次，用兩次距離算出的速度也跟著跳",

@@ -7,7 +7,7 @@ import L from '../../components/L.astro';
 
 ## One level beam, one turn
 
-Robot vacuums, service robots and many indoor robots carry a 2D LiDAR (light detection and ranging): one beam, held level, turning round. The robot here drives on a flat floor, so its pose is three numbers, $x$, $y$ and the heading $\theta$ (<L n={4} />).
+Robot vacuums, service robots and many indoor robots carry a 2D LiDAR (light detection and ranging): one beam, held level, turning round. The robot here drives on a flat floor, so its pose is three numbers, $x$, $y$ and the heading $\theta$ (<L to="pose" />).
 
 One turn of the beam is a **scan**: for each beam $i$, its angle $\rho_i$ from the robot's heading and the range $r_i$ it measured. Where the beam stopped, its **end point**, is
 
@@ -17,7 +17,7 @@ $$
 
 A beam stops at the first thing it hits, so nothing behind a pillar or a crate is seen. A scan says one more thing, which the end points alone do not show: the beam crossed nothing on its way there. Section 7 builds the map from both.
 
-The level beam is also the limit of 2D mapping: it sees only what is at its height. A table whose legs are thin at beam height but whose top is wide, or a slope that tilts the beam into the floor, is beyond it; lecture 15 moves to 3D.
+The level beam is also the limit of 2D mapping: it sees only what is at its height. A table whose legs are thin at beam height but whose top is wide, or a slope that tilts the beam into the floor, is beyond it; <L to="3d-odometry" /> moves to 3D.
 
 </Section>
 
@@ -27,7 +27,7 @@ The level beam is also the limit of 2D mapping: it sees only what is at its heig
 
 ## Stacking scans needs their poses
 
-A map can be made by drawing every scan's end points at the pose the robot had when it took the scan. That needs the poses. The figure does it twice for the same drive, a scan every 1/60 of a lap for a little more than one lap: at the true poses, and at the poses the wheel odometry gives, which drifts (<L n={1} />). With the drifted poses every wall comes out twice.
+A map can be made by drawing every scan's end points at the pose the robot had when it took the scan. That needs the poses. The figure does it twice for the same drive, a scan every 1/60 of a lap for a little more than one lap: at the true poses, and at the poses the wheel odometry gives, which drifts (<L to="what-is-slam" />). With the drifted poses every wall comes out twice.
 
 So the poses must come from the scans themselves: match each new scan against the map built so far, and use the pose that fits. That map is in turn built from the poses. The rest of this lecture breaks this loop into blocks.
 
@@ -57,7 +57,7 @@ The map they build is not one big grid but a chain of small ones, **submaps**, e
 To align a scan with the map, the **iterative closest point** method, ICP, repeats two steps from a starting pose; while mapping, that start is the pose of the scan before, plus the last move, as if the robot kept going. Here the map is the end points of an earlier scan, and each end point is paired with one of them, so this is **point-to-point ICP**:
 
 1. **Pair**: give each end point $\mathbf{p}_i$ its nearest map point $\mathbf{q}_i$. This pairing is called **data association**.
-2. **Step**: move the pose so that the pairs come closer, by one Gauss-Newton step (as in the iterated filter of <L n={9} />) on
+2. **Step**: move the pose so that the pairs come closer, by one Gauss-Newton step (as in the iterated filter of <L to="kalman-filter" />) on
 
 $$
 \min_{x, y, \theta} \sum_i \| \mathbf{e}_i \|^2, \qquad \mathbf{e}_i = \mathbf{p}_i - \mathbf{q}_i .
@@ -96,7 +96,7 @@ Here, neighbours that do not lie on a line, at a corner or round a pillar, are l
 
 Writing the line as $ax + by + c = 0$ and taking $ax_i + by_i + c$ as the residual drops the factor $\sqrt{a^2 + b^2}$. That factor is constant for one line but not across lines: if the fit scales $(a, b, c)$ so that $a^2 + b^2 + c^2 = 1$, a line far from the origin gets a small $\sqrt{a^2+b^2}$ and its points count for less. The unit normal above avoids that.
 
-Measuring across the wall also shows a weakness of the scene itself. In a long, bare corridor every point lies on two parallel walls: sliding along them costs nothing, and the pose along the corridor is not fixed. Point-to-point pairs do pull against that slide, but only because of where the samples happen to fall, which hides the problem rather than solving it. This is **degeneracy**; <L n={16} /> comes back to it.
+Measuring across the wall also shows a weakness of the scene itself. In a long, bare corridor every point lies on two parallel walls: sliding along them costs nothing, and the pose along the corridor is not fixed. Point-to-point pairs do pull against that slide, but only because of where the samples happen to fall, which hides the problem rather than solving it. This is **degeneracy**; <L to="fast-lio" /> comes back to it.
 
 </Section>
 
@@ -167,7 +167,7 @@ $$
 {}^{W}T_{C} = {}^{W}T_{S}\, {}^{S}T_{C} ,
 $$
 
-the chain of frames of <L n={4} />. When the submap is full, it is finished and never changes again; a new one starts at the pose of the scan that filled the old one, and that scan becomes its first. In practice only **keyframes** are inserted, scans kept once the robot has moved or turned far enough since the last one; a new submap starts after about 50 of them, or when a scan reaches outside the grid, and the last few keyframes of the old submap are drawn into the new grid, so that it does not start empty.
+the chain of frames of <L to="pose" />. When the submap is full, it is finished and never changes again; a new one starts at the pose of the scan that filled the old one, and that scan becomes its first. In practice only **keyframes** are inserted, scans kept once the robot has moved or turned far enough since the last one; a new submap starts after about 50 of them, or when a scan reaches outside the grid, and the last few keyframes of the old submap are drawn into the new grid, so that it does not start empty.
 
 Within a submap the scans are matched against the same grid, so the drift inside one is small and its walls are sharp. But each submap starts where the last one left off, so the small errors of matching pile up from one submap to the next, and after a lap the newest submap and the first one disagree about the same corridor.
 
@@ -205,7 +205,7 @@ $$
 
 the difference between where submap $j$ is seen from submap $i$ and what the relation $\mathbf{z}_{ij}$, a pose $(x, y, \theta)$, says; $\ominus$ subtracts the $x$, the $y$ and the heading, wrapped to ±180°. It can also be written as $\operatorname{Log}\big({}^{W}T_{S_i}^{-1}\, {}^{W}T_{S_j}\, \mathbf{z}_{ij}^{-1}\big)$, where Log turns a pose matrix into three numbers, the heading and a shift that equals $(x, y)$ only when the heading is zero; both are zero exactly when the two agree, and they differ only in how they share out a disagreement. Gauss-Newton over all submap poses spreads the disagreement out.
 
-How much each relation weighs is a choice; a weight says how far the relation is trusted, as the inverse of a variance does in <L n={9} />. Here a relation weighs less the more the robot turned along it, since this odometry's error comes from turning, and the loop's match weighs more than any relation along which the robot turned. With equal weights the 36° of section 9 would be shared out among all relations, the straight ones too, and neighbouring submaps would stay a few degrees apart. The opposite choice is also common: weigh every relation along the chain far above a loop match, put a Cauchy kernel, a cost that grows slowly for large errors, on loop matches, and drop those that still disagree after optimizing. Cartographer's graph also holds the pose of every scan, so the scans inside a submap can move too. <L n={18}>Lecture 18</L> builds pose graphs in full.
+How much each relation weighs is a choice; a weight says how far the relation is trusted, as the inverse of a variance does in <L to="kalman-filter" />. Here a relation weighs less the more the robot turned along it, since this odometry's error comes from turning, and the loop's match weighs more than any relation along which the robot turned. With equal weights the 36° of section 9 would be shared out among all relations, the straight ones too, and neighbouring submaps would stay a few degrees apart. The opposite choice is also common: weigh every relation along the chain far above a loop match, put a Cauchy kernel, a cost that grows slowly for large errors, on loop matches, and drop those that still disagree after optimizing. Cartographer's graph also holds the pose of every scan, so the scans inside a submap can move too. <L to="offline-mapping" cap /> builds pose graphs in full.
 
 The figure starts where the drive of section 8 ends, side by side: without loop closure the doubled walls stay; with it, loop closure has found submap 0, and the pose graph has moved every submap so that the walls are single again. As in section 8, the scans sit at their true poses inside each submap, in place of scan matching.
 

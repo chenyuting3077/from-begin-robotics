@@ -7,9 +7,9 @@ import L from '../../components/L.astro';
 
 ## The robot reads two things
 
-The robot of <L n={1} /> drives along the bottom corridor of its world, straight ahead, from one end to the other. To know where it is, it has two sensors:
+The robot of <L to="what-is-slam" /> drives along the bottom corridor of its world, straight ahead, from one end to the other. To know where it is, it has two sensors:
 
-- **The IMU** (inertial measurement unit, <L n={10} />) reads the acceleration $a$, ten times a second. It says how the speed changes, not where the robot is.
+- **The IMU** (inertial measurement unit, <L to="imu" />) reads the acceleration $a$, ten times a second. It says how the speed changes, not where the robot is.
 - **The LiDAR** reads the range $z$ to the wall behind, once a second. Measured from that wall, the range is the position.
 
 The robot only drives straight, so its **state**, what it wants to know, is its position $p$ and speed $v$:
@@ -18,7 +18,7 @@ $$
 \mathbf{x} = \begin{bmatrix} p \\ v \end{bmatrix}
 $$
 
-A real robot also turns; <L n={11} /> and <L n={16} /> add the rotation, and everything below carries over.
+A real robot also turns; <L to="eskf-gnss" /> and <L to="fast-lio" /> add the rotation, and everything below carries over.
 
 </Section>
 
@@ -42,7 +42,7 @@ The IMU is smooth and fast but drifts; the LiDAR does not drift but is noisy and
 
 ## Predict, then update
 
-Keep not one guess but a **belief**: how likely each state is. Picture it as a distribution drawn on the corridor floor, as in the figure: its height at each position says how likely the robot is there. The peak is the **estimate**; the width is how unsure it is. A Gaussian (<L n={7} />) describes such a distribution by its mean, the estimate, and its variance, or for several numbers its **covariance** matrix $P$. The filter repeats two steps:
+Keep not one guess but a **belief**: how likely each state is. Picture it as a distribution drawn on the corridor floor, as in the figure: its height at each position says how likely the robot is there. The peak is the **estimate**; the width is how unsure it is. A Gaussian (<L to="noise-and-probability" />) describes such a distribution by its mean, the estimate, and its variance, or for several numbers its **covariance** matrix $P$. The filter repeats two steps:
 
 1. **Prediction step.** At each IMU reading the distribution moves with the robot and spreads, as the unsure speed and the reading's noise add up. The belief just before a scan is the **prior**.
 2. **Update step.** A scan's range gives a second distribution, the **likelihood**: how well each position explains the range. It is drawn on the floor too, because the range is a position. Prior times likelihood, position by position, gives the **posterior**, a narrower distribution:
@@ -53,7 +53,7 @@ $$
 
 ($\propto$: equal up to the factor that makes the total probability 1.) This loop is the **Bayes filter**. When the belief and noise are Gaussian and both the motion and the reading are linear in the state (sections 5 and 6), the posterior stays Gaussian and the loop becomes a few matrix formulas: the **Kalman filter** (Kalman, 1960).
 
-As in <L n={16} />, a hat ($\widehat{\mathbf{x}}$) marks a predicted value and a bar ($\bar{\mathbf{x}}$) the value after an update. The bias is left out until section 9.
+As in <L to="fast-lio" />, a hat ($\widehat{\mathbf{x}}$) marks a predicted value and a bar ($\bar{\mathbf{x}}$) the value after an update. The bias is left out until section 9.
 
 </Section>
 
@@ -132,7 +132,7 @@ $$
 | $w$, $Q$ | the noise of a reading, and its variance |
 | $\widehat{P}_i$ | the covariance after reading $i$, 2 × 2; $\widehat{P}_0$ is the last update's $\bar{P}$ |
 
-The figure plays the two terms one at a time, with a single $\Delta t$ of 2 s so the change shows; the filter itself uses 0.1 s. $\textcolor{#e0662f}{F P F^\top}$ is every dot driving on, which slants the cloud. The covariance is the average of a dot's offset from the mean, $\mathbf{e} = \mathbf{x} - \widehat{\mathbf{x}}$, times its transpose (<L n={7} />); $F$ moves each offset to $F\mathbf{e}$, so, with $P$ for $\widehat{P}_i$,
+The figure plays the two terms one at a time, with a single $\Delta t$ of 2 s so the change shows; the filter itself uses 0.1 s. $\textcolor{#e0662f}{F P F^\top}$ is every dot driving on, which slants the cloud. The covariance is the average of a dot's offset from the mean, $\mathbf{e} = \mathbf{x} - \widehat{\mathbf{x}}$, times its transpose (<L to="noise-and-probability" />); $F$ moves each offset to $F\mathbf{e}$, so, with $P$ for $\widehat{P}_i$,
 
 $$
 P = \operatorname{avg}\big(\mathbf{e}\,\mathbf{e}^\top\big) \;\to\; \operatorname{avg}\big(F\mathbf{e}\,(F\mathbf{e})^\top\big) = \textcolor{#e0662f}{F P F^\top}
@@ -140,7 +140,7 @@ $$
 
 $\textcolor{#f2c14e}{F_w Q F_w^\top}$ is the spreading: an error $w$ moves a dot by $F_w w$, $w\,\Delta t^2/2$ in position and $w\,\Delta t$ in speed, along the yellow slant; by the same average it adds $\operatorname{avg}\big(F_w w\,(F_w w)^\top\big) = F_w Q F_w^\top$. The ellipse's area never shrinks here; the position's variance alone can, when $P_{pv}$ is negative enough.
 
-This is <L n={16}>lecture 16</L>'s forward propagation, with 18 states instead of 2.
+This is <L to="fast-lio" />'s forward propagation, with 18 states instead of 2.
 
 </Section>
 
@@ -171,11 +171,11 @@ $$
 | $\textcolor{#76b900}{K}$ | the Kalman gain, here 2 × 1: one number for the position, one for the speed |
 | $I$ | the identity matrix |
 
-Here $S = \textcolor{#e0662f}{\widehat{P}_{pp}} + \textcolor{#4a8fe7}{R}$, a single number: the cloud's variance in position plus the band's. $(I - KH)$ is how much the band narrows the cloud, in position and, through the slant, in speed. The position's gain is section 4's $\textcolor{#e0662f}{\widehat{P}_{pp}} / S$; the speed's is $\textcolor{#e0662f}{\widehat{P}_{vp}} / S$, the slant, which is why it is not zero. In the same way, in <L n={16} /> distances to walls correct the IMU biases.
+Here $S = \textcolor{#e0662f}{\widehat{P}_{pp}} + \textcolor{#4a8fe7}{R}$, a single number: the cloud's variance in position plus the band's. $(I - KH)$ is how much the band narrows the cloud, in position and, through the slant, in speed. The position's gain is section 4's $\textcolor{#e0662f}{\widehat{P}_{pp}} / S$; the speed's is $\textcolor{#e0662f}{\widehat{P}_{vp}} / S$, the slant, which is why it is not zero. In the same way, in <L to="fast-lio" /> distances to walls correct the IMU biases.
 
 With $m$ ranges in a scan, stack them: $\textcolor{#4a8fe7}{\mathbf{z}}$ and $H$ get $m$ rows, $\textcolor{#4a8fe7}{R}$ and $S$ are $m \times m$.
 
-$\textcolor{#76b900}{\bar{P}}$ does not depend on $\textcolor{#4a8fe7}{z}$ here, so a wrong range, say off a passer-by, narrows the belief all the same. Such ranges are thrown out first; <L n={16} /> drops residuals over 0.5 m.
+$\textcolor{#76b900}{\bar{P}}$ does not depend on $\textcolor{#4a8fe7}{z}$ here, so a wrong range, say off a passer-by, narrows the belief all the same. Such ranges are thrown out first; <L to="fast-lio" /> drops residuals over 0.5 m.
 
 </Section>
 
@@ -191,7 +191,7 @@ $$
 h(\mathbf{x}) = \sqrt{(p - c)^2 + d^2}
 $$
 
-A curve has no matrix $H$. The **extended Kalman filter** (EKF) **linearizes**: it lays a straight line along the curve, the tangent at the estimate, the **operating point**, and uses the tangent's slope, the Jacobian (<L n={6} />), as $H$:
+A curve has no matrix $H$. The **extended Kalman filter** (EKF) **linearizes**: it lays a straight line along the curve, the tangent at the estimate, the **operating point**, and uses the tangent's slope, the Jacobian (<L to="rotation-jacobians" />), as $H$:
 
 $$
 \begin{aligned}
@@ -226,7 +226,7 @@ $$
 K = \big( H^\top R^{-1} H + \widehat{P}^{-1} \big)^{-1} H^\top R^{-1}
 $$
 
-$H^\top R^{-1} H + \widehat{P}^{-1}$ is the **information matrix**, $\bar{P}^{-1}$. This form inverts state-sized matrices instead of $m \times m$ ones, as long as $R$ is cheap to invert, say diagonal; that is why <L n={16} /> uses it for thousands of points.
+$H^\top R^{-1} H + \widehat{P}^{-1}$ is the **information matrix**, $\bar{P}^{-1}$. This form inverts state-sized matrices instead of $m \times m$ ones, as long as $R$ is cheap to invert, say diagonal; that is why <L to="fast-lio" /> uses it for thousands of points.
 
 When $h$ bends, so does the valley. The EKF replaces it with a parabola that touches it at the prior and jumps to the parabola's bottom, one step; the iterated filter fits a new parabola where it landed, and again, until it reaches the bottom. Each new parabola keeps the prior's term, centred on the prior; only the range's term is re-linearized, along the new tangent. That tangent, followed back to the prior, predicts the range $h(\mathbf{x}^\kappa) + H^\kappa(\widehat{\mathbf{x}} - \mathbf{x}^\kappa)$ there; the residual is measured against that. In symbols, linearize $h$ at a point $\mathbf{x}^\kappa$: $h(\mathbf{x}) \approx h(\mathbf{x}^\kappa) + H^\kappa (\mathbf{x} - \mathbf{x}^\kappa)$, and the residual becomes
 
@@ -253,11 +253,11 @@ $$
 | $H^\kappa$ | the Jacobian of $h$ at $\mathbf{x}^\kappa$ |
 | $K^\kappa$ | the gain with $H^\kappa$ |
 
-At $\kappa = 0$ the last term vanishes and this is the EKF. The **iterated extended Kalman filter** (iEKF) repeats it, relinearizing each time, until the estimate stops; then $\bar{P} = (I - K H)\widehat{P}$ with the last $H$. This is **Gauss-Newton** (<L n={8} />) on the cost above (Bell and Cathey, 1993).
+At $\kappa = 0$ the last term vanishes and this is the EKF. The **iterated extended Kalman filter** (iEKF) repeats it, relinearizing each time, until the estimate stops; then $\bar{P} = (I - K H)\widehat{P}$ with the last $H$. This is **Gauss-Newton** (<L to="least-squares" />) on the cost above (Bell and Cathey, 1993).
 
-Gauss-Newton usually settles in the dip nearest its start, as here, though nothing guarantees it. The figure's cost has a second dip past the pillar, because a range cannot tell which side the robot is on; the prior picks the side. The iEKF finds a peak of the posterior, here the highest, the **mode**, which for a bent $h$ is not its mean. And it never revisits earlier states, unlike the optimization of <L n={12} />.
+Gauss-Newton usually settles in the dip nearest its start, as here, though nothing guarantees it. The figure's cost has a second dip past the pillar, because a range cannot tell which side the robot is on; the prior picks the side. The iEKF finds a peak of the posterior, here the highest, the **mode**, which for a bent $h$ is not its mean. And it never revisits earlier states, unlike the optimization of <L to="preintegration" />.
 
-<L n={16} /> runs this update with FAST-LIO's notation, which differs: each measurement there is a distance that should read 0, and the iterate also carries a hat.
+<L to="fast-lio" /> runs this update with FAST-LIO's notation, which differs: each measurement there is a distance that should read 0, and the iterate also carries a hat.
 
 </Section>
 
@@ -273,13 +273,13 @@ $$
 F = \begin{bmatrix} 1 & \Delta t & -\Delta t^2/2 \\ 0 & 1 & -\Delta t \\ 0 & 0 & 1 \end{bmatrix}, \qquad F_w = \begin{bmatrix} \Delta t^2/2 \\ \Delta t \\ 0 \end{bmatrix}
 $$
 
-$Q$ also gets a small noise on $b$, so the bias may drift slowly. Ranges never read $b$, but prediction correlates it with $p$ and $v$, so updates correct it. <L n={16} /> does the same with both IMU biases.
+$Q$ also gets a small noise on $b$, so the bias may drift slowly. Ranges never read $b$, but prediction correlates it with $p$ and $v$, so updates correct it. <L to="fast-lio" /> does the same with both IMU biases.
 
 From a belief about the start, the filter repeats:
 
 1. **Prediction step**, at every IMU reading: move the estimate, and carry $P$ with $F\widehat{P}F^\top + F_w Q F_w^\top$ (section 5).
 2. **Update step**, at every scan: for each range, linearize, compute the residual, $S$ and $K$, and correct (sections 6–7); iterate for an iEKF (section 8).
 
-Each scan in the figure reads three ranges, to the back wall and to both pillars, and applies them one after another. When their noises are independent ($R$ diagonal) and $h$ is linear, that equals stacking them; with the pillars nearly, since each range is linearized where the previous one left the estimate. <L n={16} /> stacks. Without updates the bias carries the estimate away; with them it stays with the robot, and the bias estimate settles within its uncertainty of the true 0.03 m/s².
+Each scan in the figure reads three ranges, to the back wall and to both pillars, and applies them one after another. When their noises are independent ($R$ diagonal) and $h$ is linear, that equals stacking them; with the pillars nearly, since each range is linearized where the previous one left the estimate. <L to="fast-lio" /> stacks. Without updates the bias carries the estimate away; with them it stays with the robot, and the bias estimate settles within its uncertainty of the true 0.03 m/s².
 
 </Section>

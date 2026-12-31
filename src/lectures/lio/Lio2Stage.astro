@@ -47,6 +47,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
 </div>
 <script>
   import { input, $ } from '../../lib/dom';
+  import { num } from '../../lib/lectures';
   import { press } from '../../lib/figure';
   import { runStage } from '../../lib/stage';
   import { createRunView } from './walls3d';
@@ -66,7 +67,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
   const MAP_AT: Record<number, number[]> = { 3: [1], 4: [3], 5: [6], 6: [] };
   let mapAt: number[] | undefined;
   requestAnimationFrame(function map() { requestAnimationFrame(map); if (mapAt) drawSystem('mapFig', mapAt, 2, false, SECTION, true); });
-  const SECTION: Record<number, number> = { 1: 3, 3: 4, 6: 5 }, LECTURE16: Record<number, string> = { 0: 'Lecture 16, section 5.', 2: 'Lecture 16, section 5.', 4: 'Lecture 16, section 7.', 5: '' };
+  const SECTION: Record<number, number> = { 1: 3, 3: 4, 6: 5 }, LECTURE16: Record<number, string> = { 0: `Lecture ${num('lidar-slam', 'fast-lio')}, section 5.`, 2: `Lecture ${num('lidar-slam', 'fast-lio')}, section 5.`, 4: `Lecture ${num('lidar-slam', 'fast-lio')}, section 7.`, 5: '' };
   const SYS: Record<1 | 2, string[]> = {
     2: [
       'From the last scan’s state, each IMU reading steps the state forward to the scan’s end and grows its covariance: the prior.',

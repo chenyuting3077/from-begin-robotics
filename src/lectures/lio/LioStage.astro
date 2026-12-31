@@ -2,6 +2,7 @@
 import Slider from '../../components/Slider.astro';
 import '../../styles/figures.css';
 import { t, type Lang } from '../../lib/i18n';
+import { num } from '../../lib/lectures';
 import './zh';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
@@ -11,13 +12,13 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
   <canvas id="mapFig" role="img" aria-label={t("The blocks of FAST-LIO, small, with the ones this section explains lit", lang)}></canvas>
 </div>
 <div class="panel snug" id="bgPanel">
-  <div class="scene3d" id="bgFig" role="img" aria-label={t("The robot of lecture 1 in its room, facing a flat wall, with either of two LiDARs: a spinning one whose 16 beams sweep all the way round, leaving the same 16 lines on the walls each turn, or a prism one that covers a cone ahead with a rosette that keeps filling in", lang)}></div>
+  <div class="scene3d" id="bgFig" role="img" aria-label={t(`The robot of lecture ${num('lidar-slam', 'what-is-slam')} in its room, facing a flat wall, with either of two LiDARs: a spinning one whose 16 beams sweep all the way round, leaving the same 16 lines on the walls each turn, or a prism one that covers a cone ahead with a rosette that keeps filling in`, lang)}></div>
   <div class="ctrl"><button class="play" data-play="bg" aria-label={t("Pause", lang)} set:html={PAUSE} /><Slider id="time" label={t("Time", lang)} min={0} max={1000} step={10} value={0} /></div>
   <div class="now"><p id="bgNow" aria-live="polite"></p><div class="choice"><button id="asSpin">{t("Spinning", lang)}</button><button id="asPrism">{t("Prism", lang)}</button><button id="asBoth">{t("Both", lang)}</button></div></div>
   <p class="cap"><b>{t("A spinning LiDAR sees all the way round, along the same 16 lines each turn; a solid-state one sees only a cone ahead, in a pattern that keeps moving.", lang)}</b> {t("Switch between them; drag the scene to turn it; time runs by itself.", lang)}</p>
 </div>
 <div class="panel snug" id="probPanel" hidden>
-  <div class="scene3d" id="degenFig" style="aspect-ratio:1.55" role="img" aria-label={t("Lecture 1's robot with a prism LiDAR faces one long flat wall, twice side by side, with a dashed line along the wall of every spot where its scan fits the wall; each robot carries its scan, which lands on the wall wherever it is. Loosely-coupled, on the left: the registration slides along the line and picks wherever it stops; fused with the IMU's estimate, the pose is pulled off. Tightly-coupled, on the right: the whole line is kept open, the points fix the distance to the wall, and the IMU picks where along it", lang)}><canvas class="ov" id="degenFigOv"></canvas></div>
+  <div class="scene3d" id="degenFig" style="aspect-ratio:1.55" role="img" aria-label={t(`Lecture ${num('lidar-slam', 'what-is-slam')}'s robot with a prism LiDAR faces one long flat wall, twice side by side, with a dashed line along the wall of every spot where its scan fits the wall; each robot carries its scan, which lands on the wall wherever it is. Loosely-coupled, on the left: the registration slides along the line and picks wherever it stops; fused with the IMU's estimate, the pose is pulled off. Tightly-coupled, on the right: the whole line is kept open, the points fix the distance to the wall, and the IMU picks where along it`, lang)}><canvas class="ov" id="degenFigOv"></canvas></div>
   <div class="now" id="degenRow"><div class="choice"><button id="dgPoints">{t("1 · The points", lang)}</button><button id="dgImu">{t("2 · Add the IMU", lang)}</button></div></div>
   <canvas class="fill" id="probFig" style="--ar:1.55" role="img" aria-label={t("FAST-LIO's three troubles, each with an earlier method beside FAST-LIO's answer: the matrix earlier filters invert, m by m, against FAST-LIO's 18 by 18; and a scan placed with LOAM's constant speed, still bent, against one placed with a pose at each IMU reading, straight", lang)}></canvas>
   <div class="now"><p id="probNow" aria-live="polite"></p><div class="choice"><button id="tDegen">{t("Degeneration", lang)}</button><button id="tMany">{t("Computation load", lang)}</button><button id="tMotion">{t("Motion distortion", lang)}</button></div></div>

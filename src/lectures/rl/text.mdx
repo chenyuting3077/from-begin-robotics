@@ -1,10 +1,11 @@
 import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
 
 <Section step={1}>
 
 ## 1. The goal
 
-Lectures 4 and 7 kept a pole upright with LQR and MPC. Both needed the equations of motion, a linearization and a cost.
+Lectures <L to="lqr" bare /> and <L to="mpc" bare /> kept a pole upright with LQR and MPC. Both needed the equations of motion, a linearization and a cost.
 
 This time there is no model. The controller only tries things, and is told how well they went. That is **reinforcement learning** (RL).
 
@@ -13,9 +14,9 @@ The task is **CartPole-v1** from Gymnasium, the standard test of RL. A cart on a
 Press **Random**: it falls within a second. Press **Trained**: this policy learned for 100,000 steps with **PPO**, and does not fall.
 
 <details>
-<summary>Not the same cart-pole as lecture 7</summary>
+<summary>Not the same cart-pole as <L to="mpc" /></summary>
 
-Lecture 7 drives a wheel with a torque. Here a force pushes a cart. Gymnasium's cart weighs 1 kg, the pole 0.1 kg and 1 m, and one step is 0.02 s.
+<L to="mpc" cap /> drives a wheel with a torque. Here a force pushes a cart. Gymnasium's cart weighs 1 kg, the pole 0.1 kg and 1 m, and one step is 0.02 s.
 
 </details>
 
@@ -65,7 +66,7 @@ $$
 - $\gamma$: the **discount**, a bit below 1. The course uses 0.98.
 - $T$: the length of the episode.
 
-The weights fade, so the agent looks about $1/(1-\gamma)$ steps ahead. Drag **γ**. With 0.98, that is 50 steps, or 1 s. It is like the window of MPC in lecture 7, but without a hard end.
+The weights fade, so the agent looks about $1/(1-\gamma)$ steps ahead. Drag **γ**. With 0.98, that is 50 steps, or 1 s. It is like the window of MPC in <L to="mpc" />, but without a hard end.
 
 <details>
 <summary>The Bellman equation</summary>

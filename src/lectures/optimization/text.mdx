@@ -5,7 +5,7 @@ import Section from '../../components/Section.astro';
 
 ## 1. The goal
 
-In <L n={1}>lecture 1</L> we found the balanced tilt, about 14°, by moving a slider. That works for one number. A pose has many: every joint angle, every motor torque, and the force of the ground on each wheel. This lecture computes them all.
+In <L to="model-and-pd" /> we found the balanced tilt, about 14°, by moving a slider. That works for one number. A pose has many: every joint angle, every motor torque, and the force of the ground on each wheel. This lecture computes them all.
 
 The pose we want is one where gravity, the motors and the ground cancel, so nothing moves. Drag **Height**: at each height, the program finds such a pose.
 
@@ -90,7 +90,7 @@ $$
 r(z) = \begin{bmatrix} \nabla f + A^T \lambda \\ c(y) \end{bmatrix} = 0
 $$
 
-<L n={2}>Lecture 2</L> solved $r = 0$ with Newton’s method for one implicit step. The same method works here. $\Delta z$ is the step, and the matrix below is the Jacobian of $r$, how $r$ changes with $y$ and $\lambda$:
+<L to="integrators" cap /> solved $r = 0$ with Newton’s method for one implicit step. The same method works here. $\Delta z$ is the step, and the matrix below is the Jacobian of $r$, how $r$ changes with $y$ and $\lambda$:
 
 $$
 \begin{bmatrix} H & A^T \\ A & 0 \end{bmatrix} \Delta z = -r(z)
@@ -181,7 +181,7 @@ A balance point is not always stable. Push the hanging pole and it swings around
 
 ## 7. Example: a standing robot
 
-Now the robot of <L n={1}>lecture 1</L>. Its body is free to move, so the place and the tilt of the body are unknowns too.
+Now the robot of <L to="model-and-pd" />. Its body is free to move, so the place and the tilt of the body are unknowns too.
 
 ### The constraint: forces cancel
 
@@ -237,7 +237,7 @@ Drag **Height** and watch three things:
 - The calf motors work harder when the robot crouches.
 - Full Newton always gets there. Gauss-Newton needs more steps, and at some heights it fails. The reference pose is a crouch, so the taller the robot stands, the farther it is from it. The $\lambda$ of “both wheels touch the ground” grows, and so does the dropped part.
 
-The body stays within 5° of level, although lecture 1 found a tilt of 14°. There, the legs were fixed and the body tilted. Here a tilt is expensive, so the legs move the wheels under the centre of mass instead.
+The body stays within 5° of level, although <L to="model-and-pd" /> found a tilt of 14°. There, the legs were fixed and the body tilted. Here a tilt is expensive, so the legs move the wheels under the centre of mass instead.
 
 ### What the solver does not know
 
@@ -254,10 +254,10 @@ $f_x$, $f_y$ and $f_z$ are the parts of the ground force on one wheel: two along
 
 In this figure, all checks pass with room to spare.
 
-To put limits in the problem itself, we need a solver made for inequalities. <L n={7}>Lecture 7</L> uses one, for limits on torque and position.
+To put limits in the problem itself, we need a solver made for inequalities. <L to="mpc" cap /> uses one, for limits on torque and position.
 
 ### What you have now
 
-A pose where all forces cancel, and the torques that hold it. But like the upright pole, it falls after a push. <L n={4}>Lecture 4</L> starts from this pose and adds the feedback that does.
+A pose where all forces cancel, and the torques that hold it. But like the upright pole, it falls after a push. <L to="lqr" cap /> starts from this pose and adds the feedback that does.
 
 </Section>

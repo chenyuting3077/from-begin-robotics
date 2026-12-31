@@ -2,12 +2,13 @@
 import Slider from '../../components/Slider.astro';
 import '../../styles/figures.css';
 import { t, type Lang } from '../../lib/i18n';
+import { num } from '../../lib/lectures';
 import './zh';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
 ---
 <div class="panel snug" id="sensorsPanel">
-  <div class="scene3d" id="sensorsFig" style="aspect-ratio:1.6" role="img" aria-label={t("Lecture 1's robot drives along the bottom corridor of its world; a green arrow shows the acceleration its IMU reads, and once a second a blue beam shows the range its LiDAR reads to the wall behind it", lang)}><canvas class="ov" id="sensorsFigOv"></canvas></div>
+  <div class="scene3d" id="sensorsFig" style="aspect-ratio:1.6" role="img" aria-label={t(`Lecture ${num('lidar-slam', 'what-is-slam')}'s robot drives along the bottom corridor of its world; a green arrow shows the acceleration its IMU reads, and once a second a blue beam shows the range its LiDAR reads to the wall behind it`, lang)}><canvas class="ov" id="sensorsFigOv"></canvas></div>
   <p class="cap"><b>{t("The robot reads two things: how fast its speed changes, and how far it is from the wall behind it.", lang)}</b> {t("It plays by itself; drag the scene to turn it.", lang)}</p>
 </div>
 <div class="panel snug" id="alonePanel" hidden>
