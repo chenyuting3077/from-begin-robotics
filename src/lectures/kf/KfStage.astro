@@ -47,13 +47,13 @@ const { lang = 'en' } = Astro.props;
 </div>
 <div class="panel snug" id="iterPanel" hidden>
   <div class="scene3d" id="iterFig" role="img" aria-label={t("On the inner wall, the cost of each position: the white curve, the sum of an orange term for the prior and a blue term for the range, lowest at the most likely position. A white dashed parabola, the cost with the range linearized, touches it; its lowest point is the next estimate. On the floor, the prior, the true posterior grey and dashed, and the filter's estimate in green: one step stops short, steps repeated reach the lowest point of the cost", lang)}><canvas class="ov" id="iterFigOv"></canvas></div>
-  <div class="now"><p id="iterNow" aria-live="polite"></p><div class="choice"><button id="iCost">{t("1 · Cost", lang)}</button><button id="iEkf">{t("2 · EKF", lang)}</button><button id="iIter">{t("3 · Iterated", lang)}</button></div></div>
+  <div class="now"><p id="iterNow" aria-live="polite"></p><div class="choice"><button id="iPrior">{t("1 · Prior", lang)}</button><button id="iRange">{t("2 · Range", lang)}</button><button id="iCost">{t("3 · Cost", lang)}</button><button id="iEkf">{t("4 · EKF", lang)}</button><button id="iIter">{t("5 · Iterated", lang)}</button></div></div>
   <p class="cap"><b>{t("An update is the lowest point of a cost; the EKF takes one Gauss-Newton step toward it, the iterated filter takes them until it gets there.", lang)}</b> {t("Pick a step; the iterated one plays by itself.", lang)}</p>
 </div>
 <div class="panel snug" id="runPanel" hidden>
   <div class="scene3d" id="runFig" style="aspect-ratio:1.6" role="img" aria-label={t("The robot drives the whole corridor with the filter running, the accelerometer's bias now in its state: the IMU predicts, and once a second the ranges to the wall behind and to two pillars update the estimate, whose belief stays narrow beside the real robot; with prediction only, the belief spreads out and the estimate runs ahead", lang)}><canvas class="ov" id="runFigOv"></canvas></div>
-  <div class="now"><p id="runNow" aria-live="polite"></p><div class="choice"><button id="rKf">{t("With updates", lang)}</button><button id="rNone">{t("Prediction only", lang)}</button></div></div>
-  <p class="cap"><b>{t("Prediction and update, every scan: the estimate stays with the robot.", lang)}</b> {t("Switch between them; it plays by itself.", lang)}</p>
+  <div class="now"><p id="runNow" aria-live="polite"></p><div class="choice"><button id="rNone">{t("1 · Prediction only", lang)}</button><button id="rKf">{t("2 · With updates", lang)}</button></div></div>
+  <p class="cap"><b>{t("Prediction alone drifts; with an update every scan, the estimate stays with the robot.", lang)}</b> {t("Start with prediction only, then add the updates; it plays by itself.", lang)}</p>
 </div>
 <script>
   import { input, $ } from '../../lib/dom';
@@ -89,8 +89,8 @@ const { lang = 'en' } = Astro.props;
   const pStep = choice({ pNow: '0', pF: '1', pQ: '2' }, 'pNow');
   const uStep = choice({ uPrior: '0', uMeas: '1', uUpdate: '2' }, 'uPrior');
   const lCase = choice<NearCase>({ lFar: 'far', lNear: 'near', lFlat: 'flat' }, 'lFar');
-  const iStep = choice({ iCost: '0', iEkf: '1', iIter: '2' }, 'iCost');
-  const rMode = choice({ rKf: 'kf', rNone: 'none' }, 'rKf');
+  const iStep = choice({ iPrior: '0', iRange: '1', iCost: '2', iEkf: '3', iIter: '4' }, 'iPrior');
+  const rMode = choice({ rNone: 'none', rKf: 'kf' }, 'rNone');
 
   const COMBINE = [
     'The prior: the position the IMU predicts, with its variance. Wider means less sure.',
@@ -113,7 +113,9 @@ const { lang = 'en' } = Astro.props;
     flat: 'At the bottom the tangent is nearly flat: it says a move changes the range little, so the EKF barely moves toward the robot, 0.9 m away. The purple bar is the residual.',
   };
   const ITER = [
-    'The cost: the orange term, distance from the prior, plus the blue term, range error, each over its variance. Its lowest point is the MAP estimate; the second dip fits the same range from the other side.',
+    'The orange term grows with the distance from the prior: a position the prediction did not expect costs more.',
+    'The blue term grows where the range from that position disagrees with the reading. It has two dips: the same range fits on both sides of the pillar.',
+    'Adding the two gives the white cost. Its lowest point is the MAP estimate, where the true posterior, grey and dashed, peaks.',
     'The EKF linearizes at the prior: the cost becomes a parabola, and one step lands at its bottom, short of the answer.',
     'The iEKF relinearizes where each step lands (Gauss-Newton); after three steps it sits at the lowest point of this dip.',
   ];

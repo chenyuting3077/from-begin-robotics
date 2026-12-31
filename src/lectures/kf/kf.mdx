@@ -175,7 +175,13 @@ This is <L to="fast-lio" />'s forward propagation, with 18 states instead of 2.
 
 A scan reads the position only. On the chart it is a vertical band: every state with that position, give or take the noise, at any speed. The update weighs each dot by how well it fits the band, the likelihood again, so the dots inside count most. Because the cloud slants, those dots also share a narrower range of speeds: reading the position has corrected the speed.
 
-In symbols, the **measurement model** $H$ picks out what the sensor reads: $\textcolor{#4a8fe7}{z} = H\mathbf{x} + n$, with $H = [\,1 \;\; 0\,]$. To find $H$, write the reading as a function of the state: the range is measured from the back wall, so $z = 1 \cdot p + 0 \cdot v$, and the two coefficients in a row are $H$. The noise $n$ has variance $\textcolor{#4a8fe7}{R}$; the band spans $\pm 2\sqrt{\textcolor{#4a8fe7}{R}}$. Section 4's update becomes:
+In symbols, the LiDAR reading $\textcolor{#4a8fe7}{z}$ is the part of the state $\mathbf{x}$ (section 1's position $p$ and speed $v$) that the sensor reads, plus noise $n$:
+
+$$
+\textcolor{#4a8fe7}{z} = H\mathbf{x} + n
+$$
+
+The **measurement model** $H$ picks that part out of the state. To find $H$, write the reading as a function of the state: the range is measured from the back wall, so $z = 1 \cdot p + 0 \cdot v$, and the two coefficients in a row are $H = [\,1 \;\; 0\,]$. The noise $n$ is each reading's random error, with variance $\textcolor{#4a8fe7}{R}$; the band spans $\pm 2\sqrt{\textcolor{#4a8fe7}{R}}$. Section 4's update becomes:
 
 $$
 \begin{aligned}

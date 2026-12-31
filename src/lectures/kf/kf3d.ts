@@ -317,33 +317,33 @@ export function createLinearizeView(box: HTMLElement, overlay: string) {
   };
 }
 
-/** Section 8: the cost of one update over the position, on the inner wall; the prior, the true posterior and the filter's belief on the floor. `step` 0 is the cost, 1 one Gauss-Newton step, the EKF, 2 steps repeated, the iterated filter. */
+/** Section 8: the cost of one update over the position, on the inner wall; the prior, the true posterior and the filter's belief on the floor. `step` 0 to 2 build the cost term by term, 3 is one Gauss-Newton step, the EKF, 4 steps repeated, the iterated filter. */
 export function createIterateView(box: HTMLElement, overlay: string) {
   const f = figure(box, overlay, 40, [6.0, -3.9, 2.8], [6.0, 2.0, 1.05]), scene = corridor(true, 1), TOP = 60, ch = chart(scene, f.L, 0, TOP, 1.2);
   const real = bot(scene, WHITE, 0.3), est = bot(scene, GREEN, 0.95), ray = beam(scene, BLUE);
   const J = f.L.curve(scene, WHITE, 3), Jp = f.L.curve(scene, ORANGE, 2), Jz = f.L.curve(scene, BLUE, 2), para = f.L.curve(scene, WHITE, 3, true), mark = f.L.curve(scene, GREEN, 2, true);
   const prior = bell(scene, f.L, ORANGE), truthBell = bell(scene, f.L, GREY, true), mine = bell(scene, f.L, GREEN);
   const plot = (fn: (p: number) => number) => ch.clip(Array.from({ length: 240 }, (_, i) => { const p = CX0 + ((CX1 - CX0) * i) / 239; return ch.to(p, fn(p)); }));
-  J.set(plot(K.cost1)); at(real, K.MAP1.truth);
+  at(real, K.MAP1.truth);
   const priorCost = (p: number) => ((p - K.MAP1.prior) / K.MAP1.sigma) ** 2;
-  Jp.set(plot(priorCost)); Jz.set(plot(p => K.cost1(p) - priorCost(p)));
   const SCALE = 0.16, low = K.POSTERIOR.reduce((a, b) => (b[1] > a[1] ? b : a))[0], dip = f.L.curve(scene, GREY, 2, true);
-  dip.set([ch.to(low, 0), ch.to(low, K.cost1(low))]);
   return (step: number, t: number) => {
-    const n = step === 0 ? -1 : step === 1 ? 0 : min(2, floor((t % 7) / 1.5)), from = K.ITERATES[max(0, n)], lin = K.linearized(from), to = lin.next;
+    const build = step <= 2, n = build ? -1 : step === 3 ? 0 : min(2, floor((t % 7) / 1.5)), from = K.ITERATES[max(0, n)], lin = K.linearized(from), to = lin.next;
     para.set(n < 0 ? [] : plot(lin.cost)); mark.set(n < 0 ? [] : [ch.to(to, 0), ch.to(to, lin.cost(to))]);
-    prior.gauss(K.MAP1.prior, K.MAP1.sigma, SCALE); truthBell.points(K.POSTERIOR.filter(([, d]) => d > 1e-3), SCALE);
+    Jp.set(build ? plot(priorCost) : []); Jz.set(build && step >= 1 ? plot(p => K.cost1(p) - priorCost(p)) : []); J.set(step >= 2 ? plot(K.cost1) : []);
+    dip.set(step === 2 ? [ch.to(low, 0), ch.to(low, K.cost1(low))] : []);
+    prior.gauss(K.MAP1.prior, K.MAP1.sigma, SCALE); truthBell.points(K.POSTERIOR.filter(([, d]) => d > 1e-3), SCALE, step >= 2);
     const top = mine.gauss(to, sqrt(lin.variance), SCALE, n >= 0); est.visible = n >= 0; at(est, to);
-    ray.set(K.MAP1.truth, PILLAR_AT(1));
+    ray.set(K.MAP1.truth, PILLAR_AT(1)); ray.m.visible = real.visible = step >= 1;
     const d = f.draw([scene]); if (!d) return;
     for (const p of [4, 5, 6, 7, 8]) d.tag(`${p} m`, ch.to(p, 0), GREY, 0, 12);
-    d.tag('cost', ch.to(8.4, min(TOP, K.cost1(8.4))), WHITE, -26, 0);
-    if (n < 0) d.tag('lowest', ch.to(low, K.cost1(low) + 8), WHITE, 0, -4);
-    if (n < 0) d.tag('prior term', ch.to(4.0, priorCost(4.0)), ORANGE, 0, -12);
-    if (n < 0) d.tag('range term', ch.to(8.75, min(TOP, K.cost1(8.75) - priorCost(8.75))), BLUE, 0, -12);
+    if (step >= 2) d.tag('cost', ch.to(8.4, min(TOP, K.cost1(8.4))), WHITE, -26, 0);
+    if (step === 2) d.tag('lowest', ch.to(low, K.cost1(low) + 8), WHITE, 0, -4);
+    if (build) d.tag('prior term', ch.to(4.0, priorCost(4.0)), ORANGE, 0, -12);
+    if (build && step >= 1) d.tag('range term', ch.to(8.75, min(TOP, K.cost1(8.75) - priorCost(8.75))), BLUE, 0, -12);
     d.tag('prior belief', V(K.MAP1.prior - 1.1, BELL_Y, 0.1), ORANGE);
     if (n >= 0) { d.tag(n === 0 ? 'linearized at the prior' : `linearized at step ${n}`, ch.to(from, min(TOP, lin.cost(from))), WHITE, -60, -16); d.tag(`${fmt(to)} m`, top, GREEN, 52, 14); }
-    title(d.g, d.w, ['The cost: its lowest point is the MAP', 'EKF: one parabola, one step', `iEKF: linearize again · step ${n + 1}`][step], [WHITE, WHITE, WHITE][step]);
-    keys(d.g, d.w, d.h, n < 0 ? 'white = orange + blue · grey dashed: the true posterior' : 'white dashed: the linearized cost · green: its lowest point');
+    title(d.g, d.w, ['The prior term: far from the prior costs more', 'The range term: a wrong range costs more', 'The cost: its lowest point is the MAP', 'EKF: one parabola, one step', `iEKF: linearize again · step ${n + 1}`][step], WHITE);
+    keys(d.g, d.w, d.h, step === 0 ? 'orange: the prior term' : step === 1 ? 'blue: the range term' : n < 0 ? 'white = orange + blue · grey dashed: the true posterior' : 'white dashed: the linearized cost · green: its lowest point');
   };
 }
