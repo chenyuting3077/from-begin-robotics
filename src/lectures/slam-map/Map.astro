@@ -40,9 +40,9 @@ const roads: [number, number, number, number, [string, string]][] = [
 ];
 ---
 <header><div><h1>LiDAR SLAM</h1>
-<p class="goal"><b>{T(['Where you end up', '課程目標'])}</b>{T(['A robot with a LiDAR drives through a building, draws the map, and knows where it is on it.', '裝著光達的機器人走過一棟建築，畫出地圖，並知道自己在地圖上的哪裡。'])}</p>
-{zh ? <p class="mute">SLAM 是同時定位與地圖建構 (Simultaneous Localization and Mapping)：一邊估計自己在哪裡，一邊建構周圍的地圖。光達 (Light Detection and Ranging, LiDAR) 是以雷射光量測距離的感測器。需要會矩陣乘法與微分。</p>
-: <p class="mute">SLAM is Simultaneous Localization and Mapping: a robot works out where it is and builds the map around it, at the same time. A LiDAR (Light Detection and Ranging) measures distance with laser light. You need matrix multiplication and derivatives.</p>}</div>
+<p class="goal"><b>{T(['Where you end up', '課程目標'])}</b>{T(['Map a building with a LiDAR, and locate the robot on the map.', '用光達建出地圖，並在地圖中定位。'])}</p>
+{zh ? <p class="mute">SLAM 是同時定位與地圖建構 (Simultaneous Localization and Mapping)，光達 (Light Detection and Ranging, LiDAR) 是以雷射光量測距離的感測器。需要會矩陣乘法與微分。</p>
+: <p class="mute">SLAM is Simultaneous Localization and Mapping. A LiDAR (Light Detection and Ranging) measures distance with laser light. You need matrix multiplication and derivatives.</p>}</div>
 <img src={cover.src} alt={T(['A robot in a corridor, and the points its LiDAR measures', '走廊中的機器人，以及光達量到的點'])} /></header>
 <svg class="map" viewBox={`-14 0 1268 ${E + H + 16}`} role="group" aria-label={T(['Map of the course', '課程路線圖'])}>
   <defs><marker id="mapTip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke" /></marker></defs>
