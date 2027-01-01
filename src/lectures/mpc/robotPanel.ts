@@ -13,7 +13,7 @@ import { DT, lqr, solve } from './mpc';
 
 /** Half the length of the table, how high it is, and the push. */
 const EDGE = 0.2, HEIGHT = 0.35, MIDDLE = -0.0762, DEPTH = 0.22, THICK = 0.015, PUSH = 20, FALLEN = 0.9;
-/** The tilt weight that keeps the whole robot up in lecture 4. */
+/** The model leaves out the damping of the wheel joints; the robot falls with a tilt weight of 500 or less. */
 const q = [1, 1000, 1, 1], { K, P } = lqr(q, 1), FREE = Infinity;
 const FLOOR = /<geom name="floor".*\/>/;
 

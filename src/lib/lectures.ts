@@ -6,7 +6,7 @@ export const lectures: Lecture[] = [
   { slug: 'model-and-pd', was: ['1-model-and-pd'], zh: true, title: 'PD control' },
   { slug: 'integrators', was: ['2-integrators'], zh: true, title: 'Numerical integrators' },
   { slug: 'optimization', was: ['3-optimization'], zh: true, title: 'Constrained optimization' },
-  { slug: 'lqr', was: ['4-lqr'], title: 'LQR' },
+  { slug: 'lqr', was: ['4-lqr'], zh: true, title: 'LQR' },
   { slug: 'walking', was: ['5-walking'], title: 'Walking' },
   { slug: 'reference-motion', was: ['6-reference-motion'], title: 'Reference motion' },
   { slug: 'mpc', was: ['7-mpc'], title: 'MPC' },

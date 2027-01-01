@@ -1,22 +1,24 @@
-import Section from '../../components/Section.astro';
 import L from '../../components/L.astro';
+import Section from '../../components/Section.astro';
 
 <Section step={1}>
 
 ## 1. The goal
 
-<L to="optimization" cap /> found a pose where all forces cancel. That is not enough: press **Push**, and the robot falls.
+<L to="optimization" cap /> found a pose where all forces cancel. But the pose is not stable: if it moves a little away, gravity pulls it further. Press **Push** (the controller starts off), and the robot falls.
 
-Turn the controller **On** and push again. The wheels roll under the body and catch it.
+Press **Controller on**, and push again. The wheels drive under the body, and the body comes back up.
 
-The controller measures the robot 100 times a second and sets the torque of the wheel motors. Using a measurement to choose the next command is **feedback**.
+Every 10 ms the controller measures the tilt of the body and the position of the wheels, then chooses a torque for the wheel motors. Using a measurement to choose the next command is **feedback**. The PD controller of <L to="model-and-pd" /> was feedback too, but it had two gains, which we could tune by hand. This one watches both the body and the wheels, with more numbers to tune, so the computer works them out.
 
-This page computes that feedback in four steps:
+This lecture computes the feedback with a **linear quadratic regulator (LQR)**:
 
 1. Simplify the robot to a cart-pole.
-2. Make the model linear.
-3. Say what a good recovery is.
-4. Let the computer find the best feedback.
+2. Linearize the model: near upright, replace it by straight lines.
+3. Say with a cost what a good recovery is: fast, but without too much torque.
+4. Let the computer find the feedback with the lowest cost.
+5. Check that this feedback is stable.
+6. Test it on the whole robot.
 
 </Section>
 
@@ -24,14 +26,16 @@ This page computes that feedback in four steps:
 
 ## 2. The robot is a cart-pole
 
-The robot has 12 coordinates. If the legs stay stiff, only two matter for balance, seen from the side:
+The pose $q$ of <L to="optimization" /> has 12 numbers: where the trunk is and how it tilts, and the angle of every joint. If the legs keep their standing angles and both wheels get the same torque, the robot neither turns nor leans sideways, so the side view is enough. Then only two numbers matter for balance:
 
-- $s$: how far the wheels have rolled
-- $\theta$: how far the body tilts from upright
+- $s$: how far the wheels have rolled forward from the start, in m
+- $\theta$: how far the body (trunk, thighs and calves) tilts forward from upright, in rad
+
+**Upright** is the pose of <L to="optimization" /> with the trunk 0.30 m high, and the centre of mass of the body right above the axle. The figure measures $\theta$ from the dashed upright line to the centre of mass of the body.
 
 Press **Cart-pole**. The wheels are the cart, and the body is the pole.
 
-Balance also depends on the two speeds. Together they are the **state**. The **input** $u$ is the total torque of both wheel motors:
+A body at rest and a body already falling need different torques at the same tilt, so balance also depends on the two speeds $\dot{s}$ and $\dot{\theta}$. The four numbers together are the **state**. The **input** $u$ is the total torque of both wheel motors; a positive $u$ rolls the wheels forward. When you drag **Torque**, the yellow arrow on the wheel is $u$:
 
 $$
 x = \begin{bmatrix} s & \theta & \dot{s} & \dot{\theta} \end{bmatrix}^T
@@ -39,9 +43,9 @@ $$
 
 ### Catch it
 
-Drag **Tilt**: gravity tips the body further. Now find a **Torque** that brings it back.
+The arrows show the accelerations at this instant. Drag **Tilt**: gravity tips the body further. Now find a **Torque** that brings it back; the line under the figure tells what happens.
 
-The torque does two things at once. It rolls the wheels one way, and tips the body the other way. So when the robot falls forward, drive forward.
+The motors sit between the body and the wheels. When they turn the wheels forward, they push the body back with an equal and opposite torque. So when the robot falls forward, the wheels must roll forward to push the body back up. The other way round, with no torque, a falling body pushes the wheels back.
 
 <details>
 <summary>The equations of motion</summary>
@@ -55,14 +59,16 @@ $$
 
 $a$ is the inertia against rolling, $c$ the inertia against tilting, and $b$ couples the two. $Mg\ell\sin\theta$ is gravity. $u/r$ and $-u$ are the two effects of the torque.
 
+The values hold for this pose:
+
 | | Meaning | Value |
 | --- | --- | --- |
 | $M$ | mass without the wheels | 5.84 kg |
 | $\ell$ | height of its centre of mass above the axle | 0.21 m |
 | $r$ | wheel radius | 0.07 m |
 | $a$ | $M + m_w + I_w / r^2$ | 6.82 kg |
-| $b$ | $M\ell$ | 1.22 kg m |
-| $c$ | $I_b + M\ell^2$ | 0.345 kg m² |
+| $b$ | $M\ell$ | 1.22 kg·m |
+| $c$ | $I_b + M\ell^2$ | 0.345 kg·m² |
 
 $m_w$ and $I_w$ are the mass and spin inertia of the wheels, $I_b$ the inertia of the body.
 
@@ -71,9 +77,9 @@ $m_w$ and $I_w$ are the mass and spin inertia of the wheels, $I_b$ the inertia o
 <details>
 <summary>Where the inertia of the body comes from</summary>
 
-Inertia says how hard it is to turn something. The body is made of several parts: the trunk, the thighs and the calves. Each part $i$ has its own inertia $I_i$ around its own centre of mass.
+Inertia says how hard it is to turn something. The body is made of several parts: the trunk with its battery, the thighs and the calves. Each part $i$ has its own inertia $I_i$ around its own centre of mass.
 
-But they all turn together around one common centre. The further a part is from it, the harder it is to turn. This is the **parallel axis theorem**:
+But they all turn together around one common centre. The further a part is from it, the harder the whole body is to turn. This is the **parallel axis theorem**:
 
 $$
 I_b = \sum_i \left(I_i + m_i\,d_i^2\right)
@@ -91,56 +97,37 @@ The same rule gives $c$: the body really turns around the axle, which is $\ell$ 
 
 ## 3. Near upright, the model is linear
 
-LQR only works on a **linear** model. Linear means in proportion: twice the tilt gives twice the acceleration. On a graph, that is a straight line.
+In section 2 you dragged a slider to find one torque for one tilt. A controller needs a rule that gives a torque for every state. LQR computes that rule, but only for a **linear** model. Linear means in proportion: with the motors off, twice the tilt gives twice the angular acceleration. On a graph, that is a straight line.
 
-The robot is not like that. From 5° to 10°, the acceleration almost doubles. From 20° to 40°, it grows by only a third. Two effects bend the curve:
+The robot is not like that. Drag **Tilt** to 5° and 10°: the acceleration almost doubles. To 20° and 40°: it grows by only a third. Two effects bend the curve:
 
 - **Gravity**, $\sin\theta$: it pulls on the centre of the body, which is $\ell\sin\theta$ ahead of the wheels. That distance does not grow in proportion to the tilt.
-- **The wheels**, $\cos\theta$: a falling body pushes the wheels the other way, and that makes it fall faster. The push is strongest near upright and gets weaker with the tilt.
+- **The wheels**, $\cos\theta$: a falling body pushes the wheels back, the pivot moves back with them, and the body falls faster than on fixed wheels. The more the body tilts, the weaker that push.
 
-But the controller keeps the robot near upright, and there the curve is almost a straight line. Drag **Tilt** to see how far you can trust the line.
+For small angles $\sin\theta \approx \theta$ and $\cos\theta \approx 1$, so near upright the curve is almost straight. The controller keeps the robot near upright; at a tilt of 10°, the line is off by only about 6%.
 
-Replacing the curve by its tangent is **linearization**:
+Replacing the curve by its tangent at upright is **linearization**. Doing it for all four numbers of the state gives
 
 $$
 \dot{x} = A x + B u
 $$
 
-- $A = \partial f / \partial x$: what the robot does by itself
-- $B = \partial f / \partial u$: what the motors add
+$\dot{x} = \begin{bmatrix} \dot{s} & \dot{\theta} & \ddot{s} & \ddot{\theta} \end{bmatrix}^T$ is how fast the state changes. Write the motion of the cart-pole as $\dot{x} = f(x, u)$; then $A$ and $B$ are the Jacobians of $f$ at upright ($x = 0$, $u = 0$):
 
-Both are derivatives of the motion $\dot{x} = f(x, u)$ at upright.
+- $A = \partial f / \partial x$, 4 × 4: what the robot does by itself
+- $B = \partial f / \partial u$, 4 × 1: what the motors add
 
-### How fast it falls
-
-$A$ also tells how much time there is. With the motors off, any tilt grows 2.7 times every 0.10 s. The controller must be faster than that.
+The slope of the dashed line is one entry of $A$: the derivative of $\ddot{\theta}$ with respect to $\theta$, about $97\ \text{s}^{-2}$.
 
 ### From one command to the next
 
-The controller sets a torque, holds it for 10 ms, then measures again. Holding a command until the next one is called a **zero-order hold**. So the controller needs the state one step later:
+The controller sets a torque, holds it for 10 ms, then measures again, so its torque is a staircase (the lower figure uses the feedback of section 5). Holding a command until the next one is called a **zero-order hold**. $\dot{x} = Ax + Bu$ describes every instant, but the torque only changes every 10 ms, so LQR uses a model that goes one step at a time:
 
 $$
 x_{k+1} = A_d\, x_k + B_d\, u_k
 $$
 
-$A_d$ and $B_d$ are the same kind of derivative, taken of one RK4 step from <L to="integrators" />, with $u$ held constant.
-
-<details>
-<summary>Can one torque correct four numbers?</summary>
-
-There is only one input, but the state has four numbers. Still, the torque reaches all of them: it changes the speeds, and the speeds change the position and the tilt.
-
-To check this, look at what one torque has done after one, two, three and four steps:
-
-$$
-\begin{bmatrix} B_d & A_d B_d & A_d^2 B_d & A_d^3 B_d \end{bmatrix}
-$$
-
-If the four columns point in four independent directions (the **rank** is 4), then four torques in a row can bring the model to any state. It is **controllable**. This one is.
-
-But this does not say how large the torques must be. The motors may still be too weak.
-
-</details>
+$x_k$ is the state at the $k$-th measurement, and $u_k$ the torque held for the next 10 ms. The d stands for **discrete**. $A_d$ and $B_d$ are Jacobians too, taken of 10 ms computed with RK4 from <L to="integrators" />, with $u$ held constant.
 
 </Section>
 
@@ -148,37 +135,48 @@ But this does not say how large the torques must be. The motors may still be too
 
 ## 4. Say what you want
 
-The controller is one line:
+The simplest form of the rule: a state of zero means upright at the start, so the four numbers in the state are four errors. The controller multiplies each error by a number, and adds them up to a torque:
 
 $$
 u = -Kx
 $$
 
-$K$ holds one number for each state. Four numbers are hard to tune by hand, so LQR asks what you care about, and computes the $K$ with the lowest total cost:
+$K$ is the **gain**. Its four numbers affect each other, so they are hard to tune by hand. The minus sign is a convention.
+
+Instead, LQR asks what you care about. A **cost** is a number, the lower the better. Each step costs something for its errors and its torque; adding them up gives the total cost
 
 $$
-J = \sum_{k=0}^{\infty} x_k^T Q\, x_k + u_k^T R\, u_k
+J = \sum_{k=0}^{\infty} \left( x_k^T Q\, x_k + R\, u_k^2 \right)
 $$
 
-- $Q$: the price of each error
-- $R$: the price of torque
+$k$ counts the 10 ms steps of section 3. $K$ sets the torque of every step, and $A_d$ and $B_d$ then set every later state, so $J$ changes with $K$. Section 5 finds the $K$ with the lowest $J$.
 
-You choose $Q$ and $R$. The computer finds $K$.
+### Choose the weights
 
-### Try it
-
-$Q$ has one number for each state:
+The numbers in $Q$ and $R$ are **weights**. $Q$ has one number on its diagonal for each number in the state, and zeros elsewhere. The input is a single torque, so $R$ is a single number:
 
 $$
 Q = \begin{bmatrix} 1 & & & \\ & w & & \\ & & 1 & \\ & & & 1 \end{bmatrix}
-\begin{array}{l} \text{position} \\ \text{tilt} \\ \text{speed} \\ \text{tilt speed} \end{array}
+\begin{array}{l} \text{wheel position} \\ \text{tilt} \\ \text{wheel speed} \\ \text{tilt speed} \end{array}
 $$
 
-We assume both wheels get the same torque, so $R$ is a single number. We choose $R = 1$, because only the ratio between $Q$ and $R$ matters.
+$$
+R = \begin{bmatrix} 1 \end{bmatrix} \; \text{torque}
+$$
 
-The slider **Tilt weight** is $w$: how much a tilt matters. Raise it. Your pole returns before the grey one, but uses more torque.
+Only the ratios between the weights matter: doubling all of them doubles the cost of every $K$, and the best one stays the best. So $R$ and the other three numbers of $Q$ are all 1, and we tune only the tilt weight $w$. Written out, one step costs
 
-That is LQR: a **linear** model, a **quadratic** cost, and a **regulator**, which brings the state to zero.
+$$
+s^2 + w\,\theta^2 + \dot{s}^2 + \dot{\theta}^2 + u^2
+$$
+
+A tilt of 12° is only 0.21 rad, so $\theta^2$ is 0.044, while a torque of 2 Nm costs 4. With a small $w$, the tilt hardly counts.
+
+**Tilt weight** has five settings, 0.1, 1, 10, 100 and 1000. It starts at 10, the weight of every later section. Raise it to 1000 and compare with the grey pole, of weight 1: it is upright (within 1°) much sooner, but needs much more torque at the start.
+
+All four numbers of $K$ are negative. With the minus sign in $u = -Kx$, a forward tilt gives a forward torque, as in section 2: the wheels roll forward to catch the body, and stop ahead of where they started (the blue line). The number for the position is negative too. With the wheels ahead of the start, it gives a forward torque, which tips the body back; once the body leans back, the wheels can back up to the start. That takes several seconds, longer than the 1 s in the figure.
+
+That is LQR: a **linear** model, a **quadratic** cost (every term is a square), and a **regulator**, which brings the state to zero.
 
 </Section>
 
@@ -186,73 +184,92 @@ That is LQR: a **linear** model, a **quadratic** cost, and a **regulator**, whic
 
 ## 5. From Q and R to K
 
-Every 10 ms the robot needs a torque, and $u = -Kx$ gives it one. So we compute $K$ once, before the robot starts.
+The sum in $J$ never ends, so we first pretend that only a few steps are left, and then add more. The more steps, the closer the answer to the endless one; once more steps no longer change it, it is the endless answer.
 
-The torque now changes every later cost, so we work backward from the end. At each step we keep the **cost-to-go**: the lowest cost still left to pay, from this step to the end. A larger error leaves more to pay:
+The torque you choose now affects every later cost, so we must know the later cost before we can choose. After the last step there is no cost left, so we start there and work backward. At each step we keep the **cost-to-go**: the lowest cost still left to pay, from this step to the end. Step 3 shows that it can always be written as
 
 $$
 \text{cost-to-go} = x^T P x
 $$
 
-$P$ does not depend on $x$, so one matrix covers every state.
+$P$ is a symmetric 4 × 4 matrix. It plays the role of $Q$, but counts all the steps that are left.
 
-1. At the last step, $P = Q$.
-2. One step earlier, the torque with the lowest cost uses
+1. At the last step, a torque no longer reaches any later state. It only adds $R u^2$, so the best torque is $u = 0$. Only $x^T Q x$ is left: $P = Q$.
+2. One step earlier, add the cost of this step to the cost-to-go of the next. The next state is $A_d x + B_d u$, and $u$ is a single number, so sort the sum by powers of $u$:
 
 $$
-K = (R + B_d^T P B_d)^{-1} B_d^T P A_d
+\begin{aligned}
+&x^T Q x + R u^2 + (A_d x + B_d u)^T P\, (A_d x + B_d u) \\
+&= (R + B_d^T P B_d)\, u^2 + 2 u\, B_d^T P A_d\, x + x^T (Q + A_d^T P A_d)\, x
+\end{aligned}
 $$
 
-3. Update the cost-to-go:
+$R > 0$, and $B_d^T P B_d$ is a cost-to-go, never negative, so the number in front of $u^2$ is positive. The parabola opens upward, and its lowest point is where the derivative is zero:
+
+$$
+2 (R + B_d^T P B_d)\, u + 2 B_d^T P A_d\, x = 0
+$$
+
+So the best torque is $u = -Kx$, with
+
+$$
+K = \frac{B_d^T P A_d}{R + B_d^T P B_d}
+$$
+
+3. Put $u = -Kx$ back into the sum. The next state is $(A_d - B_d K)\, x$, every term becomes $x^T(\cdots)x$, and the matrix in the middle is the $P$ of this step (the $P$ on the right is the next step's):
+
+$$
+P \leftarrow Q + K^T R K + (A_d - B_d K)^T P\, (A_d - B_d K)
+$$
+
+The last term expands to $A_d^T P A_d - A_d^T P B_d K - K^T B_d^T P A_d + K^T B_d^T P B_d K$. The three terms that start with $K^T$ add up to $K^T\big((R + B_d^T P B_d) K - B_d^T P A_d\big)$, which is zero by the formula for $K$ in step 2. What is left:
 
 $$
 P \leftarrow Q + A_d^T P A_d - A_d^T P B_d K
 $$
 
-4. Repeat 2 and 3 until $P$ stops changing. The last $K$ is the answer.
+4. Repeat 2 and 3 until $P$ stops changing, then compute $K$ from that $P$.
 
-The final $P$ solves the **Riccati equation**.
+When $P$ stops changing, both sides hold the same $P$:
+
+$$
+P = Q + A_d^T P A_d - A_d^T P B_d K
+$$
+
+This is the **Riccati equation**. With endless steps left, every step still has endless steps ahead, so $K$ is the same at every step. We compute it once, before the robot starts.
 
 ### How far to look ahead
 
-Each repeat looks one step further ahead. Drag **Look ahead**:
+Each repeat looks one step further ahead, which is 10 ms. The cart-pole in the figure uses, at every step, the $K$ for this look-ahead; the white line marks the current look-ahead. Drag **Look-ahead time**:
 
-- **Under 0.1 s**, the robot falls. It does not see the fall coming.
-- **Under 0.5 s**, it stays up but drives away. The position changes too slowly to matter yet.
+- **Under 0.08 s**, the torque is too weak to hold the tilt. The robot falls at once. A few steps are too few for a torque to change the tilt, so paying for torque does not pay off.
+- **From 0.08 s to 0.45 s**, it catches the tilt, but drives away faster and faster, and falls in the end. In this range the number for the wheel position has the opposite sign of the final $K$ (the blue line below 0%); it turns at 0.44 s.
+- **From 0.45 s**, it comes back, but $K$ still changes.
 - **Over 4 s**, $K$ no longer changes.
 
 </Section>
 
 <Section step={6}>
 
-## 6. Will it stay up?
+## 6. The poles tell if it is stable
 
-One number tells, before we run the robot: what the error is multiplied by in every step.
-
-- **Above 1**: the error grows. The robot falls.
-- **Below 1**: the error shrinks. The robot returns.
-
-Compare the two:
-
-- **Motors off**: 1.10. Every step makes the fall 10% larger.
-- **Feedback**: 0.99. That looks close to 1, but there are 100 steps in a second, and 0.99 multiplied 100 times is about a third.
-
-This number is the largest **pole**.
-
-<details>
-<summary>Where the number comes from</summary>
-
-With feedback, one step is
+Section 5 ran the cart-pole to see if a $K$ brings it back. We can tell without running it. With feedback, one step is
 
 $$
 x_{k+1} = (A_d - B_d K)\, x_k
 $$
 
-The **poles** are the eigenvalues of this matrix. The state has four numbers, so there are four poles. Each one multiplies its own part of the error. The largest one decides, because its part is the last to disappear. If it is below 1, so are the others.
+Every step multiplies by the same matrix. The matrix mixes the four numbers of the state, but it has four special directions: an error along an eigenvector $v$ only stretches or shrinks, $(A_d - B_d K)\,v = \lambda v$, and after $k$ steps it is $\lambda^k v$. Split the error into components along these four directions, and each step multiplies each component by a number. These numbers are the eigenvalues of the matrix, called **poles**. The word has nothing to do with the pole on the cart.
 
-A pole can be a complex number. Then its size counts. A size below 1 is called inside the **unit circle**.
+- **Size above 1**: the component grows, so the error grows. The model falls.
+- **Size below 1**: the component shrinks.
 
-</details>
+A pole can be a complex number. Then it comes in a pair, and its component swings back and forth as it grows or shrinks; the size of the complex number is how much. The figure draws the four poles on the complex plane, with the imaginary part stretched 20 times. The circle is the **unit circle**, of radius 1: a pole inside it (green) makes its component shrink. The model returns only if all four are inside. The pole with the largest size is the last to die out; we call it the **largest pole**.
+
+- **Motors off** ($K = 0$, so the matrix is $A_d$): the largest pole is 1.10, outside the circle. Once it is falling, the tilt grows about 2.7 times every 0.10 s. Two poles are exactly 1: without torque, the wheels keep their position and their speed. The last one, about 0.91, dies out by itself.
+- **Feedback** (the $K$ of weight 10 from section 4): all four are inside. The largest are a complex pair of size 0.99. That looks close to 1, but there are 100 steps in a second, and 0.99 multiplied 100 times is about a third.
+
+The four components die out at different rates, and their directions are not at right angles, so together the error can grow first: the wheels must drive away before they can come back. The poles only promise the long run.
 
 </Section>
 
@@ -260,15 +277,29 @@ A pole can be a complex number. Then its size counts. A size below 1 is called i
 
 ## 7. On the whole robot
 
-$K$ is the best feedback for the cart-pole. The whole robot has parts that the cart-pole leaves out. Does $K$ still work?
+The $K$ of section 6 (weight 10) is the best feedback for the cart-pole, and the largest pole of 0.99 says that the cart-pole returns. But choose **No damping** and press **Push**: the whole robot still falls.
 
-Press **Push** with a tilt weight of 10, the one that looked fine in section 4. The robot falls.
+The cart-pole leaves something out. The wheel joints have **damping**: a torque in proportion to the speed that holds the wheels back. The coefficient is 0.1 Nm·s/rad for each wheel. Damping depends only on the speed, so compare it with the speed term of $K$, at 1 m/s:
 
-Now try 1000. It wobbles, and stays up.
+- A wheel turns at 1 m/s ÷ 0.07 m ≈ 14 rad/s, so the **damping torque** of the two wheels is $2 \times 0.1 \times 14 \approx 2.9$ Nm.
+- The third number of $K$ (wheel speed) is −1.49 Nm·s/m. With $u = -Kx$, this term gives 1.5 Nm at 1 m/s.
 
-So "optimal" means the best for **this model** and **this cost**. Here, caring more about tilt leaves more room for the errors of the model. The only way to know is to test it.
+The damping torque is larger than this term (the two bars at the bottom right). The wheels get less torque than the model expects, they speed up too slowly, and the tilt keeps growing.
 
-Now raise **Force** and push again: even 1000 has a limit.
+The poles show it too:
+
+- Model without damping, original $K$: 0.99.
+- Model with damping, original $K$: 1.006, above 1. The error grows about 1.8 times every second.
+- Model with damping, $K$ computed again with the same $Q$ and $R$: 0.997, below 1.
+
+0.997 is closer to 1 than 0.99, but the two come from different models and cannot be compared. What counts is being below 1 on the model with damping. Choose **With damping** and push again: the robot stays up. This is the controller of section 1.
+
+Without damping in the model, the robot stays up only with a tilt weight of 1000, and then more torque hides the error of the model. So the fix is to correct the model, not to tune the weights. "Optimal" means the best for **this model** and **this cost**. A largest pole below 1 only promises that the model returns. The robot still has to be tested.
+
+### What is still missing
+
+- The robot stops about 0.25 m from where it started. Dry friction in the joints and the rolling friction of the tires are still not in the model. Near the start, the position term of $K$ gives too little torque to overcome them.
+- Drag **Force** to 50 N (a push of 0.1 s) and the robot still stands. At 70 N it falls. The model is only accurate near upright, and the motors have a limit of 7.4 Nm; which one fails first, we have not measured.
 
 This controller holds one pose. To walk, a robot must keep changing which foot carries it. That is <L to="walking" />.
 
