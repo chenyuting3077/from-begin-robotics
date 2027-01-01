@@ -1,0 +1,43 @@
+---
+/** The front page: every course, one per row. */
+import Base from '../layouts/Base.astro';
+import { link } from '../lib/link';
+import { lectures, slamLectures, splattingLectures, navigationLectures, zhCourses } from '../lib/lectures';
+import { t, type Lang } from '../lib/i18n';
+import '../lectures/zh';
+import './homeZh';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props, zh = lang === 'zh';
+const T = (en: string) => t(en, lang);
+const mujocoBuilt = lectures.filter(l => !l.soon).length, slamBuilt = slamLectures.filter(l => !l.soon).length, navBuilt = navigationLectures.filter(l => !l.soon).length;
+import bipedal from '../assets/covers/bipedal.webp';
+import slam from '../assets/covers/slam.webp';
+import splatting from '../assets/covers/splatting.webp';
+import navigation from '../assets/covers/navigation.webp';
+import thor from '../assets/covers/thor.webp';
+import '../styles/home.css';
+const courses = [
+  { href: '/mujoco/', cover: bipedal, field: 'Locomotion', built: mujocoBuilt, title: 'Bipedal robot control', summary: 'Teach a robot to stand, then to walk: PD control, LQR, MPC and reinforcement learning.' },
+  { href: '/lidar-slam/', cover: slam, field: 'Localization and mapping', built: slamBuilt, title: 'LiDAR SLAM', summary: 'From the foundations to LiDAR-inertial odometry, mapping and localization.' },
+  { href: '/3dgs/', cover: splatting, field: 'Computer vision', built: splattingLectures.length, title: '3D Gaussian Splatting', summary: 'From SfM Points to 3D Gaussians that render a scene in real time.' },
+  { href: '/navigation/', cover: navigation, field: 'Navigation', built: navBuilt, title: 'Robot navigation', summary: 'Where the robot cannot go, and how it gets to the goal.' },
+  { href: '/jetson-thor-gpu/index.html', cover: thor, field: 'Hardware', title: 'Jetson Thor GPU', summary: 'From the module down to an SM sub-partition, then TFLOPS and LLM tokens per second.' },
+];
+/** Whether the page a row opens is also in Chinese. */
+const inZh = (href: string) => zhCourses.includes(href.split('/')[1]);
+const count = (n: number) => zh ? `${n} 講` : `${n} lecture${n > 1 ? 's' : ''}`;
+---
+<Base title="From Begin: Robotics" lang={lang} description={T('Interactive robotics tutorials, built up from the basics.')}>
+<main>
+<h1>From Begin: Robotics</h1>
+<p>{T('Interactive robotics tutorials, built up from the basics.')}</p>
+<ul class="list courses">
+{courses.map(c => <li><a href={link(zh && inZh(c.href) ? `/zh${c.href}` : c.href)}>
+  <img src={c.cover.src} width="220" height="115" alt="" />
+  <div><h2>{T(c.title)}</h2><p>{T(c.summary)}</p></div>
+  <div class="field"><p class="no">{T(c.field)}</p>{c.built && <p>{count(c.built)}</p>}{zh && !inZh(c.href) && <p>英文頁面</p>}</div>
+</a></li>)}
+</ul>
+</main>
+<a class="lang" href={link(zh ? '/' : '/zh/')} hreflang={zh ? 'en' : 'zh-Hant-TW'} title={zh ? 'Read this page in English' : '切換到中文版'} aria-label={zh ? 'English' : '中文'}>{zh ? 'EN' : '中'}</a>
+</Base>
