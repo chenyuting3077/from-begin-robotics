@@ -7,11 +7,11 @@ import L from '../../components/L.astro';
 
 ## Today's chair is not on the map
 
-A robot plans its path on a map of the floor: which cells are free, and which are not. That map was built some days ago. This morning someone left a chair in the corridor. On the map the way is free, so the planned path runs straight through it.
+This map of the floor was built some days ago. This morning someone left a chair in the corridor. On the map the way is free, so the planned path runs straight through it.
 
-The robot has depth cameras, and they do see the chair. A **depth image** holds, for each pixel, the **depth** of the surface it sees: how far in front of the camera it is. But a planner cannot use it as it is. It asks "is this cell of the floor free?", and an image answers a different question: "how far can I see in this direction?"
+The robot's depth cameras do see the chair. A **depth image** holds, for each pixel, the **depth** of the surface it sees: how far in front of the camera it is. But a planner asks "is this cell of the floor free?", and an image only says how far one can see in each direction.
 
-**nvblox** turns the one into the other. It runs on the GPU, takes the depth images and the **pose** of the robot at each one, that is, where it is and which way it faces, and keeps a map of what is around the robot. It does not work out the pose itself: another program, for localization, has to supply it. The strip above the figure shows the steps, with the section that explains each.
+**nvblox** turns the one into the other. It takes the depth images and the **pose** of the robot at each one, that is, where it is and which way it faces, and keeps a map of what is around the robot. The pose has to come from another program, for localization.
 
 </Section>
 
@@ -21,9 +21,7 @@ The robot has depth cameras, and they do see the chair. A **depth image** holds,
 
 ## What one ray tells
 
-Cut the space around the robot into small cubes, 5 cm on a side, called **voxels**. Take one pixel of a depth image, here one that sees a carton on the floor, and follow its ray out from the camera. The voxels in front of the surface must be free, or the camera would not have seen through them. At the measured depth there is a surface. Behind it, the camera saw nothing.
-
-So each voxel on the ray gets one number, how far the surface is beyond it:
+Cut the space around the robot into cubes of 5 cm, called **voxels**. Take one pixel that sees a carton on the floor, and follow its ray out from the camera. In front of the surface everything is free, or the camera would not have seen through. Behind it, the camera saw nothing. So each voxel gets one number, how far the surface is beyond it:
 
 $$
 d = z_{\text{surface}} - z_{\text{voxel}} .
@@ -32,16 +30,16 @@ $$
 - $z_{\text{surface}}$ is the depth the pixel measured.
 - $z_{\text{voxel}}$ is the depth of the middle of the voxel, from the same camera.
 
-In front of the surface $d$ is positive, on it zero, behind it negative. Two rules keep the number honest:
+In front of the surface $d$ is positive, on it zero, behind it negative. Beyond 20 cm it is cut:
 
-- **More than 20 cm in front**, the voxel gets +20 cm. Far from the surface only "free" matters.
-- **More than 20 cm behind**, the voxel is left alone. It may be inside the carton or in the room behind it; this ray cannot tell.
+- **In front**, the voxel gets +20 cm. That far from the surface only "free" matters.
+- **Behind**, the voxel is left alone. This ray cannot tell what is there.
 
-A block of voxels with these numbers is a **Truncated Signed Distance Field**, or **TSDF**. *Signed* is the plus and minus, *truncated* is the cut at 20 cm.
+A block of voxels with these numbers is a **Truncated Signed Distance Field**, or **TSDF**: *signed* for the plus and minus, *truncated* for the cut.
 
 ### Not the shortest distance
 
-$d$ is measured along the view of the camera. When the camera looks at a wall at a slant, the wall is nearer to the voxel sideways than $d$ says. Press **Whole image** and look at the bottom of the figure: the camera sees the corridor wall at a slant, and the voxels next to it still read far from zero. But the place where $d$ changes sign is still the surface.
+$d$ is measured along the view of the camera. Press **Whole image** and look along the wall: the camera sees it at a slant, so the voxels next to it still read far from zero. But the place where $d$ changes sign is still the surface.
 
 </Section>
 
@@ -51,7 +49,7 @@ $d$ is measured along the view of the camera. When the camera looks at a wall at
 
 ## One image is not enough
 
-Every measured depth is a little off, so with one image alone the surface jumps from frame to frame. nvblox keeps, next to the distance $D$ of each voxel, a **weight** $W$: how much it has seen of that voxel so far. A new measurement $d$ with weight $w$ is averaged in:
+Every measured depth is a little off, so with one image alone the surface jumps. nvblox therefore averages. Next to the distance $D$ of each voxel it keeps a **weight** $W$, how much it has seen of that voxel, and adds a new measurement $d$ with weight $w$:
 
 $$
 D \leftarrow \frac{W D + w\, d}{W + w},
@@ -61,11 +59,11 @@ $$
 W \leftarrow \min(W + w,\; W_{\max}) .
 $$
 
-The cut at 20 cm from section 2 is made here, on the average $D$. By default $w = 1/z_{\text{surface}}^2$, with the depth in meters, since a camera measures far things less exactly, and $W_{\max} = 5$. At 1 m the limit is reached after 5 images, at 2 m after 20.
+The cut at 20 cm is made on the average $D$. By default $w = 1/z_{\text{surface}}^2$, with the depth in meters, since a camera measures far things less exactly, and $W_{\max} = 5$.
 
-The limit $W_{\max}$ matters for a robot. Without it, a voxel seen a thousand times would need about as many images before $D$ changes sign. With it, the old average never counts for more than $W_{\max}$, and a carton that is taken away disappears within a few images.
+The limit $W_{\max}$ lets the map change. Without it, a voxel seen a thousand times would need about as many images before $D$ changes sign. With it, a carton that is taken away disappears within a few images.
 
-That only works where a camera is looking. For the rest, nvblox lets the weights shrink with time, called **decay**. With the default settings, a voxel that nobody looks at counts as not seen again after about 15 s at most.
+Where no camera is looking, nvblox lets the weights shrink with time, called **decay**: by default, such a voxel counts as not seen again after about 15 s at most.
 
 </Section>
 
@@ -75,14 +73,14 @@ That only works where a camera is looking. For the rest, nvblox lets the weights
 
 ## Only what the robot can hit
 
-The planner works on the floor, in 2D, and the voxels are in 3D. Which of them matter? This robot can drive under the table, but not through its legs. So keep a **band** of heights, here from 0.04 m to 0.4 m, and press it flat: each cell of the floor takes the smallest $D$ of the voxels above it in the band. If that is zero or less, something solid is in the way, and the cell is an **obstacle**.
+The planner works on the floor, in 2D. This robot can drive under the table, but not through its legs, so only a **band** of heights matters, here from 0.04 m to 0.4 m. Press it flat: each cell of the floor takes the smallest $D$ of the voxels above it in the band. If that is zero or less, the cell is an **obstacle**.
 
-Thin things come out too thick. A ray that hits a table leg also marks up to 20 cm behind it as *behind the surface*, and the leg is only 5 cm deep. The corners of the carton grow in the same way. A look from another side clears most of these cells, not always all.
+Thin things come out too thick. A ray that hits a table leg also marks up to 20 cm behind it as *behind the surface*, and the leg is only 5 cm deep. A look from another side clears most of these cells, not always all.
 
 Both ends of the band have to be set for the robot:
 
-- **The bottom must stay above the floor.** The floor is a surface too. With a band from −0.1 m, every cell has a solid voxel in it, and the robot cannot go anywhere.
-- **The top must reach as high as the robot.** What is above the band is not on the map. The robot in the figure carries a thin mast. If that mast is higher than the table top, this band is too low: the map says the way under the table is free, and the mast hits it.
+- **The bottom must stay above the floor.** The floor is a surface too. From −0.1 m, every cell is an obstacle.
+- **The top must reach as high as the robot.** What is above the band is not on the map. If the thin mast of this robot is higher than the table top, the map says the way under the table is free, and the mast hits it.
 
 ### Try it
 
@@ -96,17 +94,15 @@ Press **Up to 0.8 m**: the table top enters the band, and the free floor below i
 
 ## How far to the nearest obstacle
 
-Stand on a cell in the open and ask how close the nearest obstacle is. The TSDF cannot say: from 20 cm on it always reads the same. A robot that wants to keep a wider margin than that needs to know more.
-
-From the flat map the distance can be worked out for every free cell $\mathbf{x}$:
+How close is the nearest obstacle? From 20 cm on, the TSDF always reads the same. From the flat map the distance can be worked out for every free cell $\mathbf{x}$:
 
 $$
 E(\mathbf{x}) = \min_{\mathbf{o}} \lVert \mathbf{x} - \mathbf{o} \rVert ,
 $$
 
-where $\mathbf{o}$ runs over the middles of all obstacle cells. This is the **Euclidean Signed Distance Field**, or **ESDF**. *Euclidean* means the straight line in any direction, not along a camera ray. The formula is for free cells; an obstacle cell gets zero or less, which is why the field is *signed*. It has a limit too, but a far one: 2 m by default.
+where $\mathbf{o}$ runs over the middles of all obstacle cells. This is the **Euclidean Signed Distance Field**, or **ESDF**. *Euclidean* means the straight line in any direction, not along a camera ray. An obstacle cell gets zero or less, which is why the field is *signed*. It has a limit too, 2 m by default.
 
-In the figure the green line goes from the chosen cell to its nearest obstacle. Move the cell from the table towards the carton, and the line jumps from one to the other where the two are equally far.
+The green line in the figure goes from the chosen cell to its nearest obstacle. Move the cell from the table towards the carton, and the line jumps from one to the other where the two are equally far.
 
 </Section>
 
@@ -116,32 +112,23 @@ In the figure the green line goes from the chosen cell to its nearest obstacle. 
 
 ## What the planner gets
 
-Nav2, a widely used navigation program for robots, plans on a **costmap**: each cell has a cost, from free to forbidden. Layers write into it one after the other. In this lecture there are three:
+Nav2, a widely used navigation program for robots, plans on a **costmap**: each cell has a cost, from free to forbidden. Three layers write into it, one after the other:
 
 1. The **static layer** writes the old map.
-2. The **nvblox layer** adds what the cameras see now.
-3. The **inflation layer** adds a margin around both.
+2. The **nvblox layer** adds what the cameras see now. This robot runs it in binary mode: $E \le 0$ is an obstacle, $E > 0$ is free.
+3. The **inflation layer** adds a margin around both. The robot is 40 cm wide, so cells where its side would touch an obstacle are forbidden too; from there the cost falls until 0.35 m.
 
-The nvblox layer reads the ESDF. The robot in this lecture runs it in its binary mode, where it asks one question of each cell:
-
-- $E \le 0$: an obstacle, forbidden.
-- $E > 0$: free.
-
-Where the old map and nvblox disagree, the higher cost wins. So the chair is added, and the walls stay. But it works one way only: if a cupboard on the old map has been carried off, nvblox seeing free space there does not remove it. For that, the old map has to be edited.
-
-The robot is not a point. It is 40 cm wide: with its middle 10 cm from the wall, its side is in the wall. So the inflation layer spreads a cost around every obstacle: forbidden as far as the robot would touch it, then falling until 0.35 m.
+Where the old map and nvblox disagree, the higher cost wins. So the chair is added, but a cupboard that has been carried off stays until the old map is edited.
 
 ### Do we need the ESDF at all?
 
-The inflation layer measures the distance to the obstacles by itself. So in binary mode, all that is used of the ESDF is which cells are obstacles, and section 4 already gave us those. For this robot the distances are worked out and then dropped.
+The inflation layer measures the distances by itself. So in binary mode the ESDF only says which cells are obstacles, and section 4 already gave us those. In return, one setting gives the same margin to the walls of the old map, which nvblox does not know.
 
-What speaks for doing it this way: the walls of the old map need a margin too, and nvblox does not know that map. With the inflation layer, one setting gives the same margin to both.
-
-The distances are of use when the nvblox layer turns them into cost directly, or when a planner asks for the distance itself. And the step cannot just be switched off: nvblox presses the band flat inside its ESDF step.
+The distances are of use when the nvblox layer turns them into cost directly, or when a planner asks for them. Even without them the step cannot be switched off: nvblox presses the band flat inside it.
 
 ### Not seen is not free
 
-There is a third case: a cell no camera has looked at, drawn grey in the next section. The nvblox layer leaves it as the old map had it. Without an old map, a setting of Nav2, `track_unknown_space`, decides whether it stays unknown or counts as free. Check it before you trust an empty costmap.
+A cell no camera has looked at, drawn grey in the next section, stays as the old map had it. Without an old map, a setting of Nav2, `track_unknown_space`, decides whether it stays unknown or counts as free. Check it before you trust an empty costmap.
 
 </Section>
 
@@ -151,10 +138,10 @@ There is a third case: a cell no camera has looked at, drawn grey in the next se
 
 ## Around the chair, and straight on again
 
-Now everything runs together, several times a second: depth images from four cameras, voxels, flat map, distances, costmap, path.
+Now everything runs together, several times a second.
 
 The robot starts with the old map and a straight path. Only depths up to 3 m are used, since far ones are less exact. When the chair comes that close, its legs turn into obstacle cells, and the path bends round them. Then someone takes the chair away. The next images look through the place where it stood, the averages turn positive, the cells clear, and the path is straight again.
 
-What we have now is a map that says where the robot must not go, and keeps up with the room. What the costs around an obstacle should be is the topic of <L n={3} />; how to find the path through them, of <L n={4} />.
+What the costs around an obstacle should be is the topic of <L n={3} />; how to find the path through them, of <L n={4} />.
 
 </Section>

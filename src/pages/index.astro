@@ -3,31 +3,30 @@ import Base from '../layouts/Base.astro';
 import { link } from '../lib/link';
 import { lectures, slamLectures, splattingLectures, navigationLectures } from '../lib/lectures';
 const mujocoBuilt = lectures.filter(l => l.slug).length, slamBuilt = slamLectures.filter(l => l.slug).length, navBuilt = navigationLectures.filter(l => l.slug).length;
+import bipedal from '../assets/covers/bipedal.webp';
+import slam from '../assets/covers/slam.webp';
+import splatting from '../assets/covers/splatting.webp';
+import navigation from '../assets/covers/navigation.webp';
+import thor from '../assets/covers/thor.webp';
 import '../styles/home.css';
+const courses = [
+  { href: '/mujoco/', cover: bipedal, field: 'Locomotion', built: mujocoBuilt, title: 'Bipedal robot control', summary: 'Teach a robot to stand, then to walk: PD control, LQR, MPC and reinforcement learning.' },
+  { href: '/lidar-slam/', cover: slam, field: 'Localization and mapping', built: slamBuilt, title: 'LiDAR SLAM', summary: 'From the foundations to LiDAR-inertial odometry, mapping and localization.' },
+  { href: '/3dgs/', cover: splatting, field: 'Computer vision', built: splattingLectures.length, title: '3D Gaussian Splatting', summary: 'From SfM Points to 3D Gaussians that render a scene in real time.' },
+  { href: '/navigation/', cover: navigation, field: 'Navigation', built: navBuilt, title: 'Robot navigation', summary: 'Where the robot cannot go, how to go, and where to.' },
+  { href: '/jetson-thor-gpu/index.html', cover: thor, field: 'Hardware', title: 'Jetson Thor GPU', summary: 'From the module down to an SM sub-partition, then TFLOPS and LLM tokens per second.' },
+];
 ---
 <Base title="From Begin: Robotics">
 <main>
 <h1>From Begin: Robotics</h1>
 <p>Interactive robotics tutorials, built up from the basics.</p>
-<h2>Locomotion</h2>
-<ul class="list">
-<li><a href={link('/mujoco/')}><p class="no">{mujocoBuilt} lectures</p><h3>Bipedal robot control</h3><p>Teach a robot to stand, then to walk: PD control, LQR, MPC and reinforcement learning, based on the NTUT MuJoCo course by morrisx28.</p></a></li>
-</ul>
-<h2>Computer Vision</h2>
-<ul class="list">
-<li><a href={link('/3dgs/')}><p class="no">{splattingLectures.length} lecture{splattingLectures.length > 1 ? 's' : ''}</p><h3>3D Gaussian Splatting</h3><p>From SfM Points to 3D Gaussians that render a scene in real time, following the paper by Kerbl et al.</p></a></li>
-</ul>
-<h2>Localization and Mapping</h2>
-<ul class="list">
-<li><a href={link('/lidar-slam/')}><p class="no">{slamBuilt} lecture{slamBuilt > 1 ? 's' : ''}</p><h3>LiDAR SLAM</h3><p>Simultaneous Localization and Mapping with a LiDAR, a laser range sensor: the foundations from scratch, then one sensor at a time, from the IMU to LiDAR-inertial odometry, mapping and localization.</p></a></li>
-</ul>
-<h2>Navigation</h2>
-<ul class="list">
-<li><a href={link('/navigation/')}><p class="no">{navBuilt} lecture{navBuilt > 1 ? 's' : ''}</p><h3>Robot navigation</h3><p>From "take me to the printer" to a robot that stops in front of it: where it cannot go, how to go, and where to.</p></a></li>
-</ul>
-<h2>Hardware</h2>
-<ul class="list">
-<li><a href={link('/jetson-thor-gpu/index.html')}><h3>Jetson Thor GPU</h3><p>Zoom from the module down to an SM sub-partition, then work out TFLOPS per precision and estimate LLM tokens per second.</p></a></li>
+<ul class="list courses">
+{courses.map(c => <li><a href={link(c.href)}>
+  <img src={c.cover.src} width="220" height="115" alt="" />
+  <div><h2>{c.title}</h2><p>{c.summary}</p></div>
+  <div class="field"><p class="no">{c.field}</p>{c.built && <p>{c.built} lecture{c.built > 1 ? 's' : ''}</p>}</div>
+</a></li>)}
 </ul>
 </main>
 </Base>
