@@ -8,7 +8,4 @@ export const duties: Duty[] = [
   { ask: 'How fast, and where to?', why: 'A path is a line. The motors need a speed.', covers: 'Trying many motions, scoring them, mixing the good ones.', gives: 'The next speed command, several times a second.' },
   { ask: 'Can the wheels follow?', why: 'The command may change direction at once. The wheels have to turn first.', covers: 'The angle and speed of each wheel, their limits, a last check before a collision.', gives: 'Commands the wheels can follow.' },
   { ask: 'What if it gets stuck?', why: 'Somebody has to decide when to plan again, and what to do when the way is blocked.', covers: 'Behavior trees, planning again, and ways out: clear the map, turn, wait, back up.', gives: 'A robot that reaches any point on the map by itself.' },
-  { ask: 'Where is the printer?', why: 'Nav2 drives to coordinates. Nobody says “take me to (3.2, 1.5)”.', covers: 'Describing what the cameras saw on the way, and searching it by words.', gives: 'Roughly where the printer is.' },
-  { ask: 'How to stop right at it?', why: 'The memory holds where the robot stood when it saw the printer, not where the printer is.', covers: 'Finding the object in the image, and closing in on it.', gives: 'A robot that stops in front of the object.' },
-  { ask: 'What if you ask for more?', why: 'One sentence can hold several goals, in an order.', covers: 'A language model that calls the tools built so far, one after the other.', gives: 'One sentence, carried out from start to end.' },
 ];

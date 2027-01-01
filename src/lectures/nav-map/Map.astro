@@ -15,33 +15,33 @@ type Stop = { slug: string; soon?: true; zh?: boolean };
 const href = ({ slug, soon, zh }: Stop) => soon ? undefined : link(`${lang === 'zh' && zh ? '/zh' : ''}/navigation/${slug}/`);
 const note = ({ soon }: Stop) => !soon ? '' : ` · ${T('planned')}`;
 const stops = navigationLectures.map((l, i) => ({ ...l, ...duties[i], n: i + 1 }));
-const W = 220, H = 168, X = (c: number) => c * 255, Y = [34, 296, 566], mid = (r: number) => Y[r] + H / 2;
+const W = 220, H = 168, X = (c: number) => c * 255, Y = [34, 296], mid = (r: number) => Y[r] + H / 2;
 /** Column and row of each lecture; column 0 holds the question of the row. */
-const at: Record<number, [number, number]> = { 1: [1, 0], 2: [2, 0], 3: [3, 0], 4: [1, 1], 5: [2, 1], 6: [3, 1], 7: [4, 1], 8: [1, 2], 9: [2, 2], 10: [3, 2] };
+const at: Record<number, [number, number]> = { 1: [1, 0], 2: [2, 0], 3: [3, 0], 4: [1, 1], 5: [2, 1], 6: [3, 1], 7: [4, 1] };
 const across = (a: number): [number, number, string] => { const [c, r] = at[a]; return [a, a + 1, `M${X(c) + W} ${mid(r)}H${X(c + 1)}`]; };
 /** Notes as ends of an arrow. */
 const GIVEN = -1, END = -2;
-const DROP = Y[0] + H + 28, LOOP = Y[1] + H + 24, half = W / 2;
+const DROP = Y[0] + H + 28, LOOP = Y[1] + H + 24, GOAL = LOOP + 52, half = W / 2;
 const edges: [number, number, string][] = [
-  ...[1, 2, 4, 5, 6, 8, 9].map(across),
+  ...[1, 2, 4, 5, 6].map(across),
   [GIVEN, 3, `M${X(4)} ${mid(0)}H${X(3) + W}`],
   [3, 4, `M${X(3) + half} ${Y[0] + H}V${DROP}H${X(1) + half}V${Y[1]}`], [3, 5, `M${X(3) + half} ${Y[0] + H}V${DROP}H${X(2) + half}V${Y[1]}`],
   [7, 4, `M${X(4) + half} ${Y[1] + H}V${LOOP}H${X(1) + half}V${Y[1] + H}`],
-  [7, 8, `M${X(4) + W - 40} ${Y[1] + H}V${LOOP + 52}H${X(1) + half}V${Y[2]}`],
-  [10, END, `M${X(3) + W} ${mid(2)}H${X(4)}`],
+  [7, END, `M${X(4) + W - 40} ${Y[1] + H}V${GOAL}`],
 ];
 const notes: [number, number, string, string, string?][] = [
-  [0, 0, 'Where can it not go?', 'What it sees becomes a map of costs.', 'row'], [0, 1, 'How does it get there?', 'A path, then speeds, then wheels.', 'row'], [0, 2, 'Where is “the printer”?', 'From words to a place on the map.', 'row'],
-  [4, 0, 'Given: the old map and the pose', 'Both come from the LiDAR SLAM course.'], [4, 2, 'It stands at the printer', 'One sentence, and it drove there by itself.', 'end'],
+  [0, 0, 'Where can it not go?', 'What it sees becomes a map of costs.', 'row'], [0, 1, 'How does it get there?', 'A path, then speeds, then wheels.', 'row'],
+  [4, 0, 'Given: the old map and the pose', 'Both come from the LiDAR SLAM course.'],
 ];
 ---
 <header><div><h1>{T('Robot navigation')}</h1>
-<p class="goal"><b>{T('Where you end up')}</b>{T('Say “take me to the printer”, and the robot drives there and stops in front of it.')}</p><p class="mute">{T('We follow Nav2, the navigation software of ROS 2. You need basic Python, matrix multiplication, and what a pose is.')}</p></div>
+<p class="goal"><b>{T('Where you end up')}</b>{T('Give it a point on the map, and the robot drives there by itself, round whatever stands in the way.')}</p><p class="mute">{T('We follow Nav2, the navigation software of ROS 2. You need basic Python, matrix multiplication, and what a pose is.')}</p></div>
 <img src={cover.src} alt={T('The robot on its map, with a path round a chair')} /></header>
-<svg class="map" viewBox="-2 0 1244 738" role="group" aria-label={T('Map of the course')}>
+<svg class="map" viewBox="-2 0 1244 600" role="group" aria-label={T('Map of the course')}>
   <defs><marker id="mapTip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke" /></marker></defs>
   <rect class="road" x={X(1) - 16} y={Y[1] - 14} width={X(4) + W - X(1) + 18} height={H + 62} rx="18" />
   {notes.map(([c, r, name, text, kind]) => <foreignObject x={X(c)} y={Y[r]} width={W} height={H}><div class:list={['note', kind]}><b>{T(name)}</b>{T(text)}</div></foreignObject>)}
+  <foreignObject x={X(4)} y={GOAL} width={W} height="56"><div class="note end"><b>{T('It is at the goal')}</b></div></foreignObject>
   {edges.map(([a, b, d]) => <path class:list={['edge', { again: a === 7 && b === 4 }]} data-a={a} data-b={b} d={d} marker-end="url(#mapTip)" />)}
   <text class="stage" x={X(2) + half} y={LOOP + 17} text-anchor="middle">{T('the way is blocked: plan again')}</text>
   {stops.map(s => { const [c, r] = at[s.n]; return (
@@ -66,7 +66,7 @@ const notes: [number, number, string, string, string?][] = [
   .node.soon>rect{stroke-dasharray:7 6;stroke:#666}.node.on>rect{stroke:var(--g)}
   .no{fill:var(--g);font-size:14px;font-weight:700}.name{fill:#fff;font-size:16px;font-weight:700}.ask{fill:#c4c4c4;font-size:13.5px}
   .note{height:100%;display:flex;flex-direction:column;justify-content:center;padding:16px;border:2px solid var(--line);border-radius:14px;font-size:16px;line-height:1.4;color:#d9d9d9}.note b{display:block;margin-bottom:8px;color:#fff;font-size:16px;line-height:1.35}
-  .note.row{border-color:transparent;padding-left:0}.note.row b{font-size:20px}.note.end{border-color:var(--g)}
+  .note.row{border-color:transparent;padding-left:0}.note.row b{font-size:20px}.note.end{border-color:var(--g);text-align:center}.note.end b{margin:0}
   .road{fill:#fff;fill-opacity:.06}
   .duty{margin-top:24px;padding:18px 24px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);min-height:112px}
   dl{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:0}dt{color:var(--g);font-size:14px;font-weight:600}dd{margin:4px 0 0;font-size:16px;line-height:1.45}
