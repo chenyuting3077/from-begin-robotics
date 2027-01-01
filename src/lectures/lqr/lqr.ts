@@ -2,13 +2,13 @@
 import { discrete } from './pendulum';
 
 type Matrix = number[][];
-const { A, B } = discrete, N = [0, 1, 2, 3];
+const N = [0, 1, 2, 3];
 const times = (P: Matrix, v: number[]) => P.map(row => row.reduce((sum, p, i) => sum + p * v[i], 0));
 const product = (P: Matrix, S: Matrix) => P.map(row => N.map(j => row.reduce((sum, p, i) => sum + p * S[i][j], 0)));
 const transpose = (P: Matrix) => N.map(i => N.map(j => P[j][i]));
 
 /** The gain for every number of steps to go, from one step up to where it stops changing. `q` is the diagonal of Q. */
-export function gains(q: number[], r: number, tol = 1e-9, most = 6000): number[][] {
+export function gains(q: number[], r: number, { A, B } = discrete, tol = 1e-9, most = 6000): number[][] {
   let P: Matrix = N.map(i => N.map(j => (i === j ? q[i] : 0)));
   const all: number[][] = [];
   for (let n = 0; n < most; n++) {
@@ -33,7 +33,7 @@ export const feedback = (K: number[], x: number[]) => -K.reduce((sum, k, i) => s
 type Complex = [re: number, im: number];
 const mul = ([a, b]: Complex, [c, d]: Complex): Complex => [a * c - b * d, a * d + b * c];
 /** Eigenvalues of A − B K: roots of the characteristic polynomial (Faddeev–LeVerrier), found together (Durand–Kerner). */
-export function poles(K: number[]): Complex[] {
+export function poles(K: number[], { A, B } = discrete): Complex[] {
   const C = A.map((row, i) => row.map((v, j) => v - B[i] * K[j])), coefficients = [1];
   // around 1, where the poles crowd together, the polynomial loses fewer digits
   const D = C.map((row, i) => row.map((v, j) => v - (i === j ? 1 : 0)));

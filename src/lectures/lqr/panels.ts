@@ -1,22 +1,30 @@
 /** The figures of sections 2 to 6. */
 import { axes, canvas, disc, font, path, segment, type Box } from '../../lib/canvas';
-import { BLUE, GREEN, GREY, ORANGE, WHITE } from '../../lib/colors';
+import { BLUE, WHITE } from '../../lib/colors';
 import { $, input } from '../../lib/dom';
 import { signed } from '../../lib/format';
+import { t } from '../../lib/i18n';
 import { arrow, pen, spread, type Point } from '../../lib/svg';
 import { poseOf, solveStanding } from '../optimization/standing';
 import { drawCartPole } from './cart';
+import { GROWS, OTHER, SHRINKS, TILT, TILT_SPEED, TORQUE, WHEEL, WHEEL_SPEED } from './colors';
 import { feedback, gains, poles } from './lqr';
-import { DT, LENGTH, MAX_TORQUE, RADIUS, continuous, f, step } from './pendulum';
+import { DT, LENGTH, MAX_TORQUE, RADIUS, continuous, damped, f, step } from './pendulum';
+import './zh';
 
 const { sin, cos, abs, min, max, PI } = Math, DEGREE = PI / 180;
 const fixed = (v: number, digits: number) => signed((abs(v) < 0.5 * 10 ** -digits ? 0 : v).toFixed(digits));
 
 /** Tilt weights of the course, one per slider position. */
-export const WEIGHTS = [0.1, 1, 10, 100, 1000];
+const WEIGHTS = [0.1, 1, 10, 100, 1000];
 const cache = new Map<number, number[][]>();
 const gainsFor = (weight: number) => cache.get(weight) ?? cache.set(weight, gains([1, weight, 1, 1], 1)).get(weight)!;
-export const gainFor = (weight: number) => gainsFor(weight).at(-1)!;
+const gainFor = (weight: number) => gainsFor(weight).at(-1)!;
+/** The tilt weight of every figure without a slider, and its gain from the model without and with the damping of the wheel joints. */
+const WEIGHT = 10;
+/** The tangent in section 3, and how many seconds of held torque it shows. */
+const LINEAR = BLUE, HOLD_SECONDS = 0.2;
+export const plainGain = gainFor(WEIGHT), dampedGain = gains([1, WEIGHT, 1, 1], 1, damped).at(-1)!;
 
 /** Section 2: the robot from the side and the cart-pole in it, with what gravity and the motors do at this moment. */
 export function modelFigure() {
@@ -36,32 +44,49 @@ export function modelFigure() {
     p.dot(O, SCALE * RADIUS, { fill: '#24272b', stroke: '#555', 'stroke-width': 2, opacity: robot ? 1 : 0.3 });
     if (!robot) {
       p.add('rect', { x: O[0] - 62, y: O[1] - 20, width: 124, height: 40, rx: 7 });
-      p.line(O, top, { stroke: WHITE, 'stroke-width': 5 });
-      p.small(O[0], ground + 22, 'cart');
-      p.small(O[0] + (degrees < 0 ? -14 : 14) + (top[0] - O[0]) / 2, (O[1] + top[1]) / 2 + 22, 'pole', degrees < 0 ? 'end' : 'start');
+      p.line(O, top, { stroke: TILT, 'stroke-width': 5 });
+      p.small(O[0], ground + 22, t('cart'));
+      p.small(O[0] + (degrees < 0 ? -14 : 14) + (top[0] - O[0]) / 2, (O[1] + top[1]) / 2 + 22, t('pole'), degrees < 0 ? 'end' : 'start');
     }
-    p.dot(O, 5, { fill: WHITE });
-    p.dot(top, 11, { fill: WHITE, stroke: '#000', 'stroke-width': 2 });
+    p.small(520, ground + 22, t('forward →'), 'end');
+    // the three symbols of the text: the tilt from upright, where the wheels roll, the torque on them
+    if (robot) p.line(O, top, { stroke: TILT, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' });
+    if (abs(degrees) >= 1) {
+      const arc = spread(0, tilt, 16).map((a): Point => [O[0] + 110 * sin(a), O[1] - 110 * cos(a)]), mid = tilt / 2 + (tilt > 0 ? 1 : -1) * 0.12;
+      p.polyline(arc, { stroke: TILT, 'stroke-width': 1.5 });
+      p.add('text', { x: O[0] + 112 * sin(mid), y: O[1] - 112 * cos(mid) + 6, 'text-anchor': 'middle', style: `fill:${TILT};font-style:italic;font-size:20px` }, 'θ');
+    }
+    const rim = O[0] + SCALE * RADIUS + 10;
+    arrow(p, [rim, ground - 8], [rim + 44, ground - 8], WHEEL, 1.5);
+    p.add('text', { x: rim + 52, y: ground - 3, style: `fill:${WHEEL};font-style:italic;font-size:20px` }, 's');
+    if (abs(u) >= 0.05) {
+      const r = SCALE * RADIUS * 0.62, way = u > 0 ? 1 : -1, turn = spread(-0.9, 0.9, 16).map((a): Point => [O[0] + r * sin(way * a), O[1] - r * cos(way * a)]);
+      p.polyline(turn.slice(0, -2), { stroke: TORQUE, 'stroke-width': 3 });
+      arrow(p, turn.at(-3)!, turn.at(-1)!, TORQUE, 3);
+      p.add('text', { x: O[0], y: O[1] - r - 8, 'text-anchor': 'middle', style: `fill:${TORQUE};font-style:italic;font-size:20px;stroke:#111;stroke-width:4px;paint-order:stroke` }, 'u');
+    }
+    p.dot(O, 5, { fill: TILT });
+    p.dot(top, 11, { fill: TILT, stroke: '#000', 'stroke-width': 2 });
     // acceleration of the pole's tip around the axle, and of the cart
     const along = (d: number): Point => [top[0] + d * cos(tilt), top[1] + d * sin(tilt)], size = max(-150, min(150, turning * 3.2)), drive = max(-190, min(190, forward * 11));
     const name = (text: string, [x, y]: Point, color: string) => p.add('text', { x: max(60, min(480, x)), y, style: `fill:${color};stroke:#111;stroke-width:4px;paint-order:stroke` }, text);
     if (abs(size) > 4) {
-      const falls = size * tilt > 0 || !degrees, color = falls ? ORANGE : GREEN, tip = along(size + (size > 0 ? 15 : -15));
+      const falls = size * tilt > 0 || !degrees, color = falls ? GROWS : SHRINKS, tip = along(size + (size > 0 ? 15 : -15));
       arrow(p, along(size > 0 ? 15 : -15), tip, color, 4);
-      name(falls ? 'body falls' : 'body returns', [tip[0] + (size > 0 ? 20 : -20), min(tip[1], top[1]) - 18], color);
+      name(t(falls ? 'body falls' : 'body returns'), [tip[0] + (size > 0 ? 20 : -20), min(tip[1], top[1]) - 18], color);
     }
     if (abs(drive) > 4) {
       const from = O[0] + (drive > 0 ? 70 : -70);
-      arrow(p, [from, O[1]], [from + drive, O[1]], BLUE, 4);
-      name('wheels', [from + (drive > 0 ? max(drive, 60) : min(drive, -60)) / 2, O[1] + 28], BLUE);
+      arrow(p, [from, O[1]], [from + drive, O[1]], WHEEL, 4);
+      name(t('wheels'), [from + (drive > 0 ? max(drive, 60) : min(drive, -60)) / 2, O[1] + 28], WHEEL);
     }
     $('modelFig').innerHTML = p.markup();
     $('tiltv').textContent = `${signed(degrees)}°`;
     $('torquev').textContent = `${fixed(u, 1)} Nm`;
-    $('modelNow').textContent = abs(turning) < 0.8 ? (degrees ? 'The torque just holds the tilt.' : 'Balanced, for now.')
+    $('modelNow').textContent = t(abs(turning) < 0.8 ? (degrees ? 'The torque just holds the tilt.' : 'Balanced, for now.')
       : !degrees ? 'The wheels roll one way, the body tips the other way.'
       : turning * tilt > 0 ? (u * tilt > 0 ? 'Still falling. More torque.' : u ? 'Wrong way: it falls even faster.' : 'Gravity tips the body further.')
-      : 'The body comes back up.';
+      : 'The body comes back up.');
     $('asRobot').setAttribute('aria-pressed', String(robot));
     $('asCart').setAttribute('aria-pressed', String(!robot));
   };
@@ -71,7 +96,7 @@ export function modelFigure() {
   show();
 }
 
-/** Section 3: the tilt acceleration with the motors off, and its tangent at upright. */
+/** Section 3: the tilt acceleration with the motors off and its tangent at upright, then the torque held for 10 ms at a time. */
 export function linearFigure() {
   const L = 84, R = 520, T = 22, B = 330, most = 60, top = 110, X = (d: number) => L + ((R - L) * (d + most)) / (2 * most), Y = (a: number) => B - ((B - T) * (a + top)) / (2 * top);
   const real = (d: number) => f([0, d * DEGREE, 0, 0], 0)[3], line = (d: number) => continuous.A[3][1] * d * DEGREE;
@@ -79,20 +104,31 @@ export function linearFigure() {
     const d = +input('angle').value, p = pen(), error = d ? abs(line(d) / real(d) - 1) * 100 : 0;
     [-100, -50, 0, 50, 100].forEach(a => { p.line([L, Y(a)], [R, Y(a)], { stroke: a ? '#262626' : '#555' }); p.small(L - 8, Y(a) + 4, signed(a), 'end'); });
     [-60, -30, 0, 30, 60].forEach(v => p.small(X(v), B + 20, `${signed(v)}°`));
-    p.small((L + R) / 2, B + 44, 'tilt θ');
-    p.add('text', { x: 0, y: 0, class: 'small', transform: `translate(22 ${(T + B) / 2}) rotate(-90)` }, 'tilt acceleration (rad/s²)');
+    p.small((L + R) / 2, B + 44, t('tilt θ'));
+    p.add('text', { x: 0, y: 0, class: 'small', transform: `translate(22 ${(T + B) / 2}) rotate(-90)` }, t('angular acceleration (rad/s²)'));
     p.line([X(0), T], [X(0), B], { stroke: '#555' });
-    p.polyline(spread(-most, most, 60).map((v): Point => [X(v), Y(line(v))]), { stroke: BLUE, 'stroke-width': 2.5, 'stroke-dasharray': '7 5' });
-    p.polyline(spread(-most, most, 120).map((v): Point => [X(v), Y(real(v))]), { stroke: WHITE, 'stroke-width': 3 });
-    p.line([X(d), Y(real(d))], [X(d), Y(line(d))], { stroke: ORANGE, 'stroke-width': 3 });
-    p.dot([X(d), Y(line(d))], 6, { fill: BLUE });
-    p.dot([X(d), Y(real(d))], 7, { fill: WHITE, stroke: '#000', 'stroke-width': 2 });
+    p.polyline(spread(-most, most, 60).map((v): Point => [X(v), Y(line(v))]), { stroke: LINEAR, 'stroke-width': 2.5, 'stroke-dasharray': '7 5' });
+    p.add('text', { x: X(-20), y: Y(line(-20)) + 44, class: 'small', style: `fill:${LINEAR}` }, t('slope: one entry of A'));
+    p.polyline(spread(-most, most, 120).map((v): Point => [X(v), Y(real(v))]), { stroke: TILT, 'stroke-width': 3 });
+    p.line([X(d), Y(real(d))], [X(d), Y(line(d))], { stroke: GROWS, 'stroke-width': 3 });
+    p.dot([X(d), Y(line(d))], 6, { fill: LINEAR });
+    p.dot([X(d), Y(real(d))], 7, { fill: TILT, stroke: '#000', 'stroke-width': 2 });
     $('linearFig').innerHTML = p.markup();
     $('anglev').textContent = `${signed(d)}°`;
-    $('linearNow').textContent = error < 1 ? 'The line and the curve agree.' : `The line is off by ${error.toFixed(0)}%.`;
+    $('linearNow').textContent = t(`Angular acceleration: robot ${fixed(real(d), 0)}, linear model ${fixed(line(d), 0)} rad/s², off by ${error.toFixed(0)}%.`);
   };
   input('angle').oninput = show;
   show();
+  const held = replay(HOLD_SECONDS);
+  held.use(plainGain, 5 * DEGREE);
+  return () => {
+    const { g, w, h } = canvas('holdFig'), box: Box = { l: 52, r: w - 12, t: 14, b: h - 26 }, steps = held.torques.slice(0, Math.round(HOLD_SECONDS / DT));
+    const most = max(...steps), X = (s: number) => box.l + ((box.r - box.l) * s * DT) / HOLD_SECONDS, Y = (v: number) => box.b - ((box.b - box.t) * v) / (most * 1.1);
+    axes(g, box, [0, 0.1, 0.2].map(s => [X(s / DT), `${s} s`]), [0, most / 2, most].map(v => [Y(v), v.toFixed(1)]));
+    const stairs: Point[] = steps.flatMap((v, i): Point[] => [[X(i), Y(v)], [X(i + 1), Y(v)]]);
+    path(g, { color: TORQUE }, stairs, 2.5);
+    g.fillStyle = TORQUE; steps.forEach((v, i) => disc(g, [X(i), Y(v)], 3));
+  };
 }
 
 /** A cart-pole let go from a tilt, played again and again at `speed` times real time. */
@@ -118,15 +154,23 @@ function replay(seconds: number, speed = 1) {
 }
 
 /** `metres` is the width of the view. It follows a cart that drives away; marks every 0.1 m show the motion. */
-function drawCart(id: string, state: number[], metres: number, ghost?: number[]) {
+function drawCart(id: string, state: number[], metres: number, ghost?: number[], trail?: number[][]) {
   const { g, w, h } = canvas(id), k = min(w / metres, (h - 50) / (LENGTH + RADIUS)), y = h - 18 - k * RADIUS, ground = y + k * RADIUS;
   const edge = (0.3 * w) / k, centre = state[0] - max(-edge, min(edge, state[0])), at = (m: number) => w / 2 + k * (m - centre);
   g.lineWidth = 1; g.strokeStyle = '#444'; segment(g, [0, ground], [w, ground]);
   for (let m = Math.ceil((centre - w / k / 2) * 10); m < (centre + w / k / 2) * 10; m++) segment(g, [at(m / 10), ground], [at(m / 10), ground + 6]);
   g.setLineDash([3, 5]); segment(g, [at(0), ground], [at(0), 12]); g.setLineDash([]);
   const cart = (x: number[], color: string) => drawCartPole(g, [at(x[0]), y], k, x, color);
-  if (ghost) { g.globalAlpha = 0.5; cart(ghost, GREY); g.globalAlpha = 1; }
-  cart(state, WHITE);
+  if (trail) {
+    // where the wheel has rolled so far, just above the ground, with its furthest point
+    const far = trail.reduce((a, x) => (abs(x[0]) > abs(a) ? x[0] : a), 0);
+    path(g, { color: WHEEL }, trail.map((x): Point => [at(x[0]), ground - 4]), 3);
+    g.fillStyle = WHEEL; g.font = font(13); g.textAlign = 'left'; g.textBaseline = 'top';
+    const label = t(`furthest ${(far * 100).toFixed(1)} cm`);
+    if (abs(far) > 0.005) g.fillText(label, min(at(far) + 6, w - 4 - g.measureText(label).width), ground + 4);
+  }
+  if (ghost) { g.globalAlpha = 0.5; cart(ghost, OTHER); g.globalAlpha = 1; }
+  cart(state, TILT);
 }
 
 interface Curve { values: number[]; color: string }
@@ -143,8 +187,6 @@ function drawChart(id: string, curves: Curve[], { seconds, range: [lo, hi], tick
   g.restore();
 }
 
-const showGain = (id: string, K: number[]) => { $(id).textContent = `K = [ ${K.map(k => fixed(k, 2)).join(',  ')} ]`; };
-
 /** Section 4: a cart-pole that recovers with the chosen tilt weight, next to one with a tilt weight of 1. */
 export function weightFigure() {
   const SHOWN = 1, START = 12 * DEGREE, mine = replay(1.5, 0.25), other = replay(1.5, 0.25);
@@ -153,22 +195,24 @@ export function weightFigure() {
     mine.use(K, START); mine.again();
     other.use(gainFor(1), START); other.again();
     $('weightv').textContent = String(weight);
-    showGain('weightK', K);
+    // back upright: the first time the tilt is within 1°
+    const settle = (r: typeof mine) => r.states.findIndex(x => abs(x[1]) < DEGREE) * DT, peak = (r: typeof mine) => max(...r.torques.map(abs));
+    $('weightK').textContent = `${t(`Upright after ${settle(mine).toFixed(2)} s (weight 1: ${settle(other).toFixed(2)} s)`)}\n${t(`Largest torque ${peak(mine).toFixed(1)} Nm (weight 1: ${peak(other).toFixed(1)} Nm)`)}\nK = [ ${K.map(k => fixed(k, 2)).join(',  ')} ]`;
   };
   input('weight').oninput = show;
   show();
   return (passed: number) => {
     mine.advance(passed); other.advance(passed);
-    const { now } = mine, curves = (of: (r: typeof mine) => number[], color: string) => [{ values: of(other), color: GREY }, { values: of(mine), color }];
-    drawCart('weightCart', mine.states[now], 0.6, other.states[now]);
-    drawChart('weightTilt', curves(r => r.states.map(x => x[1] / DEGREE), WHITE), { seconds: SHOWN, range: [-4, 13], ticks: [0, 5, 10], unit: '°', now });
-    drawChart('weightTorque', curves(r => r.torques, GREEN), { seconds: SHOWN, range: [-1.5, 6.5], ticks: [0, 2, 4, 6], unit: '', now });
+    const { now } = mine, curves = (of: (r: typeof mine) => number[], color: string) => [{ values: of(other), color: OTHER }, { values: of(mine), color }];
+    drawCart('weightCart', mine.states[now], 0.6, other.states[now], mine.states.slice(0, now + 1));
+    drawChart('weightTilt', curves(r => r.states.map(x => x[1] / DEGREE), TILT), { seconds: SHOWN, range: [-4, 13], ticks: [0, 5, 10], unit: '°', now });
+    drawChart('weightTorque', curves(r => r.torques, TORQUE), { seconds: SHOWN, range: [-1.5, 6.5], ticks: [0, 2, 4, 6], unit: '', now });
   };
 }
 
 /** Section 5: the gain for a given number of steps to go, and how the cart-pole behaves with it. */
 export function horizonFigure() {
-  const SECONDS = 4, SHOWN = 600, COLORS = [BLUE, WHITE, ORANGE, GREY], all = gainsFor(10), final = all.at(-1)!, player = replay(SECONDS);
+  const SECONDS = 4, SHOWN = 600, COLORS = [WHEEL, TILT, WHEEL_SPEED, TILT_SPEED], all = gainsFor(WEIGHT), final = all.at(-1)!, player = replay(SECONDS);
   let n = 0;
   const show = () => {
     // finer near zero, where the gain changes most
@@ -176,7 +220,7 @@ export function horizonFigure() {
     player.use(all[max(0, n - 1)], 5 * DEGREE);
     const growth = max(...poles(all[max(0, n - 1)]).map(([re, im]) => Math.hypot(re, im)));
     $('aheadv').textContent = `${(max(1, n) * DT).toFixed(2)} s`;
-    $('aheadNow').textContent = abs(player.states.at(-1)![1]) > 1 ? 'It falls.' : growth > 1 ? 'It stays up, but drives away.' : n < 400 ? 'It recovers, but K still changes.' : 'K has settled. This is the LQR gain.';
+    $('aheadNow').textContent = t(n < 8 ? 'The torque is too weak: it falls at once.' : growth > 1 ? 'It catches the tilt, but drives away faster and faster, then falls.' : n < 400 ? 'It recovers, but K still changes.' : 'K has settled. This is the LQR gain.');
   };
   input('ahead').oninput = () => { show(); player.again(); };
   show();
@@ -185,23 +229,23 @@ export function horizonFigure() {
     drawCart('aheadCart', player.states[player.now], 0.9);
     const { g, w, h } = canvas('aheadFig'), box: Box = { l: 52, r: w - 12, t: 10, b: h - 44 }, X = (i: number) => box.l + ((box.r - box.l) * i) / SHOWN, Y = (v: number) => box.b - ((box.b - box.t) * (v + 0.1)) / 1.2;
     axes(g, box, [0, 1, 2, 3, 4, 5, 6].map(t => [X(t / DT), `${t} s`]), [0, 0.5, 1].map(v => [Y(v), `${v * 100}%`]));
-    g.textAlign = 'center'; g.fillText('look ahead', (box.l + box.r) / 2, h - 14);
+    g.textAlign = 'center'; g.fillText(t('look-ahead time'), (box.l + box.r) / 2, h - 14);
     final.forEach((end, i) => path(g, { color: COLORS[i] }, all.slice(0, SHOWN).map((K, k): Point => [X(k + 1), Y(K[i] / end)])));
-    g.strokeStyle = GREEN; g.lineWidth = 2; segment(g, [X(max(1, n)), box.t], [X(max(1, n)), box.b]);
+    g.strokeStyle = WHITE; g.lineWidth = 2; segment(g, [X(max(1, n)), box.t], [X(max(1, n)), box.b]);
   };
 }
 
-/** Section 6: the cart-pole with the motors off or with feedback, and its largest pole as a bar that starts at 1. */
+/** Section 6: the cart-pole with the motors off or with feedback, and its four poles on the complex plane, near 1 where they all lie. */
 export function poleFigure() {
-  const K = gainFor(10), LOW = 0.85, HIGH = 1.15, player = replay(1, 0.25);
-  let largest = 1;
+  const LOW = 0.66, HIGH = 1.16, STRETCH = 20, player = replay(1, 0.25);
+  let shown: [number, number][] = [];
   const show = (on: boolean) => {
-    const used = on ? K : [0, 0, 0, 0];
+    const used = on ? plainGain : [0, 0, 0, 0];
     player.use(used, 5 * DEGREE); player.again();
-    largest = max(...poles(used).map(([re, im]) => Math.hypot(re, im)));
+    shown = poles(used);
     $('polesOff').setAttribute('aria-pressed', String(!on));
     $('polesOn').setAttribute('aria-pressed', String(on));
-    $('polesNow').textContent = on ? 'Below 1: the robot returns.' : 'Above 1: the robot falls.';
+    $('polesNow').textContent = t(on ? 'All four inside the circle: the model returns.' : 'One pole outside the circle: the model falls.');
   };
   $('polesOff').onclick = () => show(false);
   $('polesOn').onclick = () => show(true);
@@ -209,20 +253,48 @@ export function poleFigure() {
   return (passed: number) => {
     player.advance(passed);
     drawCart('poleCart', player.states[player.now], 0.9);
-    const { g, w, h } = canvas('poleFig'), X = (v: number) => (w * (v - LOW)) / (HIGH - LOW), one = X(1), top = 34, y = (top + h) / 2, grows = largest > 1;
-    g.globalAlpha = 0.12;
-    g.fillStyle = GREEN; g.fillRect(0, top, one, h - top);
-    g.fillStyle = ORANGE; g.fillRect(one, top, w - one, h - top);
+    const { g, w, h } = canvas('poleFig'), k = (w - 24) / (HIGH - LOW), cy = h / 2 + 8, X = (re: number) => 12 + k * (re - LOW), Y = (im: number) => cy - k * STRETCH * im;
+    // the unit circle near 1: inside green, outside orange
+    const arc = Array.from({ length: 41 }, (_, i): Point => { const a = ((i / 20 - 1) * h) / (k * STRETCH); return [X(cos(a)), Y(sin(a))]; });
+    g.save(); g.beginPath(); g.rect(0, 30, w, h - 30); g.clip();
+    g.globalAlpha = 0.12; g.fillStyle = SHRINKS; g.beginPath(); g.moveTo(0, h); arc.forEach(p => g.lineTo(...p)); g.lineTo(0, 0); g.fill();
+    g.fillStyle = GROWS; g.beginPath(); g.moveTo(w, h); arc.forEach(p => g.lineTo(...p)); g.lineTo(w, 0); g.fill();
     g.globalAlpha = 1;
-    g.font = font(15, '700'); g.textBaseline = 'middle';
-    g.fillStyle = GREEN; g.textAlign = 'left'; g.fillText('below 1: shrinks', 0, 14);
-    g.fillStyle = ORANGE; g.textAlign = 'right'; g.fillText('above 1: grows', w, 14);
-    g.fillStyle = WHITE; g.textAlign = 'center'; g.fillText('1', one, 14);
-    g.strokeStyle = WHITE; g.lineWidth = 1.5; segment(g, [one, top - 8], [one, h]);
-    g.strokeStyle = g.fillStyle = grows ? ORANGE : GREEN;
-    g.lineWidth = 10; segment(g, [one, y], [X(largest), y]);
-    disc(g, [X(largest), y], 9);
-    g.font = font(20, '700'); g.textAlign = 'center';
-    g.fillText(`× ${largest.toFixed(2)}`, X(largest) - (grows ? 0 : 30), y - 26);
+    // the imaginary axis, stretched, at the left edge
+    g.strokeStyle = '#444'; segment(g, [X(LOW + 0.01), 30], [X(LOW + 0.01), h]);
+    g.font = font(12); g.fillStyle = '#888'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    for (const v of [-0.004, 0.004]) { segment(g, [X(LOW + 0.01) - 3, Y(v)], [X(LOW + 0.01) + 3, Y(v)]); g.fillText(`${v > 0 ? '+' : '−'}0.004i`, X(LOW + 0.01) + 6, Y(v)); }
+    g.fillText(t('imaginary part ×20'), X(LOW + 0.01) + 6, Y(-0.004) + 18);
+    g.strokeStyle = '#444'; g.lineWidth = 1; segment(g, [0, cy], [w, cy]);
+    path(g, { color: WHITE }, arc, 1.5);
+    g.font = font(14); g.fillStyle = WHITE; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(t('unit circle'), X(1) + 6, 38);
+    g.font = font(13); g.fillStyle = '#888'; g.textAlign = 'center'; g.textBaseline = 'top';
+    for (const v of [0.7, 0.8, 0.9, 1, 1.1]) { segment(g, [X(v), cy - 4], [X(v), cy + 4]); g.fillText(v.toFixed(1), X(v) + (v === 1 ? 12 : 0), cy + 8); }
+    g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(t('real part'), w - 4, cy - 4);
+    const sizes = shown.map(([re, im]) => Math.hypot(re, im)), top = max(...sizes);
+    shown.forEach(([re, im], i) => {
+      const largest = sizes[i] >= top - 1e-6;
+      g.fillStyle = largest ? (top > 1 ? GROWS : SHRINKS) : WHITE;
+      disc(g, [X(re), Y(im)], largest ? 8 : 6);
+    });
+    const [re] = shown[sizes.indexOf(top)];
+    g.fillStyle = top > 1 ? GROWS : SHRINKS; g.font = font(18, '700'); g.textAlign = 'center'; g.textBaseline = 'bottom';
+    g.fillText(t(`largest pole ${top.toFixed(2)}`), min(w - 90, max(90, X(re))), cy - 22);
+    // two poles that sit on top of each other are named, so that four can be counted
+    g.font = font(14); g.textBaseline = 'top'; g.fillStyle = WHITE;
+    shown.forEach(([r, i], a) => shown.slice(a + 1).forEach(([s, j]) => {
+      if (Math.hypot(X(r) - X(s), Y(i) - Y(j)) < 12) g.fillText(t('two poles'), min(w - 50, X(r)), cy + 30);
+    }));
+    g.restore();
+    // the whole unit circle, small, with the part shown above marked
+    const r = 22, c: Point = [w - r - 8, h - r - 8];
+    g.fillStyle = '#111'; g.fillRect(c[0] - r - 6, c[1] - r - 6, 2 * r + 12, 2 * r + 12);
+    g.strokeStyle = WHITE; g.lineWidth = 1; g.beginPath(); g.arc(c[0], c[1], r, 0, 2 * PI); g.stroke();
+    g.strokeStyle = '#555'; segment(g, [c[0] - r - 4, c[1]], [c[0] + r + 4, c[1]]); segment(g, [c[0], c[1] - r - 4], [c[0], c[1] + r + 4]);
+    g.strokeStyle = WHITE; g.strokeRect(c[0] + r * LOW, c[1] - 3, r * (HIGH - LOW), 6);
+    g.font = font(12); g.fillStyle = '#888'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(t('whole circle'), c[0] - r - 10, c[1]);
+    g.font = font(15, '700'); g.textBaseline = 'top';
+    g.fillStyle = SHRINKS; g.textAlign = 'left'; g.fillText(t('inside: shrinks'), 0, 4);
+    g.fillStyle = GROWS; g.textAlign = 'right'; g.fillText(t('outside: grows'), w, 4);
   };
 }

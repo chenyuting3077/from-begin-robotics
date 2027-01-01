@@ -10,7 +10,7 @@ const draw: Record<string, (passed: number) => void> = {};
 let step = 0, robot: Awaited<ReturnType<typeof createRobotPanel>> | undefined;
 
 modelFigure();
-linearFigure();
+draw.linearPanel = linearFigure();
 draw.weightPanel = weightFigure();
 draw.aheadPanel = horizonFigure();
 draw.polePanel = poleFigure();
