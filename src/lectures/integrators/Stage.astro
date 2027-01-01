@@ -1,40 +1,83 @@
 ---
-import katex from 'katex';
 import Slider from '../../components/Slider.astro';
+import Svg from '../../components/Svg.astro';
+import { t, type Lang } from '../../lib/i18n';
+import MethodKey from './MethodKey.astro';
+import { oneStep } from './figures';
+import { FIXES } from './fixes';
+import { METHODS } from './integrators';
+import './zh';
 import './integrators.css';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
 ---
-<div class="view" id="view">
-  <h3 id="title"></h3>
-  <h3 id="testTitle" hidden set:html={katex.renderToString('\\dot{x} = -x')} />
-  <canvas id="main" role="img"></canvas>
-  <button id="restart">Restart</button>
-  <Slider id="odt" rowId="oneRow" min={0} max={5} value={3} hidden />
+<div class="pair" id="robots">
+  <div class="view scene" id="robotA"><h3></h3></div>
+  <div class="view scene" id="robotB"><h3></h3></div>
+  <p id="msg">{t('Loading the simulation…', lang)}</p>
 </div>
-<div class="charts" id="charts">
-  <figure class="chart" id="energyBox">
-    <figcaption>Energy error, E − E₀ (J)</figcaption>
-    <canvas id="energy" role="img" aria-label="Energy error of each integrator over time"></canvas>
-  </figure>
-  <figure class="chart">
-    <figcaption id="methodsTitle"></figcaption>
-    <div id="methods"></div>
-    <Slider id="dt" rowId="dtRow" min={0} max={6} value={3} />
-    <Slider id="sdt" rowId="sdtRow" min={0.2} max={10} step={0.1} value={2.4} hidden />
-  </figure>
+<div class="panel" id="calf" hidden>
+  <h3>{t('10 times slower', lang)}</h3>
+  <div class="replay">
+    <div class="view scene" id="calfA"><h3></h3></div>
+    <div class="view scene" id="calfB"><h3></h3></div>
+  </div>
+  <canvas id="calfPlot" role="img" aria-label={t('Angle and motor torque of the calf over time, with the chosen time step and with a step of 0.5 ms. The area between the two angles is the error', lang)}></canvas>
+  <Slider id="cdt" label={t('Time step', lang)} min={0} max={3} value={3} />
 </div>
-<div class="panel" id="springPanel" hidden>
-  <h3>One Backward Euler step of a block on a spring</h3>
-  <svg class="flow" id="guessFig" viewBox="0 0 540 336" role="img" aria-label="Top: a block on a spring, at the start and in the guessed state. Below, on the same position axis: the same states as points, with velocity as height"></svg>
-  <div class="now"><button id="guessNext"></button><p id="guessNow" aria-live="polite"></p></div>
+<div class="panel" id="fixes" hidden>
+  <h3>{t('10 times slower; time across, in ms', lang)}</h3>
+  <p class="keys"><span><i class="now-speed"></i>{t('speed of the calf (rad/s)', lang)}</span><span><i class="used-speed"></i>{t('speed that the torque uses', lang)}</span></p>
+  {FIXES.map(({ name }, i) => <div class="fix" id={`fix${i}`}>
+    <div class="view scene" id={`fixView${i}`}><h3></h3></div>
+    <div class="plot">
+      <p><b>{t(name, lang)}</b><span id={`fixNote${i}`}></span></p>
+      <canvas id={`fixPlot${i}`} role="img" aria-label={t('Speed of the calf over time, and the speed that its torque uses', lang)}></canvas>
+    </div>
+  </div>)}
+</div>
+<div class="panel" id="oneStep" hidden>
+  <h3>{t('One step of Forward Euler', lang)}</h3>
+  <Svg figure={oneStep(lang)} />
+</div>
+<div class="panel" id="wheel" hidden>
+  <h3>{t('Speed of the wheel (rad/s)', lang)}</h3>
+  <canvas id="wheelPlot" role="img" aria-label={t('Speed of the wheel over time, step by step, next to the exact speed', lang)}></canvas>
+  <div id="wheelRows" aria-live="polite"></div>
+  <p class="exact">{t('Wide grey line: the exact speed', lang)}</p>
+  <Slider id="wdt" min={1} max={50} value={5} />
 </div>
 <div class="panel" id="tangentPanel" hidden>
-  <h3>Residual r against the guess</h3>
-  <svg class="flow" id="newtonFig" viewBox="0 0 540 420" role="img" aria-label="Residual as a function of the guess. The tangent at the current guess crosses zero at the next guess"></svg>
+  <h3>{t('Residual r against the guess', lang)}</h3>
+  <svg class="flow" id="newtonFig" viewBox="0 0 540 420" role="img" aria-label={t('Residual as a function of the guess. The tangent at the current guess crosses zero at the next guess', lang)}></svg>
   <table>
-    <thead><tr><th></th><th class="num">Guess</th><th class="num">Residual</th></tr></thead>
+    <thead><tr><th></th><th class="num">{t('Guess', lang)}</th><th class="num">{t('Residual', lang)}</th></tr></thead>
     <tbody id="newtonRows"></tbody>
   </table>
   <div class="now"><button id="newtonNext"></button></div>
+</div>
+<div class="panel" id="order" hidden>
+  <h3>{t('Largest energy error of a swinging leg over 2 s (J)', lang)}</h3>
+  <canvas id="orderPlot" role="img" aria-label={t('Energy error against time step on log axes, for four methods', lang)}></canvas>
+  <p class="keys">{METHODS.map(m => <span><MethodKey m={m} />{t(m.name, lang)}</span>)}</p>
+</div>
+<div class="pair rows" id="leg" hidden>
+  <div class="view">
+    <h3>{t('A leg swings without motors', lang)}</h3>
+    <canvas id="legPlot" role="img" aria-label={t('The swinging leg, one copy per method', lang)}></canvas>
+    <button id="restart">{t('Restart', lang)}</button>
+  </div>
+  <div class="charts">
+    <figure class="chart">
+      <figcaption>{t('Energy change since the start (J)', lang)}</figcaption>
+      <canvas id="energy" role="img" aria-label={t('Energy error of each method over time', lang)}></canvas>
+    </figure>
+    <figure class="chart">
+      <figcaption>{t('Methods, largest change (J)', lang)}</figcaption>
+      <div id="methods"></div>
+      <Slider id="dt" min={0} max={4} value={2} />
+    </figure>
+  </div>
 </div>
 <script>
   import './newton';

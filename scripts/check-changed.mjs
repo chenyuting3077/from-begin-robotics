@@ -16,7 +16,8 @@ const reaches = (page) => {
   return [...seen].some((f) => changed.has(f));
 };
 
-const pages = walk('src/pages').filter(reaches);
+// Dynamic routes such as [course]/[old] have no URL of their own to open.
+const pages = walk('src/pages').filter((p) => !p.includes('[')).filter(reaches);
 let failed = 0;
 for (const page of pages) {
   const route = relative('src/pages', page).replace(/\.astro$/, '').replace(/(^|\/)index$/, '');

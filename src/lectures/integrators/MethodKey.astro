@@ -1,0 +1,7 @@
+---
+import type { Method } from './integrators';
+/** The line sample of a method, for the text. */
+interface Props { m: Method }
+const { m } = Astro.props;
+---
+<i class:list={['key', { dash: m.implicit }]} style={`--c:${m.color}`} />

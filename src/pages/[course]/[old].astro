@@ -1,0 +1,11 @@
+---
+/** Keeps the old numbered URL of a lecture working: the URLs dropped their numbers so that inserting a lecture changes none of them. */
+import { courses } from '../../lib/lectures';
+import { link } from '../../lib/link';
+export function getStaticPaths() {
+  return Object.entries(courses).flatMap(([course, list]) => list.flatMap(({ slug, was = [] }) => was.map((old) => ({ params: { course, old }, props: { to: `/${course}/${slug}/` } }))));
+}
+const to = link(Astro.props.to);
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>Moved</title><meta name="robots" content="noindex" /><link rel="canonical" href={to} /><meta http-equiv="refresh" content={`0;url=${to}`} /></head><body><a href={to}>This lecture has moved.</a></body></html>

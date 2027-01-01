@@ -6,7 +6,7 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { canvas } from '../../lib/canvas';
 import { BLUE, GREEN, GREY, ORANGE, WHITE, YELLOW } from '../../lib/colors';
-import { label } from '../../lib/figure';
+import { drawKeys, keyRows, label, spread } from '../../lib/figure';
 import { robot } from '../what-is-slam/figure';
 import { arrow } from '../rotations/figure';
 
@@ -164,14 +164,14 @@ export function createPoseView() {
       title = 'One scan, taken while the robot drives';
     }
 
-    const top = 36, bottom = keys.length * 20 + 22, vh = h - top - bottom;
+    const { g } = canvas(overlay), rows = keyRows(g, keys, w), top = 36, bottom = rows * 20 + 22, vh = h - top - bottom;
     renderer.setViewport(0, bottom, w, vh); camera.aspect = w / vh; camera.updateProjectionMatrix();
     for (const l of lines) l.material.resolution.set(w, vh);
     controls.update(); renderer.render(scene, camera);
-    const { g } = canvas(overlay);
     label(g, title, [w / 2, 18], WHITE);
-    for (const [text, at, c] of tags) { const q = at.clone().project(camera); label(g, text, [(q.x + 1) * w / 2, top + (1 - q.y) * vh / 2], c); }
-    keys.forEach(([mark, text, c], i) => label(g, `${mark} ${text}`, [14, h - 14 - (keys.length - 1 - i) * 20], c, 'left'));
-    label(g, '↻ drag to turn', [w - 14, h - 14], GREY, 'right');
+    const placed = tags.map(([text, at, c]) => { const q = at.clone().project(camera); return { text, at: [(q.x + 1) * w / 2, top + (1 - q.y) * vh / 2] as [number, number], c }; });
+    spread(g, placed);
+    placed.forEach(({ text, at, c }) => label(g, text, at, c));
+    drawKeys(g, keys, rows, w, h);
   };
 }

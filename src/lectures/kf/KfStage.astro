@@ -2,12 +2,17 @@
 import Slider from '../../components/Slider.astro';
 import '../../styles/figures.css';
 import { t, type Lang } from '../../lib/i18n';
+import { num } from '../../lib/lectures';
 import './zh';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
 ---
+<div class="panel map" id="mapPanel" hidden>
+  <canvas id="mapFig" role="img" aria-label={t("The Kalman filter as a loop: each IMU reading goes into the prediction, which hands the prior to the update; each LiDAR reading goes into the update, which hands the posterior back to the prediction; from section 8, the iterated filter goes round the update again. The blocks this section explains are lit", lang)}></canvas>
+  <p class="cap" id="mapCap" hidden>{t("Each green tag is the section that explains that block.", lang)}</p>
+</div>
 <div class="panel snug" id="sensorsPanel">
-  <div class="scene3d" id="sensorsFig" style="aspect-ratio:1.6" role="img" aria-label={t("Lecture 1's robot drives along the bottom corridor of its world; a green arrow shows the acceleration its IMU reads, and once a second a blue beam shows the range its LiDAR reads to the wall behind it", lang)}><canvas class="ov" id="sensorsFigOv"></canvas></div>
+  <div class="scene3d" id="sensorsFig" style="aspect-ratio:1.6" role="img" aria-label={t(`Lecture ${num('lidar-slam', 'what-is-slam')}'s robot drives along the bottom corridor of its world; a green arrow shows the acceleration its IMU reads, and once a second a blue beam shows the range its LiDAR reads to the wall behind it`, lang)}><canvas class="ov" id="sensorsFigOv"></canvas></div>
   <p class="cap"><b>{t("The robot reads two things: how fast its speed changes, and how far it is from the wall behind it.", lang)}</b> {t("It plays by itself; drag the scene to turn it.", lang)}</p>
 </div>
 <div class="panel snug" id="alonePanel" hidden>
@@ -42,13 +47,13 @@ const { lang = 'en' } = Astro.props;
 </div>
 <div class="panel snug" id="iterPanel" hidden>
   <div class="scene3d" id="iterFig" role="img" aria-label={t("On the inner wall, the cost of each position: the white curve, the sum of an orange term for the prior and a blue term for the range, lowest at the most likely position. A white dashed parabola, the cost with the range linearized, touches it; its lowest point is the next estimate. On the floor, the prior, the true posterior grey and dashed, and the filter's estimate in green: one step stops short, steps repeated reach the lowest point of the cost", lang)}><canvas class="ov" id="iterFigOv"></canvas></div>
-  <div class="now"><p id="iterNow" aria-live="polite"></p><div class="choice"><button id="iCost">{t("1 · Cost", lang)}</button><button id="iEkf">{t("2 · EKF", lang)}</button><button id="iIter">{t("3 · Iterated", lang)}</button></div></div>
+  <div class="now"><p id="iterNow" aria-live="polite"></p><div class="choice"><button id="iPrior">{t("1 · Prior", lang)}</button><button id="iRange">{t("2 · Range", lang)}</button><button id="iCost">{t("3 · Cost", lang)}</button><button id="iEkf">{t("4 · EKF", lang)}</button><button id="iIter">{t("5 · Iterated", lang)}</button></div></div>
   <p class="cap"><b>{t("An update is the lowest point of a cost; the EKF takes one Gauss-Newton step toward it, the iterated filter takes them until it gets there.", lang)}</b> {t("Pick a step; the iterated one plays by itself.", lang)}</p>
 </div>
 <div class="panel snug" id="runPanel" hidden>
   <div class="scene3d" id="runFig" style="aspect-ratio:1.6" role="img" aria-label={t("The robot drives the whole corridor with the filter running, the accelerometer's bias now in its state: the IMU predicts, and once a second the ranges to the wall behind and to two pillars update the estimate, whose belief stays narrow beside the real robot; with prediction only, the belief spreads out and the estimate runs ahead", lang)}><canvas class="ov" id="runFigOv"></canvas></div>
-  <div class="now"><p id="runNow" aria-live="polite"></p><div class="choice"><button id="rKf">{t("With updates", lang)}</button><button id="rNone">{t("Prediction only", lang)}</button></div></div>
-  <p class="cap"><b>{t("Prediction and update, every scan: the estimate stays with the robot.", lang)}</b> {t("Switch between them; it plays by itself.", lang)}</p>
+  <div class="now"><p id="runNow" aria-live="polite"></p><div class="choice"><button id="rNone">{t("1 · Prediction only", lang)}</button><button id="rKf">{t("2 · With updates", lang)}</button></div></div>
+  <p class="cap"><b>{t("Prediction alone drifts; with an update every scan, the estimate stays with the robot.", lang)}</b> {t("Start with prediction only, then add the updates; it plays by itself.", lang)}</p>
 </div>
 <script>
   import { input, $ } from '../../lib/dom';
@@ -57,6 +62,7 @@ const { lang = 'en' } = Astro.props;
   import './zh';
   import { createAloneView, createChartView, createCombineView, createDriveView, createIterateView, createLinearizeView, createSensorsView } from './kf3d';
   import type { NearCase } from './kf';
+  import { drawFlow, type Lit } from './flow';
   const v = (id: string) => +input(id).value;
   /** Makes a view the first time its panel is drawn, so hidden panels cost nothing. */
   const lazy = <F extends (...a: never[]) => unknown>(make: () => F) => { let f: F | undefined; return (...a: Parameters<F>) => (f ??= make())(...a); };
@@ -83,12 +89,12 @@ const { lang = 'en' } = Astro.props;
   const pStep = choice({ pNow: '0', pF: '1', pQ: '2' }, 'pNow');
   const uStep = choice({ uPrior: '0', uMeas: '1', uUpdate: '2' }, 'uPrior');
   const lCase = choice<NearCase>({ lFar: 'far', lNear: 'near', lFlat: 'flat' }, 'lFar');
-  const iStep = choice({ iCost: '0', iEkf: '1', iIter: '2' }, 'iCost');
-  const rMode = choice({ rKf: 'kf', rNone: 'none' }, 'rKf');
+  const iStep = choice({ iPrior: '0', iRange: '1', iCost: '2', iEkf: '3', iIter: '4' }, 'iPrior');
+  const rMode = choice({ rNone: 'none', rKf: 'kf' }, 'rNone');
 
   const COMBINE = [
     'The prior: the position the IMU predicts, with its variance. Wider means less sure.',
-    'The measurement: the position the range to the wall gives, z, with variance R.',
+    'The measurement: the position z worked out from the LiDAR range to the back wall, with variance R.',
     'Their product, normalized, is narrower than either. K says how far its peak moves from the prior toward z.',
   ];
   const PREDICT = [
@@ -103,15 +109,29 @@ const { lang = 'en' } = Astro.props;
   ];
   const LIN = {
     far: 'Far from the pillar the curve is nearly straight, and the tangent fits it well.',
-    near: 'Near the pillar the curve bends. The grey gaps are the errors the tangent makes.',
-    flat: 'At the bottom the tangent is nearly flat: it says a move changes the range little, so the EKF barely moves toward the robot, 0.9 m away. The blue bar is the residual.',
+    near: 'Near the pillar the curve bends. Each yellow bar is how far the tangent is from the curve.',
+    flat: 'At the bottom the tangent is nearly flat: it says a move changes the range little, so the EKF barely moves toward the robot, 0.9 m away. The purple bar is the residual.',
   };
   const ITER = [
-    'The cost: the orange term, distance from the prior, plus the blue term, range error, each over its variance. Its lowest point is the MAP estimate; the second dip fits the same range from the other side.',
+    'The orange term grows with the distance from the prior: a position the prediction did not expect costs more.',
+    'The blue term grows where the range from that position disagrees with the reading. It has two dips: the same range fits on both sides of the pillar.',
+    'Adding the two gives the white cost. Its lowest point is the MAP estimate, where the true posterior, grey and dashed, peaks.',
     'The EKF linearizes at the prior: the cost becomes a parabola, and one step lands at its bottom, short of the answer.',
     'The iEKF relinearizes where each step lands (Gauss-Newton); after three steps it sits at the lowest point of this dip.',
   ];
 
+  /** The blocks of the flowchart each section explains; section 3 shows it whole, section 9 lights the two steps in turn. */
+  const MAP_AT: Record<number, Lit[]> = { 3: [], 4: ['update'], 5: ['imu', 'predict'], 6: ['lidar', 'update'], 7: ['update'], 8: ['update', 'iterate'], 9: [] };
+  let section = 0, mapDrawn = '';
+  requestAnimationFrame(function map() {
+    requestAnimationFrame(map);
+    const lit = MAP_AT[section];
+    if (!lit) return;
+    // section 9: the rhythm of one scan a second, not tied to the moments its figure updates
+    const now: Lit[] = section === 9 ? ((performance.now() / 1000) % 1 < 0.75 ? ['imu', 'predict'] : ['lidar', 'update']) : lit;
+    const key = `${section}:${now}:${$('mapFig').clientWidth}`;
+    if (key !== mapDrawn) { mapDrawn = key; drawFlow('mapFig', now, section !== 3); }
+  });
   runStage(
     ['sensorsPanel', 'alonePanel', 'cyclePanel', 'combinePanel', 'predictPanel', 'updatePanel', 'linPanel', 'iterPanel', 'runPanel'],
     {
@@ -134,7 +154,7 @@ const { lang = 'en' } = Astro.props;
         $('runNow').textContent = t(rMode.pick === 'kf' ? 'Bias in the state. Each IMU reading predicts; each scan updates the position, and through it the speed and bias.' : 'IMU only: the belief spreads, and the bias carries the estimate ahead.');
       },
     },
-    () => {},
+    n => { section = n; $('mapPanel').hidden = !MAP_AT[n]; $('mapFig').style.aspectRatio = n === 3 ? '2' : ''; $('mapCap').hidden = n !== 3; },
     0.35,
     330,
   );

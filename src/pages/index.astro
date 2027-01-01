@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { link } from '../lib/link';
 import { lectures, slamLectures, splattingLectures, navigationLectures } from '../lib/lectures';
-const mujocoBuilt = lectures.filter(l => l.slug).length, slamBuilt = slamLectures.filter(l => l.slug).length, navBuilt = navigationLectures.filter(l => l.slug).length;
+const mujocoBuilt = lectures.filter(l => !l.soon).length, slamBuilt = slamLectures.filter(l => !l.soon).length, navBuilt = navigationLectures.filter(l => !l.soon).length;
 import bipedal from '../assets/covers/bipedal.webp';
 import slam from '../assets/covers/slam.webp';
 import splatting from '../assets/covers/splatting.webp';

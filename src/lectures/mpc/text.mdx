@@ -1,10 +1,11 @@
 import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
 
 <Section step={1}>
 
 ## 1. The goal
 
-The robot stands on a small table. Press **Push**. The controller is LQR from lecture 4.
+The robot stands on a small table. Press **Push**. The controller is LQR from <L to="lqr" />.
 
 It does not fall over. But to stay upright, it rolls forward, and off the table.
 
@@ -24,7 +25,7 @@ MPC is **model predictive control**. It repeats three steps, 50 times a second:
 
 ## 2. A plan is a list of torques
 
-We go back to the cart-pole of lecture 4: the wheels are the cart, the body is the pole. Its model gives the state one step later:
+We go back to the cart-pole of <L to="lqr" />: the wheels are the cart, the body is the pole. Its model gives the state one step later:
 
 $$
 x_{i+1} = A_d\, x_i + B_d\, u_i
@@ -106,8 +107,8 @@ The program that finds the best plan is a QP **solver**. It knows nothing about 
 
 $$
 \begin{aligned}
-\min_z \quad & \tfrac{1}{2} z^T H z + f^T z \\
-\text{subject to} \quad & \text{lower} \le G z \le \text{upper}
+& \min_z \;\; \tfrac{1}{2} z^T H z + f^T z \\
+& \text{subject to} \;\; \text{lower} \le G z \le \text{upper}
 \end{aligned}
 $$
 
@@ -235,8 +236,8 @@ That makes no sense. It is better to cross the line a little than to give up. So
 
 $$
 \begin{aligned}
-\min \quad & J + \rho \sum_i \epsilon_i^2 \\
-\text{subject to} \quad & {-x_\text{max}} - \epsilon_i \le x_i \le x_\text{max} + \epsilon_i
+& \min \;\; J + \rho \sum_i \epsilon_i^2 \\
+& \text{subject to} \;\; {-x_\text{max}} - \epsilon_i \le x_i \le x_\text{max} + \epsilon_i
 \end{aligned}
 $$
 

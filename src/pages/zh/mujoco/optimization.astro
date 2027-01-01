@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/optimization/Stage.astro';
+import Text from '../../../lectures/optimization/text.zh.mdx';
+---
+<Lecture title="約束最佳化：找出能靜止站立的姿勢" lang="zh" other="/mujoco/optimization/" lead="所有的力互相抵消，機器人才能靜止站立。本講用牛頓法 (Newton’s method) 找出這樣的姿勢，計算直接在本頁執行。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講改編自 <a href="https://github.com/morrisx28">morrisx28</a> 的 <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo 課程</a><a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/lecture3">第 3 講</a>。題目、求解器的設計與 <a href="https://github.com/morrisx28/mujoco_course/blob/53f7390/robot/pineapple_v0/bipedwheel.xml">pineapple_v0 模型</a>取自該課程，arctan 的例子是我們增加的內容。文字、圖與程式碼都是我們自己寫的。本頁與原課程無關。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>

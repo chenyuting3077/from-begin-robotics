@@ -1,10 +1,11 @@
 import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
 
 <Section step={1}>
 
 ## 1. The goal
 
-The robot of lecture 4 had wheels, and stayed above them. This one has feet. To walk, it must lift a foot, and then only the other foot carries it (green).
+The robot of <L to="lqr" /> had wheels, and stayed above them. This one has feet. To walk, it must lift a foot, and then only the other foot carries it (green).
 
 On one foot, the robot starts to fall. The next foot must land in time, in the right place, to catch it. So we plan the walk first:
 
@@ -53,7 +54,7 @@ $$
 
 Drag the body forward: it accelerates forward. Press **Let go**: the further it is, the faster it leaves.
 
-This is the pole of lecture 4 again, the **linear inverted pendulum**. To catch it, the robot must move $p$: a little under the foot, or further with the next step.
+This is the pole of <L to="lqr" /> again, the **linear inverted pendulum**. To catch it, the robot must move $p$: a little under the foot, or further with the next step.
 
 How fast it falls has a short name, $\omega$:
 
@@ -125,7 +126,7 @@ $$
 
 $\cosh$ and $\sinh$ are short names for half the sum and half the difference of $e^x$ and $e^{-x}$.
 
-The integrators of lecture 2 make a small error in each step. This has none, as long as $p$ stays in the same place during $\Delta t$.
+The integrators of <L to="integrators" /> make a small error in each step. This has none, as long as $p$ stays in the same place during $\Delta t$.
 
 </details>
 
@@ -270,7 +271,7 @@ Our planned walk repeats too, if it starts exactly right. The difference shows w
 - **The wheel** comes back to its speed, like a ball at the bottom of a bowl. It is **stable**.
 - **Our walk** gets further and further away, like a ball on top of a hill. It is not stable.
 
-A real robot is always a little wrong. So it must measure its error and correct it all the time, with feedback as in lecture 4.
+A real robot is always a little wrong. So it must measure its error and correct it all the time, with feedback as in <L to="lqr" />.
 
 <details>
 <summary>From one step to the next</summary>
@@ -341,6 +342,6 @@ Now all parts run together. Look from above:
 
 Raise **Time on one foot**. The body has more time to fall to the side, so it must sway further. Quick steps need less sway.
 
-This is only a plan. It does not check if the feet slip, or if the motors are strong enough. The knees even bend further here than the real robot allows. How to find the joint angles is lecture 6.
+This is only a plan. It does not check if the feet slip, or if the motors are strong enough. The knees even bend further here than the real robot allows. How to find the joint angles is <L to="reference-motion" />.
 
 </Section>

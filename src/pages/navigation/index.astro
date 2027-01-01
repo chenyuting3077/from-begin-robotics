@@ -10,7 +10,7 @@ import '../../styles/home.css';
 <h1>Robot navigation</h1>
 <p>Tell a robot "take me to the printer", and it drives there and stops in front of it. First it has to know where it cannot go, then how to go, and last where "the printer" is. The lectures are not written in order, so a lecture may point to one still to come.</p>
 <ul class="list">
-{navigationLectures.map((l, i) => <li>{l.slug ? <a href={link(`/navigation/${l.slug}/`)}><p class="no">Lecture {i + 1}</p><h3>{l.title}</h3><p>{l.summary}</p></a> : <div class="soon"><p class="no">Lecture {i + 1} · coming</p><h3>{l.title}</h3><p>{l.summary}</p></div>}</li>)}
+{navigationLectures.map((l, i) => <li>{!l.soon ? <a href={link(`/navigation/${l.slug}/`)}><p class="no">Lecture {i + 1}</p><h3>{l.title}</h3><p>{l.summary}</p></a> : <div class="soon"><p class="no">Lecture {i + 1} · coming</p><h3>{l.title}</h3><p>{l.summary}</p></div>}</li>)}
 </ul>
 </main>
 </Base>

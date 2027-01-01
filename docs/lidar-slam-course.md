@@ -12,7 +12,7 @@
 - **旋轉拆成兩講（2026-12-24 改）**：原本一講塞完矩陣、Euler 角、旋轉向量、Exp、⊕／⊖ 和四元數，學習者看不懂。對照十四講、Modern Robotics、MIT VNAV 等（[research/rotation-teaching.md](research/rotation-teaching.md)）後，改成先從 2D 講起、名詞放最後，拆成「朝向怎麼寫」與「旋轉怎麼加減」兩講，標題不放 SO(3)。
 - **旋轉向量放第 2 講結尾（2026-12-25 改）**：原本在第 3 講，第 3 講要一次教 Exp／Log、旋轉向量、⊕／⊖、so(3)，比第 2 講重很多；VNAV、Stachniss、十四講也把 axis-angle 和其他表示法放一起。第 3 講只說「上一講的旋轉向量就是那一步」。Euler 角仍排在 3D 矩陣之前，用它的失效引出矩陣，所以那節不寫 $R = R_z R_y R_x$，免得用到還沒定義的 3×3 矩陣。
 - **KF 分三處**：第 9 講 KF、EKF 當基礎；ESKF 和 IMU、GNSS 同在第 10–11 講，照高翔第 3 章，因為 ESKF 的預測步驟就是 IMU 運動學；IEKF 在第 16 講緊耦合 LIO。
-- **補四節而不另開講**：穩健核函數（第 8 講）、最近鄰搜尋（第 13 講）、deskew（第 15 講，高翔只在第 7 章鬆耦合 LIO 講一次原理）、回環偵測（第 14、18 講）；都是別人的講義有教、原本大綱漏掉的，比對見 [research/slam-course-outlines.md](research/slam-course-outlines.md)。
+- **補四節而不另開講**：穩健核函數（第 8 講）、最近鄰搜尋（第 13 講）、deskew（第 15 講，高翔只在第 7 章鬆耦合 LIO 講一次原理）、迴環偵測（第 14、18 講）；都是別人的講義有教、原本大綱漏掉的，比對見 [research/slam-course-outlines.md](research/slam-course-outlines.md)。
 - **ICP、NDT 跟 LiDAR 一起教**：原本放在理論；照高翔改到第 14 講（2D）與第 15 講（3D），先手寫 Gauss-Newton 再談現成工具。
 - **不教**：粒子濾波、FastSLAM、EKF-SLAM、gmapping、視覺 SLAM；第 1 講一句帶過粒子濾波。2D SLAM 原本不教，照高翔第 6 章加回第 14 講。
 - **狀態維度照 FAST-LIO2 論文的 24 維**，講到程式碼再說明官方實作是 23 維（重力在 S2）。
@@ -37,13 +37,13 @@
 
 | 講 | 內容 | 之後用在 | 狀態 |
 |---|---|---|---|
-| 1 | LiDAR 量到什麼、SLAM 在解什麼、odometry 和 SLAM 差在哪；待補 MAP 框架圖（狀態、量測、雜訊；前端／後端；濾波／最佳化）與前置知識（矩陣乘法與反矩陣、偏導數與鏈鎖律、複雜度與樹） | 全部 | 已上線（[頁面](../src/pages/lidar-slam/1-what-is-slam.astro)） |
-| 2 | 朝向怎麼寫下來：2D 航向角 → 2D 矩陣 → 3D 轉動順序有差 → Euler 角與 gimbal lock → 旋轉矩陣，命名 SO(3) → 旋轉向量 | 所有姿態 | 已完成（[頁面](../src/pages/lidar-slam/2-orientation.astro)）；標題改成 Writing down a rotation，和第 3 講 Changing a rotation a little 成對 |
-| 3 | 旋轉怎麼加減：矩陣不能直接相加 → 2D 單位圓上的 Exp／Log（359° 和 1° 的平均）→ Exp 把旋轉向量變成矩陣 → ⊕／⊖ → 命名 so(3)、Rodrigues | 每個估計器修正旋轉的方式 | 已完成（[頁面](../src/pages/lidar-slam/3-exp-and-log.astro)） |
-| 4 | 位姿：加上位置 ${}^{m}\mathbf{p} = R\,{}^{b}\mathbf{p} + \mathbf{t}$ → 一個矩陣 $T$，命名 SE(2)、SE(3) → 座標系串接與外參 ${}^{m}T_{b}\,{}^{b}T_{l}$、反運算；和高翔寫法的對照表 → 相對位姿 ${}^{1}T_{2}$、旋轉和平移分開修正 → 兩個位姿之間的內插，用一次掃描的變形預告 deskew | 第 11–18 講 | 初版完成（[頁面](../src/pages/lidar-slam/4-pose.astro)）；SE(2)、SE(3) 的 Log 留到第 17 講的 pose graph |
+| 1 | LiDAR 量到什麼、SLAM 在解什麼、odometry 和 SLAM 差在哪；待補 MAP 框架圖（狀態、量測、雜訊；前端／後端；濾波／最佳化）與前置知識（矩陣乘法與反矩陣、轉置與 $A P A^\top$ 這種兩邊夾的寫法（第 9 講的 $F_w Q F_w^\top$ 直接拿來用）、偏導數與鏈鎖律、複雜度與樹） | 全部 | 已上線（[頁面](../src/pages/lidar-slam/what-is-slam.astro)） |
+| 2 | 朝向怎麼寫下來：2D 航向角 → 2D 矩陣 → 3D 轉動順序有差 → Euler 角與 gimbal lock → 旋轉矩陣，命名 SO(3) → 旋轉向量 | 所有姿態 | 已完成（[頁面](../src/pages/lidar-slam/orientation.astro)）；標題改成 Writing down a rotation，和第 3 講 Changing a rotation a little 成對 |
+| 3 | 旋轉怎麼加減：矩陣不能直接相加 → 2D 單位圓上的 Exp／Log（359° 和 1° 的平均）→ Exp 把旋轉向量變成矩陣 → ⊕／⊖ → 命名 so(3)、Rodrigues | 每個估計器修正旋轉的方式 | 已完成（[頁面](../src/pages/lidar-slam/exp-and-log.astro)） |
+| 4 | 位姿：加上位置 ${}^{m}\mathbf{p} = R\,{}^{b}\mathbf{p} + \mathbf{t}$ → 一個矩陣 $T$，命名 SE(2)、SE(3) → 座標系串接與外參 ${}^{m}T_{b}\,{}^{b}T_{l}$、反運算；和高翔寫法的對照表 → 相對位姿 ${}^{1}T_{2}$、旋轉和平移分開修正 → 兩個位姿之間的內插，用一次掃描的變形預告 deskew | 第 11–18 講 | 初版完成（[頁面](../src/pages/lidar-slam/pose.astro)）；SE(2)、SE(3) 的 Log 留到第 17 講的 pose graph |
 | 5 | 運動學：$\dot R = R[\boldsymbol\omega]_\times$、Euler 積分（積分器連到 MuJoCo 第 2 講）、機體速度和世界速度不同 | 第 10–12 講 | 未開始 |
 | 6 | 對旋轉求導：右擾動、$\partial(R\mathbf{a})/\partial R$、adjoint $R\,\mathrm{Exp}(\boldsymbol\phi)R^\top = \mathrm{Exp}(R\boldsymbol\phi)$、$J_r$ 與小角度展開、BCH 一階 | 第 11、12、15、16 講 | 未開始 |
-| 7 | 機率與雜訊：高斯、共變異數的線性傳播、樣本均值與共變異數、Mahalanobis 距離與 χ² 門檻、資訊矩陣；高斯雜訊下 MAP 就是加權最小平方 | 第 10–18 講 | 未開始 |
+| 7 | 機率與雜訊：機率分布、條件機率與貝氏定理、概似、兩個高斯相乘（第 9 講直接拿來用，這講補上基礎）、高斯、共變異數的線性傳播、樣本均值與共變異數、Mahalanobis 距離與 χ² 門檻、資訊矩陣；高斯雜訊下 MAP 就是加權最小平方 | 第 10–18 講 | 未開始 |
 | 8 | 最小平方：線性齊次（特徵分解、SVD，擬合用）→ Gauss-Newton（Jacobian 的排法對照高翔）→ LM、穩健核函數 → 先驗因子、邊緣化與 Schur complement | 第 12–18 講 | 未開始 |
 | 9 | Bayes 到 KF、EKF；濾波是只留最新一刻的因子圖 | 第 11、16、17 講 | 未開始 |
 
@@ -57,11 +57,11 @@
 | 11 | 第 3 章後半 | GNSS、經緯度到 UTM 與 ENU；用 ESKF 做組合導航：推導、預測、更新、誤差重設；在這講引 Solà 說 ESKF 遠離 gimbal lock（第 2 講刪掉了這句引文，因為讀者還不認識 ESKF） | — | 未開始 |
 | 12 | 第 4 章 | 預積分；把第 11 講同一個組合導航改用圖最佳化解；濾波是只留最新一刻的因子圖 | LIO-SAM 的預積分 | 未開始 |
 | 13 | 第 5 章 | 點雲表示；最近鄰（暴力、體素、k-d tree、八元樹）；平面與直線擬合 | ikd-Tree（FAST-LIO2）、iVox（Faster-LIO） | 未開始 |
-| 14 | 第 6 章 | 2D：點對點、點對線 ICP、likelihood field（先手寫 Gauss-Newton）；佔據網格；子地圖；多解析度回環 | Cartographer | 未開始 |
+| 14 | 第 6 章 | 2D：點對點、點對線 ICP、likelihood field（先手寫 Gauss-Newton）；佔據網格；子地圖；多重解析度迴環閉合 | Cartographer | 未開始 |
 | 15 | 第 7 章 | 3D：多線 LiDAR；ICP 家族、NDT；直接法與特徵法里程計；退化；鬆耦合 LIO 與 deskew | LOAM、LeGO-LOAM、KISS-ICP | 未開始 |
 | 16 | 第 8 章 | FAST-LIO：背景（機械式與固態 LiDAR）、論文的三個問題與貢獻、系統架構、特徵點、去畸變、點到平面與點到邊緣、狀態維度大小的 Kalman gain；書的預積分版 LIO 不放這講，LIO-SAM 的預積分留在第 12 講 | FAST-LIO | 初稿（2026-12-26，第二個做）；只讀論文，沒讀第一版程式 |
 | 17 | 第 8 章 | FAST-LIO2：論文的四個問題與兩個新東西、改了哪幾塊、原始點取代特徵、只剩點到平面、ikd-Tree 與移動地圖、論文與程式差異 | FAST-LIO2 | 初稿（2026-12-26，從第 16 講拆出） |
-| 18 | 第 9 章 | 離線建圖：前端、關鍵幀、後端 pose graph 與離群值、回環偵測、地圖匯出 | FAST-LIO2 接上 pose graph 與回環 | 未開始 |
+| 18 | 第 9 章 | 離線建圖：前端、關鍵影格、後端 pose graph 與離群值、迴環偵測、地圖匯出 | FAST-LIO2 接上 pose graph 與迴環閉合 | 未開始 |
 | 19 | 第 10 章 | 在已知地圖上定位 | — | 未開始 |
 | 20 | — | 收尾：方法分類表，各方法放回框架圖 | 全部 | 未開始 |
 

@@ -1,7 +1,7 @@
 import { METHODS, type Method, type Vec } from './integrators';
-import { energyError, pendulum, type System } from './systems';
+import { energyError, leg } from './systems';
 
-export const DTS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1], END = 10;
+export const DTS = [0.001, 0.002, 0.005, 0.01, 0.02], END = 10;
 
 interface Run {
   x: Vec;
@@ -11,23 +11,23 @@ interface Run {
   dead: boolean;
 }
 
-/** The running simulation: one copy of the system per integrator. */
+/** The running simulation: one copy of the leg per method. */
 export const sim = {
-  system: pendulum as System,
-  dt: 0.01,
+  dt: 0.005,
   ticks: 0,
   owed: 0,
   e0: 0,
   runs: [] as Run[],
-  shown: new Set<Method>(),
+  /** The methods of the energy figure: Forward Euler and Backward Euler. */
+  shown: new Set<Method>([METHODS[0], METHODS[3]]),
 
   get time() { return this.ticks * this.dt; },
   get visible() { return METHODS.map((m, i) => ({ m, run: this.runs[i] })).filter(({ m }) => this.shown.has(m)); },
 
   restart() {
     this.ticks = this.owed = 0;
-    this.e0 = this.system.energy(this.system.x0);
-    this.runs = METHODS.map(() => ({ x: [...this.system.x0], worst: 0, log: [[0, 0]], dead: false }));
+    this.e0 = leg.energy(leg.x0);
+    this.runs = METHODS.map(() => ({ x: [...leg.x0], worst: 0, log: [[0, 0]], dead: false }));
   },
 
   /** Advances all integrators by the time that has passed. */
@@ -41,7 +41,7 @@ export const sim = {
     METHODS.forEach((m, i) => {
       const run = this.runs[i];
       if (run.dead) return;
-      const x = m.step(this.system.f, run.x, this.dt), e = x ? this.system.energy(x) - this.e0 : NaN;
+      const x = m.step(leg.f, run.x, this.dt), e = x ? leg.energy(x) - this.e0 : NaN;
       if (!x || !Number.isFinite(e) || Math.abs(e) > 1e6) { run.dead = true; return; }
       run.x = x;
       run.worst = Math.max(run.worst, Math.abs(e));

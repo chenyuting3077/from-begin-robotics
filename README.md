@@ -19,22 +19,22 @@ npm run dev
 
 ### Locomotion：雙足機器人控制
 
-- [mujoco/1-model-and-pd](https://chenyuting3077.github.io/from-begin-robotics/mujoco/1-model-and-pd/)：第 1 講，用 PD 控制讓輪式機器人的腿停在目標姿勢，再用 IMU 站起來
-- [mujoco/2-integrators](https://chenyuting3077.github.io/from-begin-robotics/mujoco/2-integrators/)：第 2 講，比較六種數值積分器的能量誤差、精度階數與 stiffness
-- [mujoco/3-optimization](https://chenyuting3077.github.io/from-begin-robotics/mujoco/3-optimization/)：第 3 講，用 KKT 條件與 Newton 法找出機器人站著不動的姿勢
-- [mujoco/4-lqr](https://chenyuting3077.github.io/from-begin-robotics/mujoco/4-lqr/)：第 4 講，用 LQR 算出回授，讓機器人被推也不倒
-- [mujoco/5-walking](https://chenyuting3077.github.io/from-begin-robotics/mujoco/5-walking/)：第 5 講，規劃雙足機器人什麼時候踏、踏在哪裡，以及身體怎麼跟著移動
-- [mujoco/6-reference-motion](https://chenyuting3077.github.io/from-begin-robotics/mujoco/6-reference-motion/)：第 6 講，用逆向運動學把走路規劃換成每個關節的角度，存成 reference motion
-- [mujoco/7-mpc](https://chenyuting3077.github.io/from-begin-robotics/mujoco/7-mpc/)：第 7 講，用 MPC 往前預測並遵守限制，讓機器人被推也不會滾下桌
-- [mujoco/9-rl](https://chenyuting3077.github.io/from-begin-robotics/mujoco/9-rl/)：第 9 講，不用模型，用 PPO 從試誤中學會讓倒單擺站穩，在瀏覽器裡就能訓練
+- [mujoco/model-and-pd](https://chenyuting3077.github.io/from-begin-robotics/mujoco/model-and-pd/)：第 1 講，用 PD 控制讓輪式機器人的腿停在目標姿勢，再用 IMU 站起來
+- [mujoco/integrators](https://chenyuting3077.github.io/from-begin-robotics/mujoco/integrators/)：第 2 講，用數值積分解釋時間步長變長時腿為什麼會抖動，並修好它
+- [mujoco/optimization](https://chenyuting3077.github.io/from-begin-robotics/mujoco/optimization/)：第 3 講，用 KKT 條件與 Newton 法找出機器人站著不動的姿勢
+- [mujoco/lqr](https://chenyuting3077.github.io/from-begin-robotics/mujoco/lqr/)：第 4 講，用 LQR 算出回授，讓機器人被推也不倒
+- [mujoco/walking](https://chenyuting3077.github.io/from-begin-robotics/mujoco/walking/)：第 5 講，規劃雙足機器人什麼時候踏、踏在哪裡，以及身體怎麼跟著移動
+- [mujoco/reference-motion](https://chenyuting3077.github.io/from-begin-robotics/mujoco/reference-motion/)：第 6 講，用逆向運動學把走路規劃換成每個關節的角度，存成 reference motion
+- [mujoco/mpc](https://chenyuting3077.github.io/from-begin-robotics/mujoco/mpc/)：第 7 講，用 MPC 往前預測並遵守限制，讓機器人被推也不會滾下桌
+- [mujoco/rl](https://chenyuting3077.github.io/from-begin-robotics/mujoco/rl/)：第 9 講，不用模型，用 PPO 從試誤中學會讓倒單擺站穩，在瀏覽器裡就能訓練
 
 ### Computer Vision：3D Gaussian Splatting
 
-- [3dgs/1-overview](https://chenyuting3077.github.io/from-begin-robotics/3dgs/1-overview/)：第 1 講，照論文 Fig. 2 走一遍整條 pipeline：頂端流程列標出讀到哪一步，開頭拖動新相機圖解 novel-view synthesis，接著拖動視角比較點、沿光線查詢（NeRF 的做法，在 worker 裡算）與 splatting 跟不跟得上，再以橢球顯示 3DGS 場景並 rasterize 進相機，看 3D Gaussian 變成 2D splat，之後右側用 2D 版本操作每一步，並在瀏覽器裡擬合一張圖（[版面取捨](docs/lecture-layout.md)）
+- [3dgs/overview](https://chenyuting3077.github.io/from-begin-robotics/3dgs/overview/)：第 1 講，照論文 Fig. 2 走一遍整條 pipeline：頂端流程列標出讀到哪一步，開頭拖動新相機圖解 novel-view synthesis，接著拖動視角比較點、沿光線查詢（NeRF 的做法，在 worker 裡算）與 splatting 跟不跟得上，再以橢球顯示 3DGS 場景並 rasterize 進相機，看 3D Gaussian 變成 2D splat，之後右側用 2D 版本操作每一步，並在瀏覽器裡擬合一張圖（[版面取捨](docs/lecture-layout.md)）
 
 ### Navigation：機器人導航
 
-- [navigation/2-nvblox](https://chenyuting3077.github.io/from-begin-robotics/navigation/2-nvblox/)：第 2 講，用 nvblox 把深度影像變成 costmap 上的障礙物，讓路徑繞過舊地圖上沒有的椅子
+- [navigation/nvblox](https://chenyuting3077.github.io/from-begin-robotics/navigation/nvblox/)：第 2 講，用 nvblox 把深度影像變成 costmap 上的障礙物，讓路徑繞過舊地圖上沒有的椅子
 
 ### 硬體
 

@@ -1,7 +1,7 @@
 /* figures of the optimization lecture */
 .stack{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
 #charts{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
-#robotFig{height:190px;margin-top:6px}
+#robotFig{height:200px;margin-top:6px}
 #terrain{position:relative;flex:1;min-height:0;margin:0 -18px;cursor:grab;touch-action:none}
 #terrain.above{cursor:default}
 #terrain canvas,#terrain svg{position:absolute;inset:0;width:100%;height:100%}
@@ -14,3 +14,21 @@
 .slider output{min-width:5ch;text-align:right}
 #conditionPanel .slider output{min-width:9ch}
 @container (max-width:540px){#charts{grid-template-columns:1fr}#robotFig{height:120px}}
+.tag.gap{border-color:var(--constraint);color:var(--flat)}
+#robotSolve{padding:0 18px;min-height:0}
+#robotPanel>.slider{padding:0 18px;font-size:15px}
+#robotNow.g{color:var(--g)}
+#robotPanel .legend{display:block}
+.tag.ghost{border-color:#777;color:#c4c4c4}
+.meaning p{margin:0;font-size:13px;color:var(--mute)}
+.meaning ul{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:10px;margin:8px 0 0;padding:0 0 12px;list-style:none;border-bottom:1px solid var(--line)}
+.meaning li{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:13px;line-height:1.45;color:var(--mute)}
+.meaning li::before{content:none}
+.meaning svg{flex:none;width:26px;height:26px}
+.meaning b{display:block;color:#fff;font-weight:600}
+.panel .flow text,#terrain text{paint-order:stroke;stroke:#111;stroke-width:4px;stroke-linejoin:round}
+.panel .flow .c,#terrain .c{fill:var(--constraint)}
+.panel .flow .f{fill:var(--flat)}
+.panel .flow .gauss{fill:var(--gauss)}
+.panel .flow .newton{fill:var(--newton)}
+#searchPanel table,#newtonPanel table{table-layout:fixed}

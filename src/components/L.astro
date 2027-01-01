@@ -1,12 +1,13 @@
 ---
-/** A mention of another lecture of the same course: a link once that lecture has a page, plain text before. Usage: <L n={3} />, or <L n={4}>Lecture 4</L> for other wording. */
-import { courses } from '../lib/lectures';
+/** A mention of another lecture of the same course by its slug, numbered from its place in the list: a link once it has a page, plain text before. Usage: <L to="kalman-filter" />, <L to="lqr" cap /> to start a sentence, <L to="mpc" bare /> for the number alone. */
+import { courses, num } from '../lib/lectures';
 import { link } from '../lib/link';
-interface Props { n: number }
-const { n } = Astro.props;
+interface Props { to: string; cap?: boolean; bare?: boolean }
+const { to, cap, bare } = Astro.props;
 const path = Astro.url.pathname, zh = /\/zh\//.test(path);
 const [, course = ''] = path.match(/([^/]+)\/[^/]+\/?$/) ?? [];
-const slug = courses[course]?.[n - 1]?.slug;
-const text = Astro.slots.has('default') ? await Astro.slots.render('default') : zh ? `第 ${n} 講` : `lecture ${n}`;
+const n = num(course, to);
+const { soon, zh: translated } = courses[course][n - 1];
+const text = bare ? `${n}` : zh ? `第 ${n} 講` : `${cap ? 'Lecture' : 'lecture'} ${n}`;
 ---
-{slug ? <a href={link(`/${course}/${slug}/`)} set:html={text} /> : <Fragment set:html={text} />}
+{soon ? text : <a href={link(`${zh && translated ? '/zh' : ''}/${course}/${to}/`)}>{text}</a>}

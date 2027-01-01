@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/integrators/Stage.astro';
+import Text from '../../../lectures/integrators/text.zh.mdx';
+---
+<Lecture title="數值積分：腿為什麼會抖動" lang="zh" other="/mujoco/integrators/" lead="要控制機器人，就要能預測它接下來的動作。動力學模型只給出現在的加速度，之後的角度與速度要靠數值積分一步一步算出來。時間步長越長，計算越快，但是步長太長時，預測會出錯，機器人的腿會開始抖動。本講找出原因並修好它，模擬直接在本頁執行。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講改編自 <a href="https://github.com/morrisx28">morrisx28</a> 的 <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo 課程</a><a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/lecture2">第 2 講</a>。積分法、能量測試與 <a href="https://github.com/morrisx28/mujoco_course/blob/53f7390/robot/pineapple_v0/bipedwheel.xml">pineapple_v0 模型</a>取自該課程，兩台機器人的對照、輪子的例子與修正方法是我們增加的內容。文字、圖與程式碼都是我們自己寫的。本頁與原課程無關。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>

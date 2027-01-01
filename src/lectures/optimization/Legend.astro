@@ -1,7 +1,9 @@
 ---
 /** Names the two lines of a convergence plot. `full` and `gauss` are the ids of their step counts. */
-interface Props { full: string; gauss: string }
-const { full, gauss } = Astro.props;
+import { t, type Lang } from '../../lib/i18n';
+import { GAUSS, NEWTON } from './colors';
+interface Props { full: string; gauss: string; lang?: Lang }
+const { full, gauss, lang = 'en' } = Astro.props;
 ---
-<span class="legend"><i style="--c:#e0662f" />Full Newton <b id={full} /></span>
-<span class="legend"><i style="--c:#4a8fe7" />Gauss-Newton <b id={gauss} /></span>
+<span class="legend"><i style={`--c:${NEWTON}`} />{t('Full Newton', lang)} <b id={full} /></span>
+<span class="legend"><i style={`--c:${GAUSS};border-top-style:dashed`} />{t('Gauss-Newton', lang)} <b id={gauss} /></span>

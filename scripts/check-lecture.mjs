@@ -23,10 +23,12 @@ const bannedIn = (text) => banned.filter((w) => text.includes(w));
 
 if (src) {
   const CJK = '[\\u4e00-\\u9fff]';
-  const strip = (l) => l.replace(/\$[^$\n]*\$/g, 'M').replace(/<L n=\{\d+\}\s*\/>/g, '第 9 講').replace(/<[^>]+>/g, '');
+  const strip = (l) => l.replace(/\$[^$\n]*\$/g, 'M').replace(/<L to="[^"]+"[^>]*\/>/g, src.endsWith('.zh.mdx') ? '第 9 講' : 'lecture 9').replace(/<[^>]+>/g, '');
   readFileSync(src, 'utf8').split('\n').forEach((line, i) => {
     if (/^(import |\$\$|\\|&|\|)/.test(line.trim())) return;
     const s = strip(line), at = `${src}:${i + 1}`;
+    // numbers come from the order in src/lib/lectures.ts, so inserting a lecture renumbers every mention
+    for (const m of line.replace(/\$[^$\n]*\$/g, 'M').matchAll(/[Ll]ectures? \d+|第 ?\d+ ?講/g)) report('lecture number typed by hand, use <L to="slug" />', `${at} ${m[0]}`);
     for (const w of bannedIn(s)) report('word the glossary avoids', `${at} ${w}`);
     for (const m of s.matchAll(new RegExp(`${CJK}[A-Za-z0-9]|[A-Za-z0-9]${CJK}`, 'g'))) report('no space between Chinese and Latin', `${at} …${s.slice(Math.max(0, m.index - 6), m.index + 8)}…`);
     for (const m of s.matchAll(new RegExp(`${CJK}[,;:!?]|[,;:!?]${CJK}`, 'g'))) report('half-width punctuation in Chinese', `${at} …${s.slice(Math.max(0, m.index - 6), m.index + 8)}…`);

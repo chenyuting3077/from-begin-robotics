@@ -1,8 +1,8 @@
 /** The cost of the small problem as a landscape that can be seen from the side and from above. */
 import * as THREE from 'three';
-import { GREEN } from '../../lib/colors';
+import { ASIDE, CONSTRAINT, GUESS, SOLUTION } from './colors';
 import type { Point } from '../../lib/svg';
-import { LEVELS, contours, cost } from './circlePlot';
+import { LEVELS, LOWEST, contours, cost } from './circlePlot';
 import { RADIUS } from './problems';
 
 /** Size of the map drawing, and its pixels per unit. The camera uses the same scale, so both line up from above. */
@@ -17,7 +17,7 @@ const onSurface = (x: number, y: number, lift = 0) => new THREE.Vector3(x, y, HE
 
 function buildSurface() {
   const geometry = new THREE.RingGeometry(0, REACH, 96, 48).translate(...CENTRE, 0), at = geometry.attributes.position, colors: number[] = [];
-  const low = new THREE.Color(0x1c2a12), high = new THREE.Color(0x4c5157), mixed = new THREE.Color();
+  const low = new THREE.Color(0x202327), high = new THREE.Color(0x4c5157), mixed = new THREE.Color();
   for (let i = 0; i < at.count; i++) {
     const c = cost(at.getX(i), at.getY(i));
     at.setZ(i, HEIGHT * c);
@@ -41,7 +41,7 @@ function buildWall() {
   }
   const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  const wall = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x6f7a68, roughness: 1 }));
+  const wall = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x70747a, roughness: 1 }));
   wall.castShadow = true;
   return wall;
 }
@@ -82,9 +82,12 @@ export function createTerrain(box: HTMLElement, map: SVGSVGElement) {
     scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points), lines));
   });
   const ring = Array.from({ length: 120 }, (_, i) => (i / 60) * Math.PI).map(a => onSurface(RADIUS * Math.cos(a), RADIUS * Math.sin(a)));
-  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 240, 0.009, 10, true), new THREE.MeshBasicMaterial({ color: 0x4a8fe7 })));
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 240, 0.009, 10, true), new THREE.MeshBasicMaterial({ color: CONSTRAINT })));
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.035, 32, 20), new THREE.MeshStandardMaterial({ roughness: 0.4, emissiveIntensity: 0.45 }));
   scene.add(ball);
+  const lowest = new THREE.Mesh(new THREE.SphereGeometry(0.02, 24, 16), new THREE.MeshBasicMaterial({ color: ASIDE }));
+  lowest.position.copy(onSurface(LOWEST[0], LOWEST[1], 0.015));
+  scene.add(lowest);
 
   let turn = 0, goal = 0, dirty = true;
   const side = { ...SIDE }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -100,7 +103,7 @@ export function createTerrain(box: HTMLElement, map: SVGSVGElement) {
   return {
     place([x, y]: number[], solved: boolean) {
       ball.position.copy(onSurface(x, y, 0.03));
-      ball.material.color.set(solved ? GREEN : '#fff');
+      ball.material.color.set(solved ? SOLUTION : GUESS);
       ball.material.emissive.copy(ball.material.color);
       dirty = true;
     },
@@ -130,7 +133,7 @@ export function createTerrain(box: HTMLElement, map: SVGSVGElement) {
       camera.updateProjectionMatrix();
       const shown = Math.max(0, (turn - 0.85) / 0.15);
       map.style.opacity = String(shown);
-      ball.visible = shown < 1;
+      ball.visible = lowest.visible = shown < 1;
       // bright enough to show the relief from the side, dark enough for the arrows from above
       surface.material.color.setScalar(mix(2.6, 1, t));
       grid.material.opacity = 0.3 * (1 - t);

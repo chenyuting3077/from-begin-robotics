@@ -1,0 +1,13 @@
+---
+/** The Chinese side of ../../[course]/[old].astro, for the lectures that have a Chinese page. */
+import { courses } from '../../../lib/lectures';
+import { link } from '../../../lib/link';
+export function getStaticPaths() {
+  const pages = Object.keys(import.meta.glob('/src/pages/zh/*/*.astro'));
+  return Object.entries(courses).flatMap(([course, list]) => list.filter(({ slug }) => pages.includes(`/src/pages/zh/${course}/${slug}.astro`))
+    .flatMap(({ slug, was = [] }) => was.map((old) => ({ params: { course, old }, props: { to: `/zh/${course}/${slug}/` } }))));
+}
+const to = link(Astro.props.to);
+---
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8" /><title>已搬移</title><meta name="robots" content="noindex" /><link rel="canonical" href={to} /><meta http-equiv="refresh" content={`0;url=${to}`} /></head><body><a href={to}>這一講的網址已更改。</a></body></html>

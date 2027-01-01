@@ -1,10 +1,11 @@
 import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
 
 <Section step={1}>
 
 ## 1. The goal
 
-Lecture 5 planned the walk: where the body is, and where the feet are, at every moment.
+<L to="walking" cap /> planned the walk: where the body is, and where the feet are, at every moment.
 
 But no motor of the robot moves a foot. A motor turns one joint. So the plan must become angles, like those in the figure:
 
@@ -190,7 +191,7 @@ $$
 \Delta q = (J^T J + \lambda^2 I)^{-1} J^T e
 $$
 
-$I$ is the identity matrix. This $\lambda$ is not the multiplier of lecture 3. It only shares the letter.
+$I$ is the identity matrix. This $\lambda$ is not the multiplier of <L to="optimization" />. It only shares the letter.
 
 </details>
 
@@ -249,7 +250,7 @@ Lower **Lift** until the walk is possible.
 Check two more things before you use a motion:
 
 - **The plan**: how far are the feet and the body from their planned places?
-- **The push**: does the ZMP stay inside the feet on the ground, as in lecture 5?
+- **The push**: does the ZMP stay inside the feet on the ground, as in <L to="walking" />?
 
 </Section>
 
@@ -319,6 +320,6 @@ The course saves this as a JSON file, with the names of the joints and where eac
 
 This recording is the **reference motion**: how the walk should look. It is not a controller. In this figure nothing can fall, because there are no forces.
 
-To follow it, a robot needs a controller. Lecture 7 builds one that looks ahead.
+To follow it, a robot needs a controller. <L to="mpc" cap /> builds one that looks ahead.
 
 </Section>

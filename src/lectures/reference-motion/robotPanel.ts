@@ -1,4 +1,5 @@
 /** Sections 1, 8, 9 and 11: the robot in 3D with its joint angles or goals, the angles against time, and the saved frames. */
+import { num } from '../../lib/lectures';
 import type { Object3D } from 'three';
 import { axes, canvas, disc, path, segment, type Box } from '../../lib/canvas';
 import { BLUE, GREEN, GREY, ORANGE, WHITE } from '../../lib/colors';
@@ -84,7 +85,7 @@ export function createRobotPanel() {
     open(next: Mode) {
       mode = next;
       $('whole').hidden = mode !== 'whole'; $('saved').hidden = mode !== 'saved';
-      $('viewTitle').textContent = mode === 'saved' ? 'The saved motion, one frame at a time' : mode === 'whole' ? 'Only the planned angles: no motors, no gravity' : 'The walk of lecture 5, at a quarter of the real speed';
+      $('viewTitle').textContent = mode === 'saved' ? 'The saved motion, one frame at a time' : mode === 'whole' ? 'Only the planned angles: no motors, no gravity' : `The walk of lecture ${num('mujoco', 'walking')}, at a quarter of the real speed`;
       showTags();
       play(false);
       if (mode === 'saved') showFrame();
