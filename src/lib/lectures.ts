@@ -53,7 +53,6 @@ export const navigationLectures: Lecture[] = [
   { slug: 'costmap', soon: true, title: 'The costmap', summary: 'Why a path should keep off the walls, and how much.' },
   { slug: 'a-star', soon: true, title: 'A*', summary: 'Finding a way across the map without searching all of it.' },
   { slug: 'mppi', soon: true, title: 'MPPI', summary: 'From a path to the next speed command: try many, keep the good ones.' },
-  { slug: 'swerve-drive', soon: true, title: 'Four wheels that steer', summary: 'The wheels have to turn before the robot can change direction.' },
   { slug: 'behavior-tree', soon: true, title: 'The behavior tree', summary: 'Who decides when to plan again, and what to do when the way is blocked.' },
 ];
 
