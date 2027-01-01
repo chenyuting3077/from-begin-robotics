@@ -20,14 +20,16 @@ const W = 180, H = 158, half = W / 2, X = (c: number) => c * 212;
 /** Rows A and B, the row of C and D, rows E and F, and the middle rows between A and B and between E and F. */
 const A = 40, B = 262, C = 524, E = 800, F = 1022, AB = (A + B) / 2, EF = (E + F) / 2, TURN1 = 456, TURN2 = 724;
 const at: [number, number][] = [[0, AB], [1, A], [2, A], [3, A], [4, A], [5, A], [1, B], [2, B], [3, B], [0, C], [1, C], [2, C], [3, C], [4, C], [5, C], [0, EF], [1, EF], [2, E], [3, E], [4, E], [2, F], [3, F]];
+/** The note as an end of an arrow. */
+const TOOLS = 101;
 const mid = (y: number) => y + H / 2;
 const across = (a: number): [number, number, string] => { const [c, y] = at[a - 1]; return [a, a + 1, `M${X(c) + W} ${mid(y)}H${X(c + 1)}`]; };
 const bend = (a: number, b: number, c: number, y: number, Y: number): [number, number, string] => { const x = X(c) + W, x1 = X(c + 1), m = (x + x1) / 2; return [a, b, `M${x} ${mid(y)}C${m} ${mid(y)} ${m} ${mid(Y)} ${x1} ${mid(Y)}`]; };
 const edges = [
   ...[2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 16, 18, 19, 21].map(across),
   bend(1, 2, 0, AB, A), bend(1, 7, 0, AB, B), bend(17, 18, 1, EF, E), bend(17, 21, 1, EF, F),
-  [6, 10, `M${X(5) + half} ${A + H}V${TURN1}H${half}V${C}`], [9, 10, `M${X(3) + half} ${B + H}V${TURN1}H${half}V${C}`],
-  [15, 16, `M${X(5) + half} ${C + H}V${TURN2}H${half}V${EF}`],
+  [6, TOOLS, `M${X(5) + half} ${A + H}V${B}`], [9, TOOLS, `M${X(3) + W} ${mid(B)}H${X(4)}`],
+  [TOOLS, 10, `M${X(4) + W} ${B + H}V${TURN1}H${half}V${C}`], [15, 16, `M${X(5) + half} ${C + H}V${TURN2}H${half}V${EF}`],
 ] as [number, number, string][];
 /** First and last column, row, and where the name starts. */
 const roads: [number, number, number, number, [string, string]][] = [
@@ -43,22 +45,22 @@ const roads: [number, number, number, number, [string, string]][] = [
 <img src={cover.src} alt={T(['A robot in a corridor, and the points its LiDAR measures', '走廊中的機器人，以及光達量到的點'])} /></header>
 <svg class="map" viewBox={`-14 0 1268 ${F + H + 16}`} role="group" aria-label={T(['Map of the course', '課程路線圖'])}>
   <defs><marker id="mapTip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke" /></marker></defs>
-  <text class="part" x="0" y={A - 8}>{T(['Foundations', '基礎'])}</text>
   {roads.map(([a, b, y, x, name]) => <><rect class="road" x={X(a) - 12} y={y - 36} width={X(b) - X(a) + W + 24} height={H + 48} rx="18" /><text class="roadName" x={x} y={y - 13}>{T(name)}</text></>)}
   <text class="roadName" x={half + 14} y={EF - 13}>{T(['C + D: tightly coupled', 'C + D：緊耦合'])}</text>
+  <foreignObject x={X(4)} y={B} width={X(1) + W} height={H}><div class="note box tag" data-with="6 9 10"><b>{T(['Foundations done', '基礎完成'])}</b></div></foreignObject>
   {edges.map(([a, b, d]) => <path class="edge" data-a={a} data-b={b} d={d} marker-end="url(#mapTip)" />)}
   {stops.map(s => { const [c, y] = at[s.n - 1]; return (
     <a class:list={['node', { soon: s.soon }]} data-n={s.n} href={href(s)} tabindex="0" {...{ transform: `translate(${X(c)} ${y})` }}>
       <rect width={W} height={H} rx="14" /><svg x="30" y="8" width="120" height="75" viewBox="0 0 160 100"><Fragment set:html={art[s.n - 1]} /></svg>
-      <text class="no" x="14" y="104">{s.n}{note(s)}</text><text class="name" x="14" y="125">{T(s.name)}</text><text class="ask" x="14" y="145">{T(s.ask)}</text>
+      <text class="no" x="14" y="104">{s.n}{note(s)}</text><text class="name" x="14" y="125">{T(s.name)}</text><text class="ask" x="14" y="145">{T(s.sub)}</text>
     </a>); })}
 </svg>
 <div class="duty stack" aria-live="polite">
   {stops.map(s => <dl data-n={s.n}><div><dt>{T(['Why you need it', '為什麼需要'])}</dt><dd>{T(s.why)}</dd></div><div><dt>{T(['What it covers', '內容'])}</dt><dd>{s.covers}</dd></div><div><dt>{T(['You leave with', '學完得到'])}</dt><dd>{T(s.gives)}</dd></div></dl>)}
 </div>
 <style>
-  .part{fill:#fff;font-size:24px;font-weight:700}
   .roadName{fill:#fff;font-size:15px;font-weight:700}
+  .box{padding:16px;border:2px solid #666;border-radius:14px}.box b{margin:0;font-size:20px;text-align:center}
   /* the map is taller than a screen, so the text stays in sight while the top rows are pointed at */
   .stack{display:grid;position:sticky;bottom:12px}.stack dl{grid-area:1/1;grid-template-columns:1fr 1.5fr 1fr;visibility:hidden}.stack dl.on{visibility:visible}
   .mute{max-width:70ch}
@@ -66,10 +68,11 @@ const roads: [number, number, number, number, [string, string]][] = [
 </style>
 <script>
   const all = (s: string) => [...document.querySelectorAll<HTMLElement | SVGElement>(s)];
-  const nodes = all('.node'), edges = all('.edge'), texts = all('.stack dl'), map = document.querySelector('.map')!;
+  const nodes = all('.node'), edges = all('.edge'), tags = all('.tag'), texts = all('.stack dl'), map = document.querySelector('.map')!;
   const show = (n: string) => {
     for (const e of [...nodes, ...texts]) e.classList.toggle('on', e.dataset.n === n);
     for (const e of edges) e.classList.toggle('on', e.dataset.a === n || e.dataset.b === n);
+    for (const e of tags) e.classList.toggle('on', e.dataset.with!.split(' ').includes(n));
   };
   for (const e of nodes) {
     for (const type of ['pointerenter', 'focus']) e.addEventListener(type, () => { show(e.dataset.n!); map.classList.add('dim'); });
