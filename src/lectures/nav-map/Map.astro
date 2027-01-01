@@ -7,6 +7,7 @@ import { duties } from './data';
 import { art } from './art';
 import { t, type Lang } from '../../lib/i18n';
 import './zh';
+import '../../styles/courseMap.css';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
 const T = (en: string) => t(en, lang);
@@ -54,24 +55,6 @@ const notes: [number, string, string][] = [[0, 'What does it need to know?', 'Wh
 <ol class="small">
 {stops.map(s => <li><a href={href(s)}><b>{no(s)}{s.extra ? ': ' : '. '}{T(s.title)}{note(s)}</b><span>{T(s.ask)}</span>{T(s.why)}</a></li>)}
 </ol>
-<style>
-  header{display:grid;grid-template-columns:1fr 400px;gap:40px;align-items:center;margin-top:-4px}header img{width:100%;border-radius:16px}
-  .goal{font-size:28px;line-height:1.35;max-width:30ch;color:#fff}.goal b{display:block;margin-bottom:6px;font-size:18px;color:var(--g)}.mute{color:var(--mute)}
-  .map{display:block;width:100%;margin-top:24px;overflow:visible}
-  .stage{fill:var(--mute);font-size:14px;font-weight:600}
-  .edge{fill:none;stroke:#666;stroke-width:2.5}.edge.again,.edge.aside{stroke-dasharray:6 6}.edge.on{stroke:var(--g)}
-  .node{cursor:pointer;outline:none}.node rect:first-child{transition:stroke .15s;fill:var(--bg2);stroke:var(--line);stroke-width:2}
-  .node.soon>rect{stroke-dasharray:7 6;stroke:#666}.node.on>rect{stroke:var(--g)}
-  .no{fill:var(--g);font-size:14px;font-weight:700}.name{fill:#fff;font-size:16px;font-weight:700}.ask{fill:#c4c4c4;font-size:13.5px}
-  .note{height:100%;display:flex;flex-direction:column;justify-content:center;padding-right:16px;font-size:16px;line-height:1.4;color:#d9d9d9}.note b{display:block;margin-bottom:8px;color:#fff;font-size:20px;line-height:1.35}
-  .goalBox{fill:none;stroke:var(--g);stroke-width:2}
-  .node,.edge,.tag{transition:opacity .15s,stroke .15s}.dim :is(.node,.edge,.tag):not(.on){opacity:.25}
-  .road{fill:#fff;fill-opacity:.06}
-  .duty{margin-top:24px;padding:18px 24px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);min-height:136px}
-  dl{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:0}dt{color:var(--g);font-size:14px;font-weight:600}dd{margin:4px 0 0;font-size:16px;line-height:1.45}
-  .small{display:none;list-style:none;margin:24px 0 0;padding:0}.small a{display:block;padding:16px 18px;margin-bottom:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);color:#d9d9d9;text-decoration:none}.small b,.small span{display:block}.small b{color:#fff}.small span{color:var(--g)}
-  @media(max-width:699px){.map,.duty{display:none}.small{display:block}header{grid-template-columns:1fr;gap:16px}.goal{font-size:20px}}
-</style>
 <script>
   import { $ } from '../../lib/dom';
   import { duties } from './data';
