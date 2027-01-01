@@ -43,7 +43,7 @@ const roads: [number, number, number, number, [string, string]][] = [
 <img src={cover.src} alt={T(['A robot in a corridor, and the points its LiDAR measures', '走廊中的機器人，以及光達量到的點'])} /></header>
 <svg class="map" viewBox={`-14 0 1268 ${F + H + 16}`} role="group" aria-label={T(['Map of the course', '課程路線圖'])}>
   <defs><marker id="mapTip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke" /></marker></defs>
-  <rect class="basics" x={X(1) - 20} y={A - 44} width={X(4) + W + 40} height={B + H + 24 - A + 36} rx="24" /><text class="basicsName" x={X(4)} y={mid(B) + 9}>{T(['Foundations', '基礎'])}</text>
+  <text class="part" x="0" y={A - 8}>{T(['Foundations', '基礎'])}</text>
   {roads.map(([a, b, y, x, name]) => <><rect class="road" x={X(a) - 12} y={y - 36} width={X(b) - X(a) + W + 24} height={H + 48} rx="18" /><text class="roadName" x={x} y={y - 13}>{T(name)}</text></>)}
   <text class="roadName" x={half + 14} y={EF - 13}>{T(['C + D: tightly coupled', 'C + D：緊耦合'])}</text>
   {edges.map(([a, b, d]) => <path class="edge" data-a={a} data-b={b} d={d} marker-end="url(#mapTip)" />)}
@@ -57,7 +57,7 @@ const roads: [number, number, number, number, [string, string]][] = [
   {stops.map(s => <dl data-n={s.n}><div><dt>{T(['Why you need it', '為什麼需要'])}</dt><dd>{T(s.why)}</dd></div><div><dt>{T(['What it covers', '內容'])}</dt><dd>{s.covers}</dd></div><div><dt>{T(['You leave with', '學完得到'])}</dt><dd>{T(s.gives)}</dd></div></dl>)}
 </div>
 <style>
-  .basics{fill:none;stroke:#555;stroke-width:2}.basicsName{fill:#fff;font-size:26px;font-weight:700}
+  .part{fill:#fff;font-size:24px;font-weight:700}
   .roadName{fill:#fff;font-size:15px;font-weight:700}
   /* the map is taller than a screen, so the text stays in sight while the top rows are pointed at */
   .stack{display:grid;position:sticky;bottom:12px}.stack dl{grid-area:1/1;grid-template-columns:1fr 1.5fr 1fr;visibility:hidden}.stack dl.on{visibility:visible}
