@@ -15,6 +15,8 @@ const [, course = '', slug] = Astro.url.pathname.match(/([^/]+)\/([^/]+)\/?$/) ?
 const home = zh && zhCourses.includes(course);
 // the pager skips lectures still to come but keeps every lecture's number
 const built = (courses[course] ?? []).map((l, i) => ({ ...l, n: i + 1 })).filter(l => !l.soon);
+/** What the pager calls a lecture. */
+const name = (l: typeof built[number]) => zh ? `${l.extra ? '補充' : `第 ${l.n} 講`}：${t(l.title, lang)}${l.zh ? '' : '（英文）'}` : `${l.extra ? 'Extra' : `Lecture ${l.n}`}: ${l.title}`;
 const k = built.findIndex(l => l.slug === slug), prev = k > 0 ? built[k - 1] : undefined, next = k >= 0 ? built[k + 1] : undefined;
 ---
 <Base title={title} description={lead} lang={lang}>
@@ -32,8 +34,8 @@ const k = built.findIndex(l => l.slug === slug), prev = k > 0 ? built[k - 1] : u
   {other && <a class="lang" href={link(other)} hreflang={zh ? 'en' : 'zh-Hant-TW'} title={zh ? 'Read this lecture in English' : '切換到中文版'} aria-label={zh ? 'English' : '中文'}>{zh ? 'EN' : '中'}</a>}
   <div id="tip" hidden></div>
   <nav class="pager">
-    {prev && <a href={link(`${zh && prev.zh ? '/zh' : ''}/${course}/${prev.slug}/`)}>← {zh ? `第 ${prev.n} 講：${t(prev.title, lang)}${prev.zh ? '' : '（英文）'}` : `Lecture ${prev.n}: ${prev.title}`}</a>}
-    {next && <a class="next" href={link(`${zh && next.zh ? '/zh' : ''}/${course}/${next.slug}/`)}>{zh ? `第 ${next.n} 講：${t(next.title, lang)}${next.zh ? '' : '（英文）'}` : `Lecture ${next.n}: ${next.title}`} →</a>}
+    {prev && <a href={link(`${zh && prev.zh ? '/zh' : ''}/${course}/${prev.slug}/`)}>← {name(prev)}</a>}
+    {next && <a class="next" href={link(`${zh && next.zh ? '/zh' : ''}/${course}/${next.slug}/`)}>{name(next)} →</a>}
   </nav>
   <footer><p class="mute"><slot name="credit" /></p></footer>
 </Base>

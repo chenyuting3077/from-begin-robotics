@@ -3,71 +3,68 @@
 import { link } from '../../lib/link';
 import { navigationLectures } from '../../lib/lectures';
 import cover from '../../assets/covers/navigation.webp';
-import { duties, NAV2 } from './data';
+import { duties } from './data';
 import { art } from './art';
 import { t, type Lang } from '../../lib/i18n';
 import './zh';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
 const T = (en: string) => t(en, lang);
-type Stop = { slug: string; soon?: true; zh?: boolean };
+type Stop = { slug: string; soon?: true; zh?: boolean; extra?: true; n: number };
 /** A lecture without a Chinese page opens in English. */
 const href = ({ slug, soon, zh }: Stop) => soon ? undefined : link(`${lang === 'zh' && zh ? '/zh' : ''}/navigation/${slug}/`);
 const note = ({ soon }: Stop) => !soon ? '' : ` · ${T('planned')}`;
+const no = ({ extra, n }: Stop) => extra ? T('Extra') : n;
 const stops = navigationLectures.map((l, i) => ({ ...l, ...duties[i], n: i + 1 }));
 const W = 220, H = 168, X = (c: number) => c * 255, Y = [34, 296], mid = (r: number) => Y[r] + H / 2;
 /** Column and row of each lecture; column 0 holds the question of the row. */
-const at: Record<number, [number, number]> = { 1: [1, 0], 2: [2, 0], 3: [3, 0], 4: [4, 0], 5: [1, 1], 6: [2, 1], 7: [3, 1], 8: [4, 1] };
+const at: Record<number, [number, number]> = { 1: [1, 0], 2: [2, 0], 3: [3, 0], 4: [1, 1], 5: [2, 1], 6: [3, 1], 7: [4, 1], 8: [4, 0] };
 const across = (a: number): [number, number, string] => { const [c, r] = at[a]; return [a, a + 1, `M${X(c) + W} ${mid(r)}H${X(c + 1)}`]; };
 /** The note at the goal, as an end of an arrow. */
 const END = -1;
 const DROP = Y[0] + H + 28, LOOP = Y[1] + H + 24, GOAL = LOOP + 52, half = W / 2;
 const edges: [number, number, string][] = [
-  ...[1, 2, 3, 5, 6, 7].map(across),
-  ...[1, 2].map(c => [4, c + 4, `M${X(4) + half} ${Y[0] + H}V${DROP}H${X(c) + half}V${Y[1]}`] as [number, number, string]),
-  [8, 5, `M${X(4) + half} ${Y[1] + H}V${LOOP}H${X(1) + half}V${Y[1] + H}`],
-  [8, END, `M${X(4) + W - 40} ${Y[1] + H}V${GOAL}`],
+  ...[1, 2, 4, 5, 6].map(across),
+  ...[1, 2].map(c => [3, c + 3, `M${X(3) + half} ${Y[0] + H}V${DROP}H${X(c) + half}V${Y[1]}`] as [number, number, string]),
+  [8, 3, `M${X(4)} ${mid(0)}H${X(3) + W}`],
+  [7, 4, `M${X(4) + half} ${Y[1] + H}V${LOOP}H${X(1) + half}V${Y[1] + H}`],
+  [7, END, `M${X(4) + W - 40} ${Y[1] + H}V${GOAL}`],
 ];
 const notes: [number, string, string][] = [[0, 'What does it need to know?', 'Where it is, and where it cannot go.'], [1, 'How does it get there?', 'A path, a speed, and somebody in charge.']];
 ---
 <header><div><h1>{T('Robot navigation with Nav2')}</h1>
-<p class="goal"><b>{T('Where you end up')}</b>{T('Give it a point on the map, and the robot drives there by itself, round whatever stands in the way.')}</p><p class="mute">{T('Each lecture explains one part of Nav2, the navigation software of ROS 2, and points to its official tutorial. You need basic Python, matrix multiplication, and what a pose is.')}</p></div>
+<p class="goal"><b>{T('Where you end up')}</b>{T('Give it a point on the map, and the robot drives there by itself, round whatever stands in the way.')}</p><p class="mute">{T('Each lecture explains one part of Nav2, the navigation software of ROS 2. You need basic Python, matrix multiplication, and what a pose is.')}</p></div>
 <img src={cover.src} alt={T('The robot on its map, with a path round a chair')} /></header>
 <svg class="map" viewBox="-2 0 1244 596" role="group" aria-label={T('Map of the course')}>
   <defs><marker id="mapTip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke" /></marker></defs>
   <rect class="road" x={X(1) - 16} y={Y[1] - 14} width={X(4) + W - X(1) + 18} height={H + 62} rx="18" />
   {notes.map(([r, name, text]) => <foreignObject x="0" y={Y[r]} width={W} height={H}><div class="note"><b>{T(name)}</b>{T(text)}</div></foreignObject>)}
   <rect class="goalBox" x={X(4)} y={GOAL} width={W} height="52" rx="14" /><text class="name" x={X(4) + half} y={GOAL + 32} text-anchor="middle">{T('It is at the goal')}</text>
-  {edges.map(([a, b, d]) => <path class:list={['edge', { again: a === 8 && b === 5 }]} data-a={a} data-b={b} d={d} marker-end="url(#mapTip)" />)}
+  {edges.map(([a, b, d]) => <path class:list={['edge', { again: a === 7 && b === 4, aside: a === 8 }]} data-a={a} data-b={b} d={d} marker-end="url(#mapTip)" />)}
   <text class="stage" x={X(2) + half} y={LOOP + 17} text-anchor="middle">{T('the way is blocked: plan again')}</text>
   {stops.map(s => { const [c, r] = at[s.n]; return (
     <a class:list={['node', { soon: s.soon }]} data-n={s.n} href={href(s)} tabindex="0" {...{ transform: `translate(${X(c)} ${Y[r]})` }}>
       <rect width={W} height={H} rx="14" /><svg x="44" y="8" width="132" height="83" viewBox="0 0 160 100"><Fragment set:html={art[s.n]} /></svg>
-      <text class="no" x="14" y="112">{s.n}{note(s)}</text><text class="name" x="14" y="133">{T(s.title.split(':')[0])}</text><text class="ask" x="14" y="154">{T(s.ask)}</text>
+      <text class="no" x="14" y="112">{no(s)}{note(s)}</text><text class="name" x="14" y="133">{T(s.title.split(':')[0])}</text><text class="ask" x="14" y="154">{T(s.ask)}</text>
     </a>); })}
 </svg>
 <div class="duty" aria-live="polite">
   <dl><div><dt>{T('Why you need it')}</dt><dd id="dutyWhy"></dd></div><div><dt>{T('What it covers')}</dt><dd id="dutyCovers"></dd></div><div><dt>{T('You leave with')}</dt><dd id="dutyGives"></dd></div></dl>
 </div>
 <ol class="small">
-{stops.map(s => <li><a href={href(s)}><b>{s.n}. {T(s.title)}{note(s)}</b><span>{T(s.ask)}</span>{T(s.why)}</a></li>)}
+{stops.map(s => <li><a href={href(s)}><b>{no(s)}{s.extra ? ': ' : '. '}{T(s.title)}{note(s)}</b><span>{T(s.ask)}</span>{T(s.why)}</a></li>)}
 </ol>
-<h2>{T('Nav2 documentation for each lecture')}</h2>
-<table><thead><tr><th>{T('Lecture')}</th><th>{T('Part of Nav2')}</th><th>{T('Official tutorial')}</th></tr></thead><tbody>
-{stops.map(s => <tr><td>{s.n}. {T(s.title.split(':')[0])}</td><td>{s.parts.map(([name, path], i) => <>{i > 0 && ', '}<a href={NAV2 + path}>{name}</a></>)}</td><td><a href={NAV2 + s.tutorial[1]}>{s.tutorial[0]}</a></td></tr>)}
-</tbody></table>
 <style>
   header{display:grid;grid-template-columns:1fr 400px;gap:40px;align-items:center;margin-top:-4px}header img{width:100%;border-radius:16px}
   .goal{font-size:28px;line-height:1.35;max-width:30ch;color:#fff}.goal b{display:block;margin-bottom:6px;font-size:18px;color:var(--g)}.mute{color:var(--mute)}
   .map{display:block;width:100%;margin-top:24px;overflow:visible}
   .stage{fill:var(--mute);font-size:14px;font-weight:600}
-  .edge{fill:none;stroke:#666;stroke-width:2.5;transition:stroke .15s}.edge.again{stroke-dasharray:6 6}.edge.on{stroke:var(--g)}
+  .edge{fill:none;stroke:#666;stroke-width:2.5;transition:stroke .15s}.edge.again,.edge.aside{stroke-dasharray:6 6}.edge.on{stroke:var(--g)}
   .node{cursor:pointer;outline:none}.node rect:first-child{transition:stroke .15s;fill:var(--bg2);stroke:var(--line);stroke-width:2}
   .node.soon>rect{stroke-dasharray:7 6;stroke:#666}.node.on>rect{stroke:var(--g)}
   .no{fill:var(--g);font-size:14px;font-weight:700}.name{fill:#fff;font-size:16px;font-weight:700}.ask{fill:#c4c4c4;font-size:13.5px}
   .note{height:100%;display:flex;flex-direction:column;justify-content:center;padding-right:16px;font-size:16px;line-height:1.4;color:#d9d9d9}.note b{display:block;margin-bottom:8px;color:#fff;font-size:20px;line-height:1.35}
   .goalBox{fill:none;stroke:var(--g);stroke-width:2}
-  h2{margin:48px 0 12px;font-size:22px}table{width:100%;border-collapse:collapse;font-size:16px}th,td{padding:10px 16px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-size:14px;font-weight:600}td:first-child{color:#fff}td a{color:#d9d9d9}td a:hover{color:var(--g)}
   .road{fill:#fff;fill-opacity:.06}
   .duty{margin-top:24px;padding:18px 24px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);min-height:112px}
   dl{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:0}dt{color:var(--g);font-size:14px;font-weight:600}dd{margin:4px 0 0;font-size:16px;line-height:1.45}

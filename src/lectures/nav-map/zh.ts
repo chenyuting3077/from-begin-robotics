@@ -3,15 +3,14 @@ import { addZh } from '../../lib/i18n';
 import '../zh';
 
 addZh({
-  'Map of the course': '課程路線圖', 'Where you end up': '課程目標', 'Why you need it': '為什麼需要', 'What it covers': '內容', 'You leave with': '學完得到', planned: '規劃中',
+  'Map of the course': '課程路線圖', 'Where you end up': '課程目標', 'Why you need it': '為什麼需要', 'What it covers': '內容', 'You leave with': '學完得到', planned: '規劃中', Extra: '補充',
   'Robot navigation with Nav2': '機器人導航：Nav2',
   'Give it a point on the map, and the robot drives there by itself, round whatever stands in the way.': '在地圖上指定一個位置，機器人就會自己開過去，並繞過路上的障礙物。',
-  'Each lecture explains one part of Nav2, the navigation software of ROS 2, and points to its official tutorial. You need basic Python, matrix multiplication, and what a pose is.': '每一講介紹 Nav2（ROS 2 的導航軟體）的一個元件，並附上對應的官方教學。需要基本的 Python、矩陣乘法，並知道位姿是什麼。',
+  'Each lecture explains one part of Nav2, the navigation software of ROS 2. You need basic Python, matrix multiplication, and what a pose is.': '每一講介紹 Nav2（ROS 2 的導航軟體）的一個元件。需要基本的 Python、矩陣乘法，並知道位姿是什麼。',
   'The robot on its map, with a path round a chair': '地圖上的機器人，路徑繞過椅子',
   'What does it need to know?': '需要知道什麼？', 'Where it is, and where it cannot go.': '自己在哪裡，以及哪裡不能走。',
   'How does it get there?': '怎麼走過去？', 'A path, a speed, and somebody in charge.': '先有路徑，再有速度，並由行為樹指揮。',
   'It is at the goal': '到達目標', 'the way is blocked: plan again': '路被擋住：重新規劃',
-  'Nav2 documentation for each lecture': '各講對應的 Nav2 官方文件', Lecture: '講次', 'Part of Nav2': 'Nav2 元件', 'Official tutorial': '官方教學（英文）',
 
   'Nav2, all of it': 'Nav2 全貌', 'TF and localization': 'TF 與定位', nvblox: 'nvblox', 'nvblox: from depth images to obstacles': 'nvblox：從深度影像到障礙物', 'Costmap 2D': 'Costmap 2D', 'Planner Server': 'Planner Server', 'Controller Server': 'Controller Server', 'Collision Monitor': 'Collision Monitor', 'BT Navigator': 'BT Navigator',
 

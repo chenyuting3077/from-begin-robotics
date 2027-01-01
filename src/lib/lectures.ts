@@ -1,5 +1,5 @@
-/** `slug` names a lecture for good and is its URL; its number is its place in the list. `was` lists its old numbered URLs, which redirect to it; `soon` marks a lecture still to come, `zh` one that also has a Chinese page. */
-export interface Lecture { slug: string; was?: string[]; soon?: true; zh?: boolean; title: string; summary?: string; part?: number }
+/** `slug` names a lecture for good and is its URL; its number is its place in the list. `was` lists its old numbered URLs, which redirect to it; `soon` marks a lecture still to come, `zh` one that also has a Chinese page. `extra` marks one beside the main line: it has no number, so it must come last. */
+export interface Lecture { slug: string; was?: string[]; soon?: true; zh?: boolean; extra?: true; title: string; summary?: string; part?: number }
 
 /** The lectures of the MuJoCo course, in order. Those marked `soon` are still to come; lectures/course-map/data.ts says what each is for. */
 export const lectures: Lecture[] = [
@@ -50,12 +50,12 @@ export const slamLectures: Lecture[] = [
 export const navigationLectures: Lecture[] = [
   { slug: 'overview', soon: true, title: 'Nav2, all of it', summary: 'From a goal on the map to turning wheels: every server, and where it connects.' },
   { slug: 'localization', soon: true, title: 'TF and localization', summary: 'Where the robot is on the map, and who says so.' },
-  { slug: 'nvblox', zh: true, title: 'nvblox: from depth images to obstacles', summary: 'Depth images become voxels, voxels become a flat map, and the chair nobody told the robot about ends up on the costmap.' },
   { slug: 'costmap', soon: true, title: 'Costmap 2D', summary: 'Why a path should keep off the walls, and how much.' },
   { slug: 'planner-server', soon: true, title: 'Planner Server', summary: 'Finding a way across the map with A*.' },
   { slug: 'controller-server', soon: true, title: 'Controller Server', summary: 'From a path to the next speed command with MPPI: try many, keep the good ones.' },
   { slug: 'collision-monitor', soon: true, title: 'Collision Monitor', summary: 'The last two steps before the wheels: smooth the speed, and stop in time.' },
   { slug: 'bt-navigator', soon: true, title: 'BT Navigator', summary: 'Who decides when to plan again, and what to do when the way is blocked.' },
+  { slug: 'nvblox', zh: true, extra: true, title: 'nvblox: from depth images to obstacles', summary: 'Depth images become voxels, voxels become a flat map, and the chair nobody told the robot about ends up on the costmap.' },
 ];
 
 export const courses: Record<string, Lecture[]> = { mujoco: lectures, 'lidar-slam': slamLectures, '3dgs': splattingLectures, navigation: navigationLectures };
@@ -67,5 +67,6 @@ export const courseNames: Record<string, string> = { mujoco: 'Bipedal robot cont
 export function num(course: string, slug: string): number {
   const i = (courses[course] ?? []).findIndex((l) => l.slug === slug);
   if (i < 0) throw new Error(`no lecture ${course}/${slug}`);
+  if (courses[course][i].extra) throw new Error(`lecture ${course}/${slug} has no number`);
   return i + 1;
 }
