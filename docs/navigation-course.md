@@ -26,8 +26,8 @@
 |---|---|---|---|---|
 | 1 Nav2 全貌 | 不知道每個程式接在哪裡 | — | 從目標到輪子轉動的整條流程 | 全部 |
 | 2 TF 與定位 | 不知道自己在地圖上的哪裡 | 地圖、里程計、LiDAR | 機器人位姿 | 3 到 7、nvblox |
-| 3 Costmap 2D | 路徑貼著障礙物，車身會撞到 | 地圖、LiDAR 或 nvblox 的障礙物 | 每格的成本 | 4、5 |
-| 4 Planner Server（A*） | 知道哪裡能走，還沒有路 | costmap、目標 | 一條路徑 | 5 |
+| 3 Costmap 2D | 路徑貼著障礙物，車身會撞到 | Map Server 的地圖、LiDAR 或 nvblox 的障礙物 | 每格的成本 | 4、5 |
+| 4 Planner Server（A*） | 知道哪裡能走，還沒有路 | costmap、目標 | 一條平順的路徑 | 5 |
 | 5 Controller Server（MPPI） | 路徑不是馬達指令 | 路徑、costmap | 下一刻的速度 | 6 |
 | 6 Collision Monitor | costmap 更新需要時間，有人突然走到前面時來不及 | 速度、感測器資料 | 平順、可以安全送出的速度 | 輪子 |
 | 7 BT Navigator | 沒有程式決定何時重新規劃、卡住時做什麼 | 第 4、5 講的規劃與控制 | 能自己到達目標的機器人 | 終點 |
@@ -41,8 +41,8 @@
 |---|---|---|
 | 1 Nav2 全貌 | [Lifecycle Manager](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_lifecycle_manager/) | [Navigation Concepts](https://docs.nav2.org/rolling/getting_started/navigation_concepts/) |
 | 2 TF 與定位 | [AMCL](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/others/configuring_amcl/) | [Mapping and Localization](https://docs.nav2.org/rolling/configuration_and_development/first_time_robot_setup_guide/sensors/mapping_localization/) |
-| 3 Costmap 2D | [Costmap 2D](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/costmap_2d/) | [Navigating with Keepout Zones](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_keepout_filter/navigation2_with_keepout_filter/) |
-| 4 Planner Server | [Planner Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_planner_server/) | [Writing a New Planner Plugin](https://docs.nav2.org/rolling/tutorials/plugin_tutorials/writing_new_planner_plugin/writing_new_planner_plugin/) |
+| 3 Costmap 2D | [Map Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/map_server/), [Costmap 2D](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/costmap_2d/) | [Navigating with Keepout Zones](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_keepout_filter/navigation2_with_keepout_filter/) |
+| 4 Planner Server | [Planner Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_planner_server/), [Smoother Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_smoother_server/) | [Writing a New Planner Plugin](https://docs.nav2.org/rolling/tutorials/plugin_tutorials/writing_new_planner_plugin/writing_new_planner_plugin/), [Adding a Smoother to a BT](https://docs.nav2.org/rolling/tutorials/general_tutorials/adding_smoother/adding_smoother/) |
 | 5 Controller Server | [Controller Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/controller_server/) | [Writing a New Controller Plugin](https://docs.nav2.org/rolling/tutorials/plugin_tutorials/writing_new_controller_plugin/writing_new_controller_plugin/) |
 | 6 Collision Monitor | [Velocity Smoother](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_velocity_smoother/), [Collision Monitor](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/collision_monitor/) | [Using Collision Monitor](https://docs.nav2.org/rolling/tutorials/general_tutorials/using_collision_monitor/using_collision_monitor/) |
 | 7 BT Navigator | [BT Navigator](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_bt_navigator/), [Behavior Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_behavior_server/) | [Detailed Behavior Tree Walkthrough](https://docs.nav2.org/rolling/getting_started/nav2_behavior_trees/detailed_behavior_tree_walkthrough/detailed_behavior_tree_walkthrough/) |
@@ -51,7 +51,8 @@
 ## 取捨
 
 - **主要介紹 Nav2 元件與教學（2027-01-01 定；講次待確認）**：講名用元件的名稱，A* 和 MPPI 是 Planner Server 與 Controller Server 裡的演算法。
-- **不另開講**：Smoother Server、Route Server、Waypoint Follower、Docking Server，不是到達單一目標的必經步驟。
+- **併入現有講次（2027-01-01 定）**：Map Server 併入第 3 講，靜態層用的就是這張地圖；Smoother Server 併入第 4 講，接在規劃之後。
+- **不教**：Route Server、Waypoint Follower、Docking Server，不是到達單一目標的必經步驟。
 - **第 2 講只講 Nav2 怎麼取得位姿**：定位與建圖的演算法在 LiDAR SLAM 課程。
 - **第 6 講和 costmap 沒有箭頭**：Collision Monitor 直接讀感測器資料，不經過 costmap。Velocity Smoother 接在同一條速度指令上，併入這講。
 - **nvblox 是補充講次（2027-01-01 定）**：它不是 Nav2 的元件，只是 costmap 障礙物的一種來源；不看這講，主線也接得起來。補充講次沒有編號，排在清單最後。
