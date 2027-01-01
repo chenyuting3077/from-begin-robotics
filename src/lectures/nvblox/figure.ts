@@ -5,7 +5,7 @@ import { label } from '../../lib/figure';
 import { robot } from '../what-is-slam/figure';
 import { t } from '../../lib/i18n';
 import { arrow, block, blockPx, dot, line, small } from '../../lib/draw';
-import { BEHIND, CHEAP, DEAR, EMPTY, FAR, FREE, NEAR, OUTSIDE, QUIET, ROBOT, SOLID, SURFACE, TOUCH, UNSEEN, distanceColor, mix, tsdfColor } from './colors';
+import { BEHIND, CHEAP, DEAR, EMPTY, FAR, FREE, NEAR, OUTSIDE, QUIET, REAL, ROBOT, SOLID, SURFACE, TOUCH, UNSEEN, distanceColor, mix, tsdfColor } from './colors';
 import { FAR_WALLS, boxes, edges, floor as painted, hint, landscape, lit, ribbon, view, voxels } from './scene';
 import { ALL, CARTON, CHAIR, HALF_WIDTH, INFLATE, INSCRIBED, LETHAL, NX, NY, NZ, OLD, REACH, TABLE, TAN_H, TAN_V, TRUNC, SIDE, Tsdf, VOXEL, at, cameras, centre, depthAt, drive, esdf, inflated, layer, nearest, route, slice, smooth, spread, type Box, type Cam, type Grid, type P2, type P3, type Pose } from './world';
 
@@ -178,6 +178,7 @@ const press = once(() => {
   const room = lit(), map = lit(), paint = painted(map), t = drive(), solid: [number, number, number][] = [];
   // the wall nearest to the viewer is left out, or it would hide the room
   for (let k = 0; k < NZ; k++) for (let j = 3; j < NY; j++) for (let i = 0; i < NX; i++) if (t.weight[at(i, j, k)] > 0.01 && t.dist[at(i, j, k)] <= 0) solid.push([i, j, k]);
+  boxes(map, [...TABLE, ...CHAIR].filter(b => b.z0 === 0).map(b => ({ ...b, z0: 0.005, z1: 0.01 })), REAL);
   const cubes = voxels(room, solid.length);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshBasicMaterial({ color: '#23272c' }));
   ground.position.set(3, 1.5, 0); room.add(ground); placeRobot(room, 3, 1.5);
@@ -195,8 +196,13 @@ export function drawBand(band: Band) {
   const { g, w, h, at: to, part } = c.v.draw();
   label(g, `Lit: voxels with D ≤ 0, from ${lo < 0 ? '−' : ''}${Math.abs(lo)} m to ${hi} m`, [w / 2, 14], SURFACE, 'center', w - 8);
   label(g, 'Pressed flat into a 2D map: the smallest D above each cell', [w / 2, part(1).y - 12], SURFACE, 'center', w - 8);
+  // the cells round the chair once more, large enough to compare with its legs
+  const size = w / 105, [i0, i1, j0, j1] = [77, 95, 21, 38], left = w - 6 - (i1 - i0) * size, top = part(1).y + 16, flat = flatOf(band), legs = boxAt(CHAIR.filter(b => b.z0 === 0));
+  for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const n = j * NX + i; g.fillStyle = legs[n] ? REAL : flat[n] <= 0 ? SOLID : EMPTY; g.fillRect(left + (i - i0) * size, top + (j1 - 1 - j) * size, size + 0.3, size + 0.3); }
+  g.strokeStyle = QUIET; g.lineWidth = 1; g.strokeRect(left, top, (i1 - i0) * size, (j1 - j0) * size);
+  label(g, 'chair, enlarged', [left + ((i1 - i0) * size) / 2, top + (j1 - j0) * size + 10], QUIET, 'center', (i1 - i0) * size + 8);
   for (const [name, p] of [['table', [2.2, 2.4, 0.95]], ['chair', [4.3, 1.5, 1.05]], ['carton', [3.5, 0.1, -0.15]]] as [string, P3][]) label(g, name, to(p, 0), SURFACE);
-  hint(g, w, h); keys(g, w, h - 12, [[SOLID, 'obstacle: D ≤ 0'], [EMPTY, 'free: D > 0'], [UNSEEN, 'not seen']]);
+  hint(g, w, h); keys(g, w, h - 12, [[SOLID, 'obstacle: D ≤ 0'], [EMPTY, 'free: D > 0'], [REAL, 'real size of a leg']]);
 }
 
 /* section 5: the same cell in both fields; the reader moves the cell */

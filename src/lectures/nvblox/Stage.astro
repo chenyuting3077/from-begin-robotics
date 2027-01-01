@@ -24,7 +24,7 @@ const { lang = 'en' } = Astro.props;
 <div class="panel snug" id="bandPanel" hidden>
   <div class="scene3d" id="bandFig" style="aspect-ratio:1.1" role="img" aria-label={t("Two views of the same corridor: its voxels on top, and below them the 2D map they are pressed into; the voxels inside the height band are lit. From 0.04 to 0.4 m only the walls, the carton and the legs are obstacles; with a higher band the table top is one too; with a band from below the floor, everything is", lang)}><canvas class="ov" id="bandFigOv"></canvas></div>
   <div class="now"><div class="choice"><button id="bandOurs" aria-pressed="true">{t("0.04 to 0.4 m", lang)}</button><button id="bandHigh" aria-pressed="false">{t("Up to 0.8 m", lang)}</button><button id="bandLow" aria-pressed="false">{t("From −0.1 m", lang)}</button></div></div>
-  <p class="cap"><b>{t("Only what lies between the two heights becomes an obstacle.", lang)}</b> {t("Thin legs come out thicker than they are; the text says why.", lang)}</p>
+  <p class="cap"><b>{t("Only what lies between the two heights becomes an obstacle.", lang)}</b> {t("Below, the cells of the legs reach beyond their real size; the text says why.", lang)}</p>
 </div>
 <div class="panel snug" id="edtPanel" hidden>
   <div class="scene3d" id="edtFig" style="aspect-ratio:1.08" role="img" aria-label={t("Two landscapes over the same corridor, as high as the value of each cell: the TSDF, flat everywhere more than 20 cm from a surface, and the ESDF, which keeps rising with the distance to the nearest obstacle; a line joins the chosen cell to that obstacle", lang)}><canvas class="ov" id="edtFigOv"></canvas></div>
@@ -39,7 +39,7 @@ const { lang = 'en' } = Astro.props;
 <div class="panel snug" id="runPanel" hidden>
   <div class="scene3d" id="runFig" style="aspect-ratio:1.35" role="img" aria-label={t("From above, the robot drives to a goal; when the chair comes within 3 m its cells appear on the costmap, the path bends, and the robot drives round it; if the chair is taken away on the way, its cells clear and the path is straight again", lang)}><canvas class="ov" id="runFigOv"></canvas></div>
   <div class="now"><div class="choice"><button id="runPlay">{t("Pause", lang)}</button></div><div class="choice"><button id="runStay" aria-pressed="true">{t("Chair stays", lang)}</button><button id="runGone" aria-pressed="false">{t("Chair taken away", lang)}</button></div></div>
-  <p class="cap"><b>{t("The path changes because the costmap does; nobody drew a new map.", lang)}</b> {t("The white chair is the real one. The thin line is how far voxels are updated, 3 m ahead of each camera. Grey cells are not seen yet, or hidden; they stay as the old map has them.", lang)}</p>
+  <p class="cap"><b>{t("The path changes because the costmap does; nobody drew a new map.", lang)}</b> {t("The white chair is the real one. The thin line is how far voxels are updated, 3 m ahead of each camera. Grey cells are not seen yet, or hidden; they stay as the old map has them. At the very top, the steps light up in turn, slowed down.", lang)}</p>
 </div>
 <style is:global>
   .nvmap canvas{aspect-ratio:8.5!important;min-height:58px}
