@@ -1,0 +1,12 @@
+---
+import Lecture from '../../layouts/Lecture.astro';
+import Stage from '../../lectures/ndt/Stage.astro';
+import Text from '../../lectures/ndt/text.mdx';
+---
+<Lecture title="3D LiDAR odometry" other="/zh/lidar-slam/3d-odometry/" lead="How a 3D LiDAR on its own keeps track of the robot. So far this lecture covers one method, the normal distributions transform (NDT); the others are still to come. Instead of pairing each scan point with a map point, as the iterative closest point method (ICP) does, NDT splits the map into voxels, keeps a Gaussian in each, and moves the scan until its points sit well inside them.">
+  <Stage slot="stage" />
+  <Text />
+  <Fragment slot="credit">
+    The NDT here follows chapter 7 of Gao Xiang's <a href="https://github.com/gaoxiang12/slam-in-ad-en">SLAM in Autonomous Driving and Robotics</a>, read in its English source, with the option values of its <a href="https://github.com/gaoxiang12/slam_in_autonomous_driving">code</a>, except the voxel size, 0.4 m here against its 1.0 m; the figures keep the covariance as the book does. Section 4 follows <a href="https://github.com/PointCloudLibrary/pcl/blob/66f48828e9cd98d7727b2190d2e3fe8d02835c60/registration/include/pcl/registration/impl/ndt.hpp">PCL's NDT</a>, and we also read <a href="https://github.com/koide3/ndt_omp">ndt_omp</a>; PCL cites Martin Magnusson's thesis, The Three-Dimensional Normal-Distributions Transform (Örebro University, 2009), which we could not read. The voxel sizes and the comparison with ICP are from Magnusson, Lilienthal and Duckett, <a href="https://doi.org/10.1002/rob.20204">Scan registration for autonomous mining vehicles using 3D-NDT</a> (Journal of Field Robotics, 2007). NDT itself is from Biber and Straßer, <a href="https://doi.org/10.1109/iros.2003.1249285">The Normal Distributions Transform: A New Approach to Laser Scan Matching</a> (IROS 2003), of which we read only the abstract. The room and its points are made up; the text, the figures and the code are our own.
+  </Fragment>
+</Lecture>

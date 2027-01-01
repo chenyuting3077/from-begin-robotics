@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/ndt/Stage.astro';
+import Text from '../../../lectures/ndt/text.zh.mdx';
+---
+<Lecture title="3D 光達里程計" lang="zh" other="/lidar-slam/3d-odometry/" lead="只靠一台 3D 光達 (LiDAR)，怎麼持續掌握機器人的位姿。本講目前只寫了其中一種方法，常態分布變換 (normal distributions transform, NDT)，其餘之後補上。迭代最近點 (iterative closest point, ICP) 把每個掃描點和一個地圖點配對；NDT 則把地圖切成體素 (voxel)，每個體素保留一個高斯分布 (Gaussian distribution)，再移動掃描，直到點都穩穩落在高斯分布之內。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講的 NDT 依據 Gao Xiang《<a href="https://github.com/gaoxiang12/slam-in-ad-en">SLAM in Autonomous Driving and Robotics</a>》第 7 章，讀的是英文版原始檔；選項數值照書附的<a href="https://github.com/gaoxiang12/slam_in_autonomous_driving">程式碼</a>，只有體素大小不同：本講用 0.4 m，程式碼用 1.0 m；圖中共變異數的處理方式照書。第 4 節依據 <a href="https://github.com/PointCloudLibrary/pcl/blob/66f48828e9cd98d7727b2190d2e3fe8d02835c60/registration/include/pcl/registration/impl/ndt.hpp">PCL 的 NDT</a>，也讀了 <a href="https://github.com/koide3/ndt_omp">ndt_omp</a>；PCL 引用 Martin Magnusson 的博士論文〈The Three-Dimensional Normal-Distributions Transform〉（Örebro University，2009），我們沒能讀到。體素大小與 ICP 的比較出自 Magnusson、Lilienthal 與 Duckett 的〈<a href="https://doi.org/10.1002/rob.20204">Scan registration for autonomous mining vehicles using 3D-NDT</a>〉（Journal of Field Robotics，2007）。NDT 本身出自 Biber 與 Straßer 的〈<a href="https://doi.org/10.1109/iros.2003.1249285">The Normal Distributions Transform: A New Approach to Laser Scan Matching</a>〉（IROS 2003），我們只讀了摘要。房間和點都是虛構的；文字、圖和程式碼都是我們自己寫的。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>

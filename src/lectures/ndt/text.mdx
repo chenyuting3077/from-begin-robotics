@@ -1,0 +1,159 @@
+import Section from '../../components/Section.astro';
+import L from '../../components/L.astro';
+
+<Section step={1} fit>
+
+<p class="kicker">Pairs or voxels</p>
+
+## ICP pairs points; NDT does not
+
+A LiDAR odometry works out how far the robot moved by aligning each new scan, the **source**, with the map, the **target**. There are two ways to compare them:
+
+- **ICP**, the iterative closest point method (<L to="2d-mapping" />), pairs every source point with its nearest target point, moves the scan, and pairs again: a nearest-neighbour search (<L to="point-clouds" />) for every point in every iteration.
+- **NDT**, the normal distributions transform, splits the target into **voxels**, equal cubes, and keeps a Gaussian of the points in each: a mean and a covariance (<L to="noise-and-probability" />). A source point is compared with the Gaussians nearby, and finds them without a search: dividing its coordinates by the voxel size and rounding gives its voxel.
+
+**What NDT saves is the nearest-neighbour search**, in Gao Xiang's code at least (section 4 says how the Point Cloud Library, PCL, differs). It does not converge from further off. On scans from the tunnels of an underground mine, Magnusson, Lilienthal and Duckett set the starting pose off in position only, or in rotation only: 3D NDT began to fail from 2 m or 0.3 rad, while ICP still succeeded up to 2.5 m or 0.35 rad, though NDT's median error was smaller in most cases.
+
+NDT comes from Biber and Straßer, for 2D scans, and from Magnusson, in 3D; this part of the course follows Gao's book.
+
+</Section>
+
+<Section step={2} fit>
+
+<p class="kicker">The NDT loop</p>
+
+## The map once, then a loop for each scan
+
+NDT runs in two parts:
+
+- **Voxel construction** turns the map into Gaussians: once for the fixed map of these figures; an odometry whose map grows redoes or updates it as the map grows.
+- **Registration** runs for each scan: from an initial pose, compute every point's residuals, take one Gauss-Newton step, and repeat until the step is tiny. The pose that comes out is the odometry, and the next scan's initial pose is predicted from it and the pose before.
+
+Sections 4 and 5 then change two choices: PCL's score in place of Gao's cost, and the voxel size.
+
+The figures run NDT in the room of <L to="what-is-slam" /> as its LiDAR saw it along the loop. On its flat floor only the position $x$, $y$ and the heading $\theta$ are solved; floor points, which fix only the height and the tilt, say nothing about those three and are left out.
+
+</Section>
+
+<Section step={3} fit>
+
+<p class="kicker">1 · Voxel construction</p>
+
+## A Gaussian in each voxel
+
+To compare points with the map without a search, NDT first sums the map up. The figure splits the room's map points into voxels and draws the Gaussian of each as an ellipsoid along the eigenvectors of its covariance (<L to="least-squares" />): flat on a wall, rounder at a corner. Each voxel $k$ (section 5 is about their size) keeps only the mean and covariance of its $n$ points $\mathbf{p}_j$:
+
+$$
+\begin{aligned}
+\boldsymbol{\mu}_k &= \frac{1}{n} \sum_{j} \mathbf{p}_j , \\
+\boldsymbol{\Sigma}_k &= \frac{1}{n-1} \sum_{j} (\mathbf{p}_j - \boldsymbol{\mu}_k)(\mathbf{p}_j - \boldsymbol{\mu}_k)^\top .
+\end{aligned}
+$$
+
+Versions of ICP that match a point to a plane or a line through its neighbours must first decide which of the two the neighbours look like; the Gaussian's shape covers both, so NDT has nothing to decide.
+
+**Too few, or too flat.** The terms of section 2 need $\boldsymbol{\Sigma}_k^{-1}$, which does not exist if $\boldsymbol{\Sigma}_k$ is flat in some direction. Three points always lie in one plane, so Gao's code keeps a voxel only with more than three points, and PCL by default with at least six; even then a patch of wall is nearly flat. Gao's book, and the figures, add a small number to the diagonal, which in the figures sets how thick a wall's Gaussian is; his code and PCL raise the smallest eigenvalues instead.
+
+</Section>
+
+<Section step={4} fit>
+
+<p class="kicker">2 · Initial pose and residuals</p>
+
+## One point, seven voxels
+
+Registration starts from an **initial pose**, close to the scan's pose but not right; the figure places the scan there and follows one of its points. Placed with the initial pose, how close is each scan point to the Gaussians around it?
+
+Metres do not say. The same distance from a voxel's mean is close along a wall, where the Gaussian is wide, and far across it, where it is thin (the corner of the figure). So NDT measures in the voxel's own standard deviations. With a source point $\mathbf{q}$ in the robot's frame, a rotation $R$ and a translation $\mathbf{t}$ (<L to="pose" />), and a voxel's $\boldsymbol{\mu}$ and $\boldsymbol{\Sigma}$, Gao's residual and its term are
+
+$$
+\mathbf{e} = R\mathbf{q} + \mathbf{t} - \boldsymbol{\mu} , \qquad \mathbf{e}^\top \boldsymbol{\Sigma}^{-1} \mathbf{e} .
+$$
+
+The term is the squared Mahalanobis distance; the inverse covariance is its weight. Which voxels count:
+
+- **Seven per point.** A pose that is off can put a point in the voxel next to the right one, so Gao's code checks the voxel it lands in and the six that share a face with it; each that holds a Gaussian gives one residual.
+- **None too far.** A term over a threshold, 20 in Gao's code, is rejected as an outlier.
+
+Numbering every kept point–voxel pair $i$, Gao's cost is
+
+$$
+(R, \mathbf{t})^* = \arg\min_{R,\, \mathbf{t}} \sum_i \mathbf{e}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{e}_i ,
+$$
+
+weighted least squares, which with Gaussians and the pairs held fixed is the same as maximum likelihood estimation (<L to="noise-and-probability" />).
+
+</Section>
+
+<Section step={5} fit>
+
+<p class="kicker">3 · Gauss-Newton update</p>
+
+## Moving the scan, step by step
+
+The figure moves the scan onto the map one step at a time. The cost is a sum of squares, so Gauss-Newton (<L to="least-squares" />; <L to="2d-mapping" /> takes the same step on a floor) solves it: linearize every kept residual at the current pose, and solve one linear system, the normal equations, for the step $\Delta\mathbf{x}$, a small turn $\boldsymbol{\delta\theta}$ and a small shift $\boldsymbol{\delta}\mathbf{t}$ stacked into one vector. The Jacobian $\mathbf{J}_i$ is how $\mathbf{e}_i$ changes with them:
+
+$$
+\begin{gathered}
+\sum_i \mathbf{J}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{J}_i \, \Delta\mathbf{x} = -\sum_i \mathbf{J}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{e}_i , \\
+\frac{\partial \mathbf{e}_i}{\partial \boldsymbol{\delta\theta}} = -R\,[\mathbf{q}_i]_\times , \qquad \frac{\partial \mathbf{e}_i}{\partial \boldsymbol{\delta}\mathbf{t}} = I ,
+\end{gathered}
+$$
+
+where $I$ is the identity matrix, since $\mathbf{e}_i$ moves exactly as far as the shift, and $[\mathbf{q}_i]_\times$ is the matrix that takes the cross product with $\mathbf{q}_i$ (<L to="exp-and-log" />): a small turn $\boldsymbol{\delta\theta}$ moves the point by $\boldsymbol{\delta\theta} \times \mathbf{q}_i = -[\mathbf{q}_i]_\times \boldsymbol{\delta\theta}$, and $R$ carries that into the map. These are the 3D formulas; the figures keep only the parts for $x$, $y$ and $\theta$.
+
+**Applying the step.** $\operatorname{Exp}$ (<L to="exp-and-log" />) turns the small rotation vector $\boldsymbol{\delta\theta}$ into a rotation matrix, which turns the point in the robot's frame, before $R$ (<L to="rotation-jacobians" />): $R \leftarrow R\operatorname{Exp}(\boldsymbol{\delta\theta})$, $\mathbf{t} \leftarrow \mathbf{t} + \boldsymbol{\delta}\mathbf{t}$.
+
+**In the figure**, each yellow line is one point's pull, $-\boldsymbol{\Sigma}_i^{-1} \mathbf{e}_i$ summed over the pairs $i$ that point is in: the shift part of $-\mathbf{J}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{e}_i$. No single line is the step; the normal equations weigh them all.
+
+**When to stop.** Gao's code stops when $\lVert\Delta\mathbf{x}\rVert$ is small enough, under 0.01 in the figures, a length that adds radians to metres, or after a set number of steps, not when the cost stops falling: as the scan moves into place, more terms fall under the threshold and join the sum, so in the figure the cost mostly grows even as the average term falls. The figure counts the distance to the true pose instead, which is known because the room is made up.
+
+</Section>
+
+<Section step={6} fit>
+
+<p class="kicker">4 · PCL’s NDT</p>
+
+## What PCL does differently
+
+Gao's term pulls harder the further a point is, until past the threshold it is rejected all at once (How hard a point pulls, in the figure), so a small change of pose can switch a term on or off. PCL does two things differently.
+
+**A score that fades.** Magnusson's version adds to each voxel's Gaussian a flat, uniform part, which Gao leaves out. Up to a constant, a term of section 2 is minus twice the log of how likely the point is under the Gaussian. With the flat part, a point far from the mean is still somewhat likely, so its cost stops growing instead of growing without end; equation 6.8 of Magnusson's thesis fits that curve with a Gaussian-shaped score. PCL sets the flat part's weight with `outlier_ratio`, the share of points it assumes are outliers, and cites that equation for two constants computed from it and the voxel size: $d_1$, which is negative, sets the height of the score, and $d_2$ how fast it fades. Each point scores against each voxel it checks, and PCL makes the sum as large as possible, where Gao makes a cost small:
+
+$$
+-d_1 \exp\!\left(-d_2 \mathbf{e}^\top \boldsymbol{\Sigma}^{-1} \mathbf{e} / 2\right) .
+$$
+
+Since $d_1$ is negative, each score is positive: largest on the mean, fading to nothing far away. A point's pull in the figure is how fast its score grows as it moves towards the mean: none on the mean, where the score is already largest, most at about one standard deviation with the figures' 0.4 m voxels, and a tenth of that three out, so no threshold is needed. Larger voxels give a smaller $d_2$ and a slower fade. `outlier_ratio` shapes the curve but rejects no point. Scored against Gao's seven voxels in the figure, the point of section 2 scores almost nothing at the initial pose, and far more aligned.
+
+**Newton's method and a line search.** The score is smooth within each voxel, with second derivatives, so PCL, like Biber and Straßer and Magnusson, uses Newton's method: the exact second derivatives of the score, the Hessian, take the place of $\sum \mathbf{J}_i^\top \boldsymbol{\Sigma}_i^{-1} \mathbf{J}_i$, which in Gauss-Newton only approximates the second derivatives of Gao's cost. Where the score curves upwards, Newton's step can point downhill; PCL then flips its direction, and tries several step lengths along it; Gao takes the step whole.
+
+**A search after all.** To find a point's voxels, PCL by default searches for the voxel means within one voxel size of the point, in a k-d tree (<L to="point-clouds" />), where Gao's code only looks up seven voxels by their index. The figure scores Gao's seven voxels.
+
+</Section>
+
+<Section step={7} fit>
+
+<p class="kicker">5 · Voxel size</p>
+
+## How far off it can start
+
+A voxel affects only the points that land in it or next to it. With small voxels, a point that starts well off reaches few Gaussians that pull it the right way; larger voxels reach further. From the same starts in the figure, which runs Gao's NDT, far more succeed with large voxels.
+
+The price is detail: with the largest voxels, a pillar and the wall behind it become one blob. In Magnusson, Lilienthal and Duckett's mine tunnels the error was smallest at middle sizes. In this room, all large flat walls, every start found with large voxels still ends within about 2 cm; the other figures use small ones only so that the Gaussians follow its shape.
+
+Magnusson, Lilienthal and Duckett's way round the trade-off is iterative subdivision: align with large voxels, then again from that result with smaller ones; it removed every failed registration on one of their data sets, but took longer.
+
+</Section>
+
+<Section step={8} fit>
+
+<p class="kicker">6 · All together</p>
+
+## One scan, start to finish
+
+The figure runs the whole loop once, from above: from the map's Gaussians and the scan at its initial pose, through the Gauss-Newton steps, to the pose that comes out, this scan's odometry. No step searched for a nearest neighbour: each point only looked up its seven voxels, which is what Gao's NDT saves over ICP.
+
+The odometry is the pose of each scan, and its error still grows with the path; <L to="offline-mapping" /> corrects it with loop closures. This lecture so far covers NDT only: feature and direct odometry, degeneracy, deskew and the loose coupling with an IMU are still to be added here. <L to="fast-lio" cap /> couples the LiDAR and the IMU tightly.
+
+</Section>

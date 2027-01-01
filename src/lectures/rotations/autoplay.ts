@@ -14,10 +14,10 @@ export function autoplay(sliders: Record<string, string>) {
   };
   document.querySelectorAll<HTMLButtonElement>('[data-play]').forEach(b => { b.onclick = () => pause(b.dataset.play!, !paused.has(b.dataset.play!)); });
   Object.entries(sliders).forEach(([id, key]) => input(id).addEventListener('input', () => pause(key, true)));
-  /** Moves slider `id` while panel `key` plays: a sweep that holds at the end, or a wave. */
-  return (key: string, id: string, seconds: number, wave = false) => {
+  /** Moves slider `id` while panel `key` plays: a sweep that holds at the end, or a wave; `from` is the time in ms the sweep starts at. */
+  return (key: string, id: string, seconds: number, wave = false, from = 0) => {
     if (paused.has(key)) return;
-    const el = input(id), t = (performance.now() / 1000 / seconds) % 1, k = wave ? (1 - Math.cos(2 * Math.PI * t)) / 2 : Math.min(1, t * 1.2), lo = +el.min, hi = +el.max, step = +el.step || 1;
+    const el = input(id), t = ((performance.now() - from) / 1000 / seconds) % 1, k = wave ? (1 - Math.cos(2 * Math.PI * t)) / 2 : Math.min(1, t * 1.2), lo = +el.min, hi = +el.max, step = +el.step || 1;
     el.value = String(Math.round((lo + (hi - lo) * k) / step) * step);
   };
 }
