@@ -5,9 +5,11 @@ import { buildKkt } from './kkt';
 const square = (a: Expr) => mul(a, a);
 
 export const RADIUS = 0.5;
+/** Puts the lowest point of the landscape at zero, so that the cost reads as a distance from the best. */
+const LIFT = 0.15842;
 function toy() {
   const y = symbols(2), [a, b] = y;
-  const cost = add(scale(1.65539 / 2, square(a)), scale(2.89376, mul(a, b)), scale(6.51521 / 2, square(b)), scale(2, a), scale(-3, b), exp(add(scale(-1.3, a), scale(0.3, square(b)))));
+  const cost = add(scale(1.65539 / 2, square(a)), scale(2.89376, mul(a, b)), scale(6.51521 / 2, square(b)), scale(2, a), scale(-3, b), exp(add(scale(-1.3, a), scale(0.3, square(b)))), constant(LIFT));
   return { cost: compile(y, [cost]), newton: buildKkt(y, cost, [sub(sqrt(dot(y, y)), constant(RADIUS))], 1e-3) };
 }
 

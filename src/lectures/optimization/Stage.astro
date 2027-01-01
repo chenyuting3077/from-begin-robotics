@@ -4,53 +4,66 @@ import Legend from './Legend.astro';
 import Slider from '../../components/Slider.astro';
 import TorqueBars from '../../components/TorqueBars.astro';
 import { t, type Lang } from '../../lib/i18n';
+import { CONSTRAINT, FLAT, GAUSS, NEWTON } from './colors';
+import { meaning } from './figures';
 import './zh';
 import './optimization.css';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
 const tex = (s: string) => katex.renderToString(s);
 ---
+<style is:inline set:html={`:root{--constraint:${CONSTRAINT};--flat:${FLAT};--gauss:${GAUSS};--newton:${NEWTON}}`}></style>
 <div class="stack" id="robotPanel">
-  <div class="view scene" id="view"><h3>{t("All forces cancel", lang)}</h3><Slider id="height" label={t("Height", lang)} min={0.2} max={0.38} step={0.005} value={0.3} /></div>
+  <div class="view scene" id="view"><h3 id="robotTitle">{t("All forces cancel", lang)}</h3>
+  </div>
+  <Slider id="height" label={t("Height", lang)} min={0.2} max={0.38} step={0.005} value={0.3} />
+  <div class="now" id="robotSolve" hidden><p id="robotNow" aria-live="polite"></p><button id="robotNext"></button></div>
   <div class="charts" id="charts" hidden>
     <figure class="chart">
-      <figcaption>{t("Residual at this height", lang)}<br /><Legend lang={lang} full="robotFull" gauss="robotGauss" /></figcaption>
-      <svg class="flow" id="robotFig" viewBox="0 0 400 190" role="img" aria-label={t("Residual at every iteration for full Newton and Gauss-Newton, at this height", lang)}></svg>
+      <figcaption><Legend lang={lang} full="robotFull" gauss="robotGauss" /></figcaption>
+      <svg class="flow" id="robotFig" viewBox="0 0 300 200" role="img" aria-label={t("Residual at every step for full Newton and Gauss-Newton, at this height", lang)}></svg>
     </figure>
     <TorqueBars lang={lang} />
   </div>
 </div>
 <div class="panel" id="conditionPanel" hidden>
-  <h3>{t("Height is the cost. Stay on the blue circle.", lang)}</h3>
+  <div class="meaning"><p>{t("What it stands for in the robot problem", lang)}</p>
+    <ul>{meaning(lang).map(({ mark, name, robot }) => <li><svg viewBox="0 0 28 28" aria-hidden="true" set:html={mark} /><span>{name}<b>{robot}</b></span></li>)}</ul></div>
+  <h3 id="conditionTitle">{t("Height is the cost. Stay on the blue circle.", lang)}</h3>
   <div id="terrain"><svg id="conditionFig" viewBox="0 0 540 540" role="img" aria-label={t("Contour lines of a cost with a circle. Arrows at a point on the circle show the downhill direction, split into a part along the circle and a part off the circle", lang)}></svg></div>
   <Slider id="spot" label={t("Move", lang)} min={0} max={359} value={60} />
-  <div class="now"><p id="conditionNow" aria-live="polite"></p><div class="choice"><button id="viewSide">{t("3D", lang)}</button><button id="viewAbove">{t("From above", lang)}</button></div></div>
+  <div class="now"><p id="conditionNow" aria-live="polite"></p><div class="choice"><button id="viewSide">{t("3D", lang)}</button><button id="viewAbove">{t("From above", lang)}</button><button id="viewC">{t("Constraint c", lang)}</button></div></div>
 </div>
 <div class="panel" id="newtonPanel" hidden>
-  <h3>{t("Newton’s method finds the circle and the lowest point together", lang)}</h3>
+  <h3>{t("Newton’s method finds the circle and the lowest point on it together", lang)}</h3>
   <svg class="flow" id="newtonFig" viewBox="0 0 540 400" role="img" aria-label={t("The same cost and circle, with the guesses of Newton's method", lang)}></svg>
   <table>
-    <thead><tr><th></th><th class="num">{t("Guess y", lang)}</th><th class="num">λ</th><th class="num">{t("Residual", lang)}</th></tr></thead>
+    <thead><tr><th></th><th class="num">{t("Guess y", lang)}</th><th class="num">λ</th><th class="num">{t("Residual ‖r‖", lang)}</th></tr></thead>
     <tbody id="newtonRows"></tbody>
   </table>
   <div class="now"><button id="newtonNext"></button></div>
 </div>
 <div class="panel" id="searchPanel" hidden>
-  <h3 set:html={`${t('Solving', lang)} ${tex('r(z) = \\arctan z = 0')}`} />
-  <svg class="flow" id="searchFig" viewBox="0 0 540 300" role="img" aria-label={t("Residual against the guess, with the tangent that gives the next guess", lang)}></svg>
+  <h3 set:html={`${t('Newton’s method with one unknown', lang)} ${tex('\\arctan(z) = 0')}`} />
+  <svg class="flow" id="searchFig" viewBox="0 0 540 420" role="img" aria-label={t("Residual against the guess, with the tangent that gives the next guess", lang)}></svg>
   <table>
-    <thead><tr><th></th><th class="num">α</th><th class="num">{t("Guess", lang)}</th><th class="num">{t("|Residual|", lang)}</th></tr></thead>
+    <thead><tr><th></th><th class="num">α</th><th class="num">{t("Guess", lang)}</th><th class="num">{t("Residual ‖r‖", lang)}</th></tr></thead>
     <tbody id="searchRows"></tbody>
   </table>
-  <div class="now"><button id="searchNext"></button><div class="choice"><button id="searchOff">{t("Full steps", lang)}</button><button id="searchOn">{t("Line search", lang)}</button></div></div>
+  <div class="now"><button id="searchNext"></button><div class="choice"><button id="searchOff">{t("Full step", lang)}</button><button id="searchOn">{t("Line search", lang)}</button></div></div>
 </div>
 <div class="panel" id="hessianPanel" hidden>
-  <h3>{t("Both get there, full Newton in fewer steps", lang)}<br /><Legend lang={lang} full="hessianFull" gauss="hessianGauss" /></h3>
-  <svg class="flow" id="hessianFig" viewBox="0 0 540 420" role="img" aria-label={t("Residual at every iteration for full Newton and Gauss-Newton, on the circle problem", lang)}></svg>
+  <h3 id="hessianTitle">{t("3 times larger than in section 3, 4 times more each step", lang)}</h3>
+  <svg class="flow" id="hessianFig" viewBox="0 0 540 400" role="img" aria-label={t("Both methods step from the same guess. Each step zooms in 4 times around the solution: full Newton lands on it, Gauss-Newton stays about the same distance away on screen", lang)}></svg>
+  <table>
+    <thead><tr><th>{t("Step", lang)}</th><th class="num">{t("Full Newton", lang)}</th><th class="num">{t("Gauss-Newton", lang)}</th></tr></thead>
+    <tbody id="hessianRows"></tbody>
+  </table>
+  <div class="now"><button id="hessianNext"></button><div class="choice"><button id="hessianBoth">{t("Both", lang)}</button><button id="hessianFull">{t("Full Newton", lang)}</button><button id="hessianGauss">{t("Gauss-Newton", lang)}</button></div></div>
 </div>
 <div class="panel" id="cartpolePanel" hidden>
-  <h3>{t("Nearest balance point of a cart-pole", lang)}</h3>
-  <svg class="flow" id="cartpoleFig" viewBox="0 0 540 420" role="img" aria-label={t("A cart-pole at the guessed angle, and at the balance point that Newton's method finds", lang)}></svg>
+  <h3>{t("The guess decides which balance point is found", lang)}</h3>
+  <svg class="flow" id="cartpoleFig" viewBox="0 0 540 510" role="img" aria-label={t("A cart-pole at the guessed angle, and at the balance point that Newton's method finds", lang)}></svg>
   <Slider id="tilt" label={t("Guess", lang)} min={0} max={180} step={5} value={60} />
   <div class="now"><p id="cartpoleNow" aria-live="polite"></p></div>
 </div>

@@ -341,6 +341,8 @@
 | constraint | 約束 | 樂詞網（核能、數學、大氣）；和「約束最佳化」成對，limit 才寫「限制」 |
 | Lagrange multiplier / Lagrangian | Lagrange 乘子／Lagrange 函數 | 樂詞網（數學：Lagrange乘子）；音譯衝突（拉格朗日、拉格蘭治），保留人名英文，兩個詞成對 |
 | Karush-Kuhn-Tucker (KKT) conditions | KKT 條件 | 樂詞網查無，人名保留英文 |
+| pose（機器人的站姿） | 姿勢 | 樂詞網（電子計算機、機械工程）；這裡指關節角度與機身的擺法，不是位置與姿態，所以不用「位姿」 |
+| reference pose | 參考姿勢 | 組合詞，依上一列 |
 | Newton's method | 牛頓法 | 樂詞網（電子工程、通訊工程） |
 | full Newton | 完整牛頓法 | 組合詞，和高斯－牛頓法對照 |
 | regularization | 正則化 | 樂詞網（數學、統計、電子計算機） |

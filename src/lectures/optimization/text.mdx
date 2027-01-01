@@ -5,30 +5,32 @@ import Section from '../../components/Section.astro';
 
 ## 1. The goal
 
-In <L to="model-and-pd" /> we found the balanced tilt, about 14°, by moving a slider. That works for one number. A pose has many: every joint angle, every motor torque, and the force of the ground on each wheel. This lecture computes them all.
+<L to="model-and-pd" cap /> found one pose that stands, by moving sliders. At another height, every angle has to be found again, and we still do not know the torque of each motor. This lecture writes “all forces cancel” as equations, and lets the computer find the pose and the torques for a commanded height.
 
-The pose we want is one where gravity, the motors and the ground cancel, so nothing moves. Drag **Height**: at each height, the program finds such a pose.
+The pose has to meet two kinds of demands:
 
-Two things make a pose good:
+- **Constraints** must hold exactly: all forces cancel, and the body is at the commanded height.
+- The **cost** should be low. Many poses satisfy the constraints, so we choose the one closest to a **reference pose**, a low crouch chosen in advance, shown as the pale outline. The cost is how far a pose is from it, plus a term on torques and forces that keeps the two wheels from pushing sideways against each other.
 
-- It must satisfy physics exactly: all forces cancel. This is a **constraint**.
-- Many poses do, so we choose the one closest to a **reference pose**, a low crouch. How far a pose is from it is the **cost**.
+Drag **Height**: the program computes the pose at each height.
 
 Finding the lowest cost that satisfies the constraints is **constrained optimization**:
 
 $$
-\min_y \; f(y) \quad \text{subject to} \quad c(y) = 0
+\min_y f(y) \quad \text{subject to} \quad c(y) = 0
 $$
 
-Here $y$ holds the unknowns (joint angles, motor torques, ground forces), $f$ is the cost and $c$ the constraints.
+Here $y$ holds the unknowns (position and tilt of the body, joint angles, motor torques, ground forces), 24 in all; $f$ is the cost and $c$ the constraints.
 
 </Section>
 
 <Section step={2}>
 
-## 2. When is a point the solution?
+## 2. The conditions for a solution
 
-Take a small problem with two unknowns. Picture the cost as a **landscape**: the higher, the worse. The constraint is the blue circle, like a road you may not leave.
+Before a computer can find this solution, we need to know what marks it. Twenty-four unknowns are too many to draw, so take a small problem with two. The top of the figure lists what each part stands for in the robot problem.
+
+Picture the cost as a **landscape**: the higher, the worse. The constraint is the blue circle, like a road you may not leave.
 
 The solution is the lowest point **on the circle**, not the lowest point of the landscape. Move the ball and find it. Drag the landscape to turn it.
 
@@ -36,43 +38,53 @@ The solution is the lowest point **on the circle**, not the lowest point of the 
 
 Press **From above**. The landscape becomes a map. Each thin line joins points of equal cost.
 
-The white arrow points **downhill**, where the cost falls fastest. Split it into two parts:
+The white arrow points **downhill**, where the cost falls fastest. Split it into two **components**:
 
-- **Along the circle** (green): a move you may make. While this part exists, a lower cost is within reach.
-- **Off the circle** (grey): a move the constraint forbids.
+- **Along the circle** (yellow): the ball may go this way, and the cost drops if it does.
+- **Perpendicular to the circle** (grey): going this way leaves the circle and breaks the constraint, so the ball may not.
 
-At the solution, the green part is gone: downhill is perpendicular to the circle.
+While there is a yellow component, the ball can still go downhill along the circle, so the point is not the solution. At the solution the yellow component is zero: downhill is perpendicular to the circle.
 
 ### The multiplier λ
 
-At the solution, downhill $-\nabla f$ points straight off the circle. So does $\nabla c$, the direction in which $c$ grows fastest, because $c$ stays zero along the circle. The two lie on one line. The factor between them is the **Lagrange multiplier** $\lambda$:
+A computer needs equations to solve. Without a constraint, the solution is the lowest point of the landscape, the grey dot on the map. The ground is flat there, so we would solve $\nabla f = 0$. With a constraint, that fails: at the solution on the circle the white arrow still has length, so the ground still slopes, only downhill is perpendicular to the circle. So we write “downhill is perpendicular to the circle” as an equation.
+
+To write it as an equation, we first need a formula for the direction perpendicular to the circle. The constraint $c$ gives one: picture $c$ as a landscape too, and the circle is one of its contour lines, at height $c = 0$. Along a contour line the height does not change, so the uphill direction of $c$, $\nabla c$, has no component along the circle: it is perpendicular to the circle. Press **Constraint c** to see the contour lines of $c$, and move the ball: at every point of the circle, $\nabla c$ is perpendicular to it.
+
+At the solution, downhill $-\nabla f$ and $\nabla c$ are both perpendicular to the circle, so they are parallel: $-\nabla f$ is some multiple of $\nabla c$. This multiple is the **Lagrange multiplier** $\lambda$:
 
 $$
 -\nabla f = \lambda \nabla c
 $$
 
-$\lambda$ says how sensitive the lowest cost is to the constraint: with a large $\lambda$, moving the constraint a little changes the cost a lot. It can be positive or negative, and it is not a force in newtons.
+From above, with the ball at the solution, the blue arrow is $\nabla c$. The white arrow is 1.10 times as long, so $\lambda = 1.10$.
+
+$\lambda$ says how sensitive the lowest cost is to the constraint: the larger $|\lambda|$, the more the lowest cost changes when the constraint moves a little. It can be positive or negative.
 
 ### The KKT conditions
 
-A computer needs equations to solve. Without a constraint, the ground is flat at the lowest point, so we would solve $\nabla f = 0$. With a constraint, that fails: at the solution the ground still slopes, but only off the circle.
-
-So we look for a point $y$ **and** a multiplier $\lambda$ together. One function holds both, the **Lagrangian**. Its derivative with respect to $y$ is zero exactly when $-\nabla f = \lambda \nabla c$:
+Move $-\nabla f = \lambda \nabla c$ to one side:
 
 $$
-\mathcal{L}(y, \lambda) = f(y) + \lambda^T c(y)
+\nabla f + \lambda \nabla c = 0
 $$
 
-At a solution, two conditions hold. They are the **Karush-Kuhn-Tucker (KKT) conditions**:
+The robot has many constraints. Each constraint $c_i$ has its own multiplier $\lambda_i$, and $-\nabla f$ is a combination of all the $\nabla c_i$:
+
+$$
+\nabla f + \lambda_1 \nabla c_1 + \lambda_2 \nabla c_2 + \cdots = 0
+$$
+
+Put each $\nabla c_i$ in a row of the **Jacobian** of the constraints, $A = \partial c / \partial y$, and the multipliers in a column $\lambda$: the sum becomes $A^T \lambda$. Add that the constraints must hold, and these are the two conditions of a solution, the **Karush-Kuhn-Tucker (KKT) conditions**. The point $y$ and the multipliers $\lambda$ are found together:
 
 $$
 \begin{aligned}
-\nabla_y \mathcal{L} = \nabla f + A^T \lambda &= 0 && \text{nothing left to gain} \\
+\nabla f + A^T \lambda &= 0 && \text{no slope along the constraint} \\
 c(y) &= 0 && \text{on the constraint}
 \end{aligned}
 $$
 
-$A = \partial c / \partial y$ is the Jacobian of the constraints, with one row per constraint. These rows must be independent. With a single constraint, $A^T$ is just $\nabla c$.
+The rows of $A$ must be independent; otherwise $\lambda$ may not be unique, or may not exist at all. The circle has a single constraint, so $A^T \lambda$ is just $\lambda \nabla c$.
 
 Here there are three unknowns, $y_1$, $y_2$ and $\lambda$, and three equations: two in the first line, one in the second.
 
@@ -96,22 +108,9 @@ $$
 \begin{bmatrix} H & A^T \\ A & 0 \end{bmatrix} \Delta z = -r(z)
 $$
 
-$H$ is the second derivative of $\mathcal{L}$ with respect to $y$.
+$H$ is the derivative of the first line, $\nabla f + A^T \lambda$, with respect to $y$.
 
-Press **Next step**. The guesses are not on the circle along the way: Newton’s method reaches the minimum and the constraint together.
-
-<details>
-<summary>Regularization: when the matrix has no inverse</summary>
-
-This matrix can be singular, for example when two constraints say the same thing. Then the step does not exist. A small number $\rho$, added to the top left block and subtracted from the bottom right one, usually prevents that:
-
-$$
-\begin{bmatrix} H + \rho I & A^T \\ A & -\rho I \end{bmatrix}
-$$
-
-$\rho$ changes the steps, not the answer, because the residual does not contain it. But a large $\rho$ makes the steps poor, so keep it small.
-
-</details>
+The figure enlarges the circle of section 2; the small map in the corner shows which part. Press **Next step**. At every guess, Newton’s method treats the circle as a straight line (dashed), so the next guess lands on that line, not on the circle. Close to the solution the two almost agree, and the guesses reach the circle and the lowest point on it together. The computation stops once the residual is below a set limit, here $10^{-4}$.
 
 </Section>
 
@@ -119,9 +118,11 @@ $\rho$ changes the steps, not the answer, because the residual does not contain 
 
 ## 4. Line search
 
-Newton’s method trusts a tangent. Far from the solution, the tangent can be a poor guide. One unknown is enough to see it, so this figure solves a smaller equation, $\arctan z = 0$.
+In section 3 the first guess was near the solution, and every step helped. From far away, a step of Newton’s method can go too far and end farther from the solution, as the robot in section 7 will show.
 
-Press **Next step** with full steps: every guess lands farther away than the one before.
+The figure shows this with an equation of one unknown, $\arctan(z) = 0$, whose solution is $z = 0$. It is drawn like Newton’s method in <L to="integrators" />: follow the tangent at the current guess down to zero, and that is the next guess. Both ends of $\arctan(z)$ are flat, so the tangent is almost level and travels far before it reaches zero: from far away, a step overshoots.
+
+Choose **Full step** and press **Next guess**: every guess lands farther away than the one before.
 
 Now choose **Line search**. It treats the step as a direction, and tests how far to go:
 
@@ -133,7 +134,9 @@ $$
 \|r(z + \alpha \Delta z)\| < \|r(z)\|
 $$
 
-This is a **backtracking** line search. It makes the residual shrink, not the cost, so it can still end at the highest point on the circle.
+This is a **backtracking** line search. The limit here is $10^{-3}$, so two steps solve it.
+
+It makes the residual shrink, not the cost. On the circle of section 2, the residual is zero at the highest point too, so the method can still end there.
 
 </Section>
 
@@ -141,18 +144,22 @@ This is a **backtracking** line search. It makes the residual shrink, not the co
 
 ## 5. Two choices for H
 
-The exact $H$ has two parts, the curvature of the cost and the curvature of the constraints:
+Every step of Newton’s method computes $H$ again. The exact $H$ has two parts, the curvature of the cost and the curvature of the constraints:
 
 $$
 H = \nabla^2 f + \sum_i \lambda_i \nabla^2 c_i
 $$
 
+$\nabla^2$ is the matrix of second derivatives, the Hessian.
+
 - **Full Newton** keeps both. Fewer steps, but second derivatives of every constraint.
-- **Gauss-Newton** drops the second part. It treats the constraints as if they were straight. Each step is cheaper, but more steps are usually needed.
+- **Gauss-Newton** drops the second part. Each step is cheaper, but more steps are usually needed.
 
-$H$ changes the path, not the answer: the residual does not contain $H$. But a poor $H$ can take many more steps, or never arrive.
+Both methods treat the constraint as a straight line. The difference is that full Newton also accounts for how $\nabla c$ changes from place to place, and Gauss-Newton does not.
 
-The dropped part is multiplied by $\lambda$, so keep it when the constraints curve and $\lambda$ is large.
+The figure starts from the guess after step 1. Press **Next step**: both methods take a step, and the view zooms in 4 times more around the solution. You can also show one method alone. On the first step both land on the dashed line, full Newton 0.007 from the solution and Gauss-Newton 0.019. After that, full Newton closes in faster and faster, and lands on the solution at step 3. Gauss-Newton shrinks its distance only about 4 times per step, so after each zoom it hardly moves on screen; its residual falls below $10^{-4}$ only at step 8.
+
+$H$ changes the path, not which points are solutions: the residual does not contain $H$. But when the dropped part is large, it can take many more steps, or never arrive. The second part is multiplied by $\lambda$, so keep it when the constraints curve and $\lambda$ is large.
 
 </Section>
 
@@ -160,18 +167,20 @@ The dropped part is multiplied by $\lambda$, so keep it when the constraints cur
 
 ## 6. Example: cart-pole
 
+Equations can have several solutions, and the first guess decides which one Newton’s method finds. Balance points show this well.
+
 A **balance point**, or equilibrium, is a state that does not change by itself: $\dot{x} = 0$.
 
-A **cart-pole** is a cart on a rail, with a pole that turns freely on top. It is a simple picture of a robot that balances on wheels. The unknowns are its state $x$ and the force $u$ on the cart. Stay close to the guess, use little force, and require $\dot{x} = 0$:
+A **cart-pole** is a cart on a rail, with a pole that turns freely on top. It is a simple picture of a robot that balances on wheels: the cart is the wheels, and the end of the pole is the centre of mass. This leaves out the reaction torque of the wheel motors on the body. The unknowns are its state $x$ (position and speed of the cart, angle and angular speed of the pole) and the force $u$ on the cart. Stay close to the guess, use little force, and require $\dot{x} = 0$:
 
 $$
 \begin{aligned}
-\min_{x,u} \quad & \tfrac{1}{2}\|x - x_\text{guess}\|^2 + \tfrac{1}{2}10^{-3}u^2 \\
-\text{subject to} \quad & \dot{x}(x, u) = 0
+& \min_{x,u} \;\; \tfrac{1}{2}\|x - x_\text{guess}\|^2 + \tfrac{1}{2} \cdot 10^{-3}\,u^2 \\
+& \text{subject to} \;\; \dot{x}(x, u) = 0
 \end{aligned}
 $$
 
-Drag **Guess**. The pole has two balance points, upright and hanging, and you get the one nearer to the guess. The cost prefers answers close to the guess, and Newton’s method starts from it. The method is **local**: it finds one solution, not all of them. At exactly 90° it finds none, because there a small change of angle or force does not help.
+Drag **Guess**. The pole has two balance points, upright and hanging. Newton’s method starts from the guess, and here it reaches the nearer one. The method is **local**: it finds one solution, not all of them. At exactly 90° it finds none: there, with $u = 0$, the derivatives of the pole’s angular acceleration with respect to the angle and the force are both zero, so Newton’s method cannot tell which way to go.
 
 A balance point is not always stable. Push the hanging pole and it swings around the same point; push the upright one and it falls.
 
@@ -181,13 +190,13 @@ A balance point is not always stable. Push the hanging pole and it swings around
 
 ## 7. Example: a standing robot
 
-Now the robot of <L to="model-and-pd" />. Its body is free to move, so the place and the tilt of the body are unknowns too.
+Now the robot of <L to="model-and-pd" />, with the method of the previous sections. Its body is free to move, so the place and the tilt of the body are unknowns too.
 
 ### The constraint: forces cancel
 
 Start with the vertical direction. The robot weighs 63 N, so the ground must push up with 63 N, about 32 N on each wheel. The same must hold at every joint: there, the torque of the motor and the torque that the ground force makes around the joint must balance the weight of the leg below it.
 
-Write one such line for each of the 12 coordinates (6 for the place and tilt of the body, 6 joints), and stack them:
+Write one such line for each of the 12 coordinates (6 for the place, tilt and yaw of the body, 6 joints), and stack them:
 
 $$
 \nabla V(q) = B\tau + J^T f_c
@@ -209,10 +218,12 @@ The 24 unknowns are the pose $q$ (12), the torques $\tau$ (6) and the ground for
 | Height as commanded, no turning left or right | 2 |
 | Wheel angles are zero | 2 |
 
-That leaves four numbers free, and the cost decides them: stay close to the reference pose, with small torques and forces.
+That leaves four numbers free, and the cost decides them: a pose close to the reference pose, and no sideways push between the wheels.
+
+Stack the 24 unknowns into $y = (q, \tau, f_c)$ and the 20 constraints into $c(y) = 0$, and the problem has the same form as the circle. Every constraint has a multiplier, so $\lambda$ holds 20 numbers, and there are 44 equations to solve. Newton’s method of section 3 gives the direction of each step, the line search of section 4 decides how far to go, and the residual plot compares the two choices for $H$ of section 5.
 
 <details>
-<summary>The cost in numbers</summary>
+<summary>Weights and reference values of the cost</summary>
 
 $$
 f = \tfrac{1}{2}\sum_i w_i\,(y_i - y_{i,\text{ref}})^2
@@ -225,39 +236,29 @@ $$
 | Joint angles | 10 | reference pose |
 | Torques and ground forces | 0.001 | 0 |
 
-A large weight means: change this last. So the base stays level, and the legs bend to reach the height.
+A large weight means: change this last. So the base stays nearly level, and the legs bend to reach the height.
 
 </details>
 
 ### Try it
 
-Drag **Height** and watch three things:
+Leave **Height** at 0.30 m and press **Next step**. The first guess is the reference pose, with the body at the commanded height. The wheels are 107 mm above the ground, the centre of mass is 23 mm off the wheels, and all motor torques are zero: this guess is not on the circle yet. Blue marks the first two gaps.
 
-- The centre of mass stays above the wheels. Nothing in the problem says so; it follows from the forces.
+Step 1 has $\alpha = 0.5$: the full step goes too far, so the line search halves it once. The gaps shrink with every step, and at step 5 the residual is below $10^{-8}$. The problem is solved: all forces cancel.
+
+Drag **Height** and watch four things:
+
+- Once solved, the centre of mass is always above the wheels. Nothing in the problem says so; it follows from the forces. Anywhere else, the weight would tip the robot over.
 - The calf motors work harder when the robot crouches.
-- Full Newton always gets there. Gauss-Newton needs more steps, and at some heights it fails. The reference pose is a crouch, so the taller the robot stands, the farther it is from it. The $\lambda$ of “both wheels touch the ground” grows, and so does the dropped part.
+- Full Newton always gets there. Gauss-Newton needs more steps and fails at some heights: sometimes 60 steps are not enough, and at the tallest heights the line search finds no smaller residual (the × in the plot, from 0.365 m up).
+- Gauss-Newton fails mostly at tall heights. The taller the robot stands, the farther it is from the crouched reference pose, so the $\lambda$ of “both wheels touch the ground” grows, and so does the dropped part.
 
 The body stays within 5° of level, although <L to="model-and-pd" /> found a tilt of 14°. There, the legs were fixed and the body tilted. Here a tilt is expensive, so the legs move the wheels under the centre of mass instead.
 
-### What the solver does not know
-
-Our constraints are all equations. Real limits are **inequalities**. Check them after solving:
-
-| Limit | Check |
-| --- | --- |
-| The ground pushes, it never pulls | $f_z > 0$ |
-| The tyres do not slip | $\sqrt{f_x^2 + f_y^2} \le \mu f_z$ |
-| The motors are strong enough | $\lvert\tau\rvert \le \tau_\text{max}$ |
-| The joints stay in their range | $q_\text{min} \le q \le q_\text{max}$ |
-
-$f_x$, $f_y$ and $f_z$ are the parts of the ground force on one wheel: two along the ground, and one up. $\mu$ is the friction coefficient, 0.8 for these tyres.
-
-In this figure, all checks pass with room to spare.
-
-To put limits in the problem itself, we need a solver made for inequalities. <L to="mpc" cap /> uses one, for limits on torque and position.
+All constraints here are equations. The limits on motor torque and on the position of the robot are inequalities; <L to="mpc" /> handles them.
 
 ### What you have now
 
-A pose where all forces cancel, and the torques that hold it. But like the upright pole, it falls after a push. <L to="lqr" cap /> starts from this pose and adds the feedback that does.
+A pose where all forces cancel, and the torques that hold it. But like the upright pole, it falls after a push. <L to="lqr" cap /> starts from this pose and adds the feedback that brings the robot back.
 
 </Section>

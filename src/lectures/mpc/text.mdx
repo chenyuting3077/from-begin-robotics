@@ -107,8 +107,8 @@ The program that finds the best plan is a QP **solver**. It knows nothing about 
 
 $$
 \begin{aligned}
-\min_z \quad & \tfrac{1}{2} z^T H z + f^T z \\
-\text{subject to} \quad & \text{lower} \le G z \le \text{upper}
+& \min_z \;\; \tfrac{1}{2} z^T H z + f^T z \\
+& \text{subject to} \;\; \text{lower} \le G z \le \text{upper}
 \end{aligned}
 $$
 
@@ -236,8 +236,8 @@ That makes no sense. It is better to cross the line a little than to give up. So
 
 $$
 \begin{aligned}
-\min \quad & J + \rho \sum_i \epsilon_i^2 \\
-\text{subject to} \quad & {-x_\text{max}} - \epsilon_i \le x_i \le x_\text{max} + \epsilon_i
+& \min \;\; J + \rho \sum_i \epsilon_i^2 \\
+& \text{subject to} \;\; {-x_\text{max}} - \epsilon_i \le x_i \le x_\text{max} + \epsilon_i
 \end{aligned}
 $$
 

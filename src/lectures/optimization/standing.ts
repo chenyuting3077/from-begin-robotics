@@ -86,10 +86,9 @@ const cost = add(
 const constraints = [...statics, contacts[0].at[2], contacts[1].at[2], ...middle.map((m, i) => sub(m, constant(midpoint[i]))), q[5], sub(q[2], height), q[8], q[11]];
 const newton = buildKkt(y, cost, constraints, 1e-6, [height]);
 
-export function solveStanding(h: number, options?: Options) {
-  const half = (MASS * G) / 2;
-  return newton([BASE[0], BASE[1], h, 0, 0, 0, ...reference, 0, 0, 0, 0, 0, 0, 0, 0, half, 0, 0, half], [h], options);
-}
+/** The first guess: the reference pose at height h, no motor torque, and half of the weight on each wheel. */
+export const guessAt = (h: number) => { const half = (MASS * G) / 2; return [BASE[0], BASE[1], h, 0, 0, 0, ...reference, 0, 0, 0, 0, 0, 0, 0, 0, half, 0, 0, half]; };
+export const solveStanding = (h: number, options?: Options) => newton(guessAt(h), [h], options);
 
 const com = [0, 1, 2].map(i => scale(1 / MASS, add(...centres.map(b => scale(b.mass, b.at[i])))));
 const geometry = compile(q, [...com, ...contacts.flatMap(c => c.at), ...frames.flatMap(({ R, p }) => [...R.flat(), ...p])]);
