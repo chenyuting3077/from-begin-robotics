@@ -134,7 +134,8 @@ export function esdf(flat: Grid) {
 /** Half the width of the robot, and how far from an obstacle a cell still costs something. */
 export const HALF_WIDTH = 0.2, INFLATE = 0.35;
 export const LETHAL = 254, INSCRIBED = 253;
-export const inflated = (d: number) => (d === 0 ? LETHAL : d <= HALF_WIDTH ? INSCRIBED : d > INFLATE ? 0 : floor((INSCRIBED - 1) * exp(-10 * (d - HALF_WIDTH))));
+// 0.2 m stored in 32 bits is a little more than 0.2, so the limit needs the extra
+export const inflated = (d: number) => (d === 0 ? LETHAL : d <= HALF_WIDTH + 1e-6 ? INSCRIBED : d > INFLATE ? 0 : floor((INSCRIBED - 1) * exp(-10 * (d - HALF_WIDTH))));
 
 /** The cheapest way over the floor between two points, around cells the robot's middle must not enter; empty if there is none. */
 export function route(cost: ArrayLike<number>, from: P2, to: P2): P2[] {

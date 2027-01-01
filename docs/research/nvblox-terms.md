@@ -13,7 +13,7 @@
 | 概念 | 原文用詞 | 出處 |
 |---|---|---|
 | 截斷距離 | truncation distance，預設 4 voxel（5 cm voxel 時為 20 cm） | [R] `nvblox_base.yaml` |
-| 沿視線的距離 | projective distance | [N] `projective_tsdf_integrator_impl.cuh:42-45` |
+| 沿相機正前方的深度差（原始碼註解寫 along the ray，算的是深度差） | projective distance | [N] `projective_tsdf_integrator_impl.cuh:42-45` |
 | 融合權重 | weight、weighting function | [N] `weighting_function_impl.h` |
 | 衰減 | decay | [N] `tsdf_decay_integrator_impl.cuh` |
 | 高度帶 | 沒有單一名稱；參數是 `esdf_slice_min_height`、`esdf_slice_max_height`，註解寫「squashing a 3D band of the surface reconstruction to 2D」 | [N] `esdf_integrator.cu` `markSitesInSliceKernel` |
@@ -26,7 +26,7 @@
 1. **TSDF 存的不是到最近表面的距離**：是量到的深度減 voxel 的深度，深度取相機座標的 z（`camera_impl.h:77`）。斜著看牆時，這個值比到牆的最短距離大。
 2. **融合是加權平均，先平均再截斷**（`projective_tsdf_integrator_impl.cuh:90-101`）：權重有上限，預設 5。預設的權重是 1/z²，離表面超過截斷距離時再乘 0.1。
 3. **表面後方超過截斷距離的 voxel 不更新**，所以物體內部和背後是 unobserved，不是 occupied。
-4. **會忘記**：預設每秒 5 次把權重乘 0.95。權重從上限 5 降到 ESDF 的門檻 0.1 要 76 次，約 15 s（計算值，沒有實測；視野內是否排除衰減要看設定，沒查）。
+4. **會忘記**：預設每秒 5 次把權重乘 0.95。權重從上限 5 降到 ESDF 的門檻 0.1 以下要 77 次，約 15 s（計算值，沒有實測）。只排除最後一張深度影像看到的體素（節點呼叫 `decayTsdfExcludeLastView`），其他相機正在看的體素也會衰減，再由下一張影像補回。
 5. **高度帶壓成 2D 取最小值**：同一柱裡看過的 voxel 取最小的 TSDF 距離。最小值 ≤ 0 是 inside；同時離表面不超過 `esdf_integrator_max_site_distance_vox`（預設 2 voxel）才是 site。
 6. **距離由 site 向外傳**（`esdf_integrator.cu` `sweepSingleBand`、`updateSingleNeighbor`、`computeEsdf`）：每個 voxel 存到最近 site 的方向 `parent_direction`，在區塊內沿各軸來回掃，再更新相鄰區塊，距離變短才換，直到沒有區塊更新。照這個順序在講義的場景重寫，和精確距離比，6332 個可通行格子有 19 格多算，最多 3.8 cm（`world.ts` `spread`，不是跑 nvblox 量的）。
 7. **ESDF 有上限**：`esdf_integrator_max_distance_m`，預設 2 m。inside 的格子輸出負值（`esdf_slicer.cu:65`）。

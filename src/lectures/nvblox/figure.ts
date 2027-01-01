@@ -14,17 +14,19 @@ const { abs, min, max, floor, hypot, cos, sin, atan2, PI } = Math;
 const LO = layer(0.04), HI = layer(0.4), LEVEL = layer(0.25);
 
 const FURNITURE = '#8b9198';
-/** The robot of the SLAM course, scaled to the 40 cm this lecture gives it. */
-function placeRobot(scene: THREE.Scene, x: number, y: number, z = 0) { const { g } = robot(scene); g.scale.setScalar(0.8); g.position.set(x, y, z); return g; }
+/** The robot of the SLAM course, scaled to the 40 cm this lecture gives it, its sensor lowered to stay below the 0.4 m of the band. */
+function placeRobot(scene: THREE.Scene, x: number, y: number, z = 0) { const { g } = robot(scene); g.scale.setScalar(0.8); g.position.set(x, y, z); for (const m of g.children) if (m.position.z > 0.4) m.position.z -= 0.18; return g; }
 /** A figure is built the first time its section is on screen. */
 const once = <T>(make: () => T) => { let made: T | undefined; return () => (made ??= make()); };
 const over = (p: P2[], z: number) => p.map(([x, y]): P3 => [x, y, z]);
-/** Colour keys on one line, each a square and its name. */
+/** Colour keys, each a square and its name, on two lines where one is too short. */
 function keys(g: Ctx, w: number, y: number, named: [string, string][]) {
   const items = named.map(([c, name]) => [c, t(name)]);
   let size = 12;
   const width = () => { g.font = font(size, '500'); return items.reduce((s, [, t]) => s + g.measureText(t).width + 30, -14); };
-  while (size > 9 && width() > w - 12) size--;
+  while (size > 10 && width() > w - 12) size--;
+  // a short first line stays clear of the hint on its right
+  if (width() > w - 12 && named.length > 4) { keys(g, w, y - 15, named.slice(0, 2)); keys(g, w, y, named.slice(2)); return; }
   let x = (w - width()) / 2;
   g.textAlign = 'left'; g.textBaseline = 'middle';
   for (const [c, t] of items) { g.fillStyle = c; g.fillRect(x, y - 5, 10, 10); g.strokeStyle = '#555'; g.lineWidth = 1; g.strokeRect(x, y - 5, 10, 10); g.fillStyle = '#d9d9d9'; g.fillText(t, x + 15, y); x += g.measureText(t).width + 30; }
@@ -33,7 +35,7 @@ const boxAt = (boxes: Box[]) => { const on = new Uint8Array(NX * NY); for (const
 const STATIC = boxAt(OLD);
 const costOf = (obstacle: (n: number) => boolean) => Uint8Array.from(nearest(obstacle, 0.5).dist, inflated);
 const costColor = (c: number, ground = EMPTY) => (c >= LETHAL ? SOLID : c >= INSCRIBED ? TOUCH : c ? mix(CHEAP, DEAR, c / 252) : ground);
-const COST_KEYS: [string, string][] = [[SOLID, 'obstacle'], [TOUCH, 'robot would touch'], [DEAR, 'costs more'], [EMPTY, 'free'], [UNSEEN, 'not seen']];
+const COST_KEYS: [string, string][] = [[SOLID, 'obstacle'], [TOUCH, 'robot would touch'], [DEAR, 'costs more'], [mix(CHEAP, DEAR, 0.22), 'costs a little'], [EMPTY, 'free'], [UNSEEN, 'not seen']];
 
 /* the blocks of the pipeline, and the sections that explain them */
 const FLOW = [{ name: 'Depth images', sub: '4 cameras', at: [1] }, { name: 'TSDF', sub: 'sections 2, 3', at: [2, 3] }, { name: '3D to 2D', sub: 'section 4', at: [4] }, { name: 'ESDF', sub: 'section 5', at: [5] }, { name: 'Costmap', sub: 'section 6', at: [6] }];
@@ -70,6 +72,7 @@ export function drawProblem() {
   const { g, w, h, at } = problem().draw();
   label(g, 'The old map on the floor: the path is free', [w / 2, 14], SURFACE);
   label(g, 'a chair, put here today', at([4.3, 1.5, 1.05]), SURFACE);
+  label(g, 'planned path', at([2.5, 1.2, 0]), ROBOT);
   hint(g, w, h + 18);
   const c = canvas('whyImg'), ih = c.h - 28, iw = min(c.w, (ih * TAN_H) / TAN_V), l = (c.w - iw) / 2;
   label(c.g, 'Its front camera a little later: the chair is there', [c.w / 2, 13], SURFACE);
@@ -119,10 +122,11 @@ export function drawRay(all: boolean) {
     c.beam(all ? [] : [[EYE.x, FRONT - 0.004, end[2]], end]); c.tip.visible = !all && RAY[on - 1].d <= 0; c.tip.position.set(...end);
   }
   const { g, w, h, at: to } = c.v.draw(), cm = (v: number) => `${v < 0 ? '−' : ''}${Math.round(Math.abs(v) * 100)}`;
-  label(g, all ? 'Every ray of one depth image' : 'One ray: each voxel’s distance to the surface, in cm', [w / 2, 15], SURFACE, 'center', w - 8);
+  label(g, all ? 'Every ray of one depth image' : 'One ray: d of each voxel, in cm', [w / 2, 15], SURFACE, 'center', w - 8);
   const value = (i: number, k: number, d: number) => { const [x, , z] = centre(i, CUT, k); g.font = font(max(9, min(13, w / 46)), '700'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = d > 0.09 || d < -0.09 ? '#fff' : '#111'; g.fillText(cm(d), ...to([x, FRONT, z - 0.01])); };
   if (all) {
     const d = whole().dist[at(LOW.i, CUT, LOW.k)], [x, , z] = centre(LOW.i, CUT, LOW.k), p = to([x, FRONT, z]), q = to([3.4, FRONT, 0.02]);
+    const end = to([x + d, FRONT, 0]); line(g, [to([EYE.x, FRONT, EYE.z]), end], ROBOT, 1.5); arrow(g, [p, to([x + d, FRONT, z])], SURFACE, 1.5); line(g, [to([x + d, FRONT, z]), end], SURFACE, 1);
     value(LOW.i, LOW.k, d); line(g, [[q[0] + 66, q[1] - 8], p].map(([a, b], k): P2 => [k ? a - 12 : a, b]), SURFACE, 1.2);
     label(g, '7.5 cm above', [q[0] + 20, q[1] - 10], SURFACE); label(g, 'the floor', [q[0] + 20, q[1] + 6], SURFACE);
   } else {
@@ -163,7 +167,7 @@ export function drawFuse() {
   label(g, gone ? `${since} images since the chair was taken away` : `${since} images of the same chair`, [w / 2, 14], ROBOT);
   ['Newest image only: d', 'Average of all images: D'].forEach((name, k) => { const b = part(k); label(g, name, [b.x + b.w / 2, 38], SURFACE, 'center', b.w - 8); });
   const r = part(1); label(g, `weight W of a voxel of the leg: ${many.weight[LEG].toFixed(1)}, at most 5`, [r.x + r.w / 2, 58], QUIET, 'center', r.w - 8);
-  hint(g, w, h); keys(g, w, h - 12, [[SOLID, 'surface or behind it'], [SURFACE, 'the real chair']]);
+  hint(g, w, h); keys(g, w, h - 12, [[SOLID, 'something there: d or D ≤ 0'], [SURFACE, gone ? 'where the chair was' : 'the real chair']]);
 }
 
 /* section 4: the voxels of the corridor, and the 2D map they are pressed into */
@@ -188,9 +192,10 @@ export function drawBand(band: Band) {
     c.paint(n => (Number.isNaN(flat[n]) ? UNSEEN : flat[n] <= 0 ? SOLID : EMPTY));
     c.cubes.set(c.solid.map(([i, j, k]) => ({ i, j, k, on: k >= layer(lo) && k <= layer(hi) })).filter(v => v.on || v.k >= 2).map(v => ({ ...v, color: v.on ? SOLID : OUTSIDE })));
   }
-  const { g, w, h, part } = c.v.draw();
-  label(g, `Lit: solid voxels from ${lo < 0 ? '−' : ''}${Math.abs(lo)} m to ${hi} m`, [w / 2, 14], SURFACE, 'center', w - 8);
+  const { g, w, h, at: to, part } = c.v.draw();
+  label(g, `Lit: voxels with D ≤ 0, from ${lo < 0 ? '−' : ''}${Math.abs(lo)} m to ${hi} m`, [w / 2, 14], SURFACE, 'center', w - 8);
   label(g, 'Pressed flat into a 2D map: the smallest D above each cell', [w / 2, part(1).y - 12], SURFACE, 'center', w - 8);
+  for (const [name, p] of [['table', [2.2, 2.4, 0.95]], ['chair', [4.3, 1.5, 1.05]], ['carton', [3.5, 0.1, -0.15]]] as [string, P3][]) label(g, name, to(p, 0), SURFACE);
   hint(g, w, h); keys(g, w, h - 12, [[SOLID, 'obstacle: D ≤ 0'], [EMPTY, 'free: D > 0'], [UNSEEN, 'not seen']]);
 }
 
@@ -235,14 +240,14 @@ export function drawFields() {
   const s = c.steps[play.step], from = s?.from ?? e.from, dist = s?.dist ?? e.dist;
   if (c.shown !== play.step) {
     c.shown = play.step; c.light(s?.blocks ?? []);
-    c.paint(n => (from[n] < 0 ? 0 : up(e.dist[n] && dist[n])), n => (Number.isNaN(flat[n]) ? UNSEEN : flat[n] <= 0 ? (s && from[n] !== n ? BEHIND : SOLID) : from[n] < 0 ? EMPTY : distanceColor(dist[n])));
+    c.paint(n => (from[n] < 0 ? 0 : up(e.dist[n] && dist[n])), n => (Number.isNaN(flat[n]) ? UNSEEN : flat[n] <= 0 ? (from[n] !== n ? BEHIND : SOLID) : from[n] < 0 ? EMPTY : distanceColor(dist[n])));
   }
   const { g, w, h, at: to, part } = c.v.draw(), n = cellAt(probe), t = tsdf[n], d = e.dist[n] && dist[n], known = from[n] >= 0 || !(d > 0), cm = (v: number) => `${v < 0 ? '−' : ''}${Math.round(Math.abs(v) * 100)} cm`;
-  label(g, `TSDF at the cell x: ${Number.isNaN(t) ? 'not seen' : t > TRUNC - 0.003 ? 'D = 20 cm, the limit' : `D = ${cm(t)}`}`, [w / 2, 13], SURFACE);
-  label(g, s ? STEPS[s.step] : `ESDF at the cell x: ${Number.isNaN(d) ? 'not seen' : d === 0 ? 'obstacle' : `E = ${cm(d)} to the nearest site s`}`, [w / 2, part(1).y - 12], SURFACE, 'center', w - 8);
+  label(g, `TSDF 0.25 m above cell p: ${Number.isNaN(t) ? 'not seen' : t > TRUNC - 0.003 ? 'D = 20 cm, the limit' : `D = ${cm(t)}`}`, [w / 2, 13], SURFACE);
+  label(g, s ? STEPS[s.step] : `ESDF of cell p: ${Number.isNaN(d) ? 'not seen' : d === 0 ? 'obstacle' : `E = ${cm(d)} to the nearest site s`}`, [w / 2, part(1).y - 12], SURFACE, 'center', w - 8);
   if (known && d > 0 && from[n] >= 0) { const q = from[n], a = to([...probe, d], 1), b = to([((q % NX) + 0.5) * VOXEL, (floor(q / NX) + 0.5) * VOXEL, 0], 1); line(g, [a, b], '#111', 5); line(g, [a, b], ROBOT, 2.5); dot(g, b, 4, ROBOT); label(g, 's', [b[0] + 11, b[1] + 6], ROBOT); }
-  [up(t), known ? up(d) : 0].forEach((z, k) => { const p = to([...probe, z], k); dot(g, p, 7, '#111'); dot(g, p, 5, ROBOT); label(g, 'x', [p[0] - 12, p[1] - 6], ROBOT); label(g, 'table', to([2.2, 2.4, 0.5], k), SURFACE); label(g, 'chair', to([4.75, 1.5, 0.45], k), SURFACE); });
-  hint(g, w, h); keys(g, w, h - 10, [[FREE, 'TSDF 20 cm'], [NEAR, 'ESDF near 0'], [FAR, 'ESDF 1 m or more'], [BEHIND, 'TSDF behind'], [SOLID, 'obstacle']]);
+  [up(t), known ? up(d) : 0].forEach((z, k) => { const p = to([...probe, z], k); dot(g, p, 7, '#111'); dot(g, p, 5, ROBOT); label(g, 'p', [p[0] - 12, p[1] - 6], ROBOT); label(g, 'carton', to([3.5, 0.45, 0.3], k), SURFACE); label(g, 'table', to([2.2, 2.4, 0.5], k), SURFACE); label(g, 'chair', to([4.75, 1.5, 0.45], k), SURFACE); });
+  hint(g, w, h); keys(g, w, h - 10, [[FREE, 'TSDF 20 cm'], [NEAR, 'ESDF near 0'], [distanceColor(0.5), '0.5 m'], [FAR, '1 m or more'], [SOLID, 'site'], [BEHIND, 'further inside']]);
 }
 
 /* section 6: what the nvblox layer writes, and the costmap after inflation */
@@ -263,6 +268,7 @@ export function drawCost(binary: boolean) {
   const { g, w, h, part } = c.v.draw();
   label(g, binary ? 'From nvblox: obstacle (E ≤ 0) or free (E > 0)' : 'From nvblox: the distance E of every cell', [w / 2, 13], SURFACE);
   label(g, binary ? 'The inflation layer measures the distance again' : 'The nvblox layer turns distance into cost', [w / 2, part(1).y - 12], SURFACE);
+  if (!binary) keys(g, w, part(1).y - 32, [[NEAR, 'distance E near 0'], [distanceColor(0.5), '0.5 m'], [FAR, '1 m or more']]);
   hint(g, w, h); keys(g, w, h - 10, COST_KEYS);
 }
 
@@ -270,15 +276,18 @@ export function drawCost(binary: boolean) {
 const GOAL: P2 = [5.4, 1.5], TAKEN = 2;
 let run: { t: Tsdf; pose: Pose; path: P2[]; cost: Uint8Array; flat: Grid; image: number; next: number; hold: number; removed: boolean } | undefined;
 const begin = () => ({ t: new Tsdf(), pose: { x: 0.6, y: 1.5, yaw: 0 }, path: [] as P2[], cost: new Uint8Array(NX * NY), flat: new Float32Array(NX * NY).fill(NaN), image: 0, next: 0, hold: 0, removed: false });
-let taken = false;
+let taken = false, halted = false;
+export const halt = () => (halted = !halted);
 export const restartRun = () => { run = undefined; };
 export const setTaken = (on: boolean) => { taken = on; run = undefined; };
+/** Point k of 120 on the square up to which the four cameras update voxels: each reaches 3 m ahead, from 0.2 m in front of the middle of the robot. */
+const EDGE = (k: number): P2 => { const a = (k * PI) / 60, r = (REACH + 0.2) / max(abs(cos(a)), abs(sin(a))); return [r * cos(a), r * sin(a)]; };
 const loop = once(() => {
   const s = lit(), paint = painted(s);
   boxes(s, [...FAR_WALLS, ...TABLE, ...CARTON], FURNITURE, 0.38);
   const chair = boxes(s, CHAIR, '#f4f5f6'), bot = placeRobot(s, 0.6, 1.5), path = ribbon(s, ROBOT);
-  const reach = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 120 }, (_, k) => new THREE.Vector3(REACH * cos((k * PI) / 60), REACH * sin((k * PI) / 60), 0.01))), new THREE.LineBasicMaterial({ color: ROBOT }));
-  // the circle is cut at the edges of the floor
+  const reach = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 120 }, (_, k) => new THREE.Vector3(...EDGE(k), 0.01))), new THREE.LineBasicMaterial({ color: QUIET }));
+  // the square is cut at the edges of the floor
   (reach.material as THREE.Material).clippingPlanes = [[1, 0, 0, 0], [-1, 0, 0, 6], [0, 1, 0, 0], [0, -1, 0, 3]].map(([x, y, z, d]) => new THREE.Plane(new THREE.Vector3(x, y, z), d));
   s.add(reach);
   const goal = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 32), new THREE.MeshBasicMaterial({ color: ROBOT })); goal.rotation.x = PI / 2; goal.position.set(...GOAL, 0.015); s.add(goal);
@@ -287,7 +296,8 @@ const loop = once(() => {
 export function drawRun(passed: number) {
   const c = loop(), now = performance.now(), r = (run ??= begin());
   let fresh = false;
-  if (now > r.next) {
+  if (halted) passed = 0;
+  if (!halted && now > r.next) {
     r.next = now + 250; fresh = true;
     if (taken && r.pose.x > TAKEN) r.removed = true;
     cameras(r.pose).forEach(c => r.t.add(c, r.removed ? OLD : ALL, r.image, 0.01, LO, HI)); r.image++;
@@ -299,9 +309,9 @@ export function drawRun(passed: number) {
   if (hypot(GOAL[0] - r.pose.x, GOAL[1] - r.pose.y) < 0.18) { r.hold += passed; if (r.hold > 2) { run = undefined; } }
   const chair = [CHAIR[0]].some(b => { for (let j = floor(b.y0 / VOXEL); j < b.y1 / VOXEL; j++) for (let i = floor(b.x0 / VOXEL); i < b.x1 / VOXEL; i++) if (r.flat[j * NX + i] <= 0) return true; return false; });
   if (fresh) { c.paint(n => costColor(r.cost[n], Number.isNaN(r.flat[n]) ? UNSEEN : EMPTY)); c.path(over(r.path, 0.02)); }
-  c.chair.visible = !r.removed; c.bot.position.set(r.pose.x, r.pose.y, 0); c.bot.rotation.z = r.pose.yaw; c.reach.position.set(r.pose.x, r.pose.y, 0);
+  c.chair.visible = !r.removed; c.bot.position.set(r.pose.x, r.pose.y, 0); c.bot.rotation.z = r.pose.yaw; c.reach.position.set(r.pose.x, r.pose.y, 0); c.reach.rotation.z = r.pose.yaw;
   const { g, w, h, at: to } = c.v.draw();
-  label(g, chair ? 'The chair is on the costmap: the path goes round it' : r.removed ? 'The chair is gone, and so are its cells: straight on' : 'The chair is not on the costmap yet', [w / 2, 14], SURFACE, 'center', w - 8);
+  label(g, chair ? (r.removed ? 'The chair is gone; its cells are not cleared yet' : 'The chair is on the costmap: the path goes round it') : r.removed ? 'The chair is gone, and so are its cells: straight on' : 'The chair is not on the costmap yet', [w / 2, 14], SURFACE, 'center', w - 8);
   label(g, 'goal', to([GOAL[0], GOAL[1] - 0.3, 0]), ROBOT);
   hint(g, w, h); keys(g, w, h - 12, COST_KEYS);
 }

@@ -14,12 +14,12 @@ const { lang = 'en' } = Astro.props;
 <div class="panel snug" id="rayPanel" hidden>
   <div class="scene3d" id="rayFig" style="aspect-ratio:1.15" role="img" aria-label={t("A chair from the side, and a ray from a camera to its leg; the voxels it crosses fill in with their distance to the surface, capped at plus 20 cm in front, 0 at the surface, down to minus 20 cm behind it, and beyond that nothing", lang)}><canvas class="ov" id="rayFigOv"></canvas></div>
   <div class="now"><div class="choice"><button id="rayOne" aria-pressed="true">{t("One ray", lang)}</button><button id="rayAll" aria-pressed="false">{t("Whole image", lang)}</button></div></div>
-  <p class="cap"><b>{t("A ray says: free up to the surface, a surface here, and nothing about what is further behind.", lang)}</b> {t("One layer of voxels, cut through the legs of the chair.", lang)}</p>
+  <p class="cap"><b>{t("A ray says: free up to the surface, a surface here, and nothing about what is more than 20 cm behind it.", lang)}</b> {t("One layer of voxels, cut through the legs of the chair.", lang)}</p>
 </div>
 <div class="panel snug" id="fusePanel" hidden>
-  <div class="scene3d" id="fuseFig" style="aspect-ratio:1.35" role="img" aria-label={t("Side by side: the solid voxels of the newest depth image alone, which jump about, and those of the average over all images, which settle; when the chair is taken away, its voxels disappear within a few images", lang)}><canvas class="ov" id="fuseFigOv"></canvas></div>
+  <div class="scene3d" id="fuseFig" style="aspect-ratio:1.35" role="img" aria-label={t("Side by side: the solid voxels of the newest depth image alone, which jump about, and those of the average over all images, which settle; when the chair is taken away, its voxels disappear image by image", lang)}><canvas class="ov" id="fuseFigOv"></canvas></div>
   <div class="now"><div class="choice"><button id="fuseOn" aria-pressed="true">{t("Chair there", lang)}</button><button id="fuseOff" aria-pressed="false">{t("Chair taken away", lang)}</button></div></div>
-  <p class="cap"><b>{t("Averaging settles the surface, and still lets go of what is no longer there.", lang)}</b> {t("The depth noise is drawn larger than a real camera’s.", lang)}</p>
+  <p class="cap"><b>{t("Averaging settles the surface, and still lets go of what is no longer there.", lang)}</b> {t("The depth noise is drawn larger than a real camera’s; it makes the stray cubes on the left.", lang)}</p>
 </div>
 <div class="panel snug" id="bandPanel" hidden>
   <div class="scene3d" id="bandFig" style="aspect-ratio:1.1" role="img" aria-label={t("Two views of the same corridor: its voxels on top, and below them the 2D map they are pressed into; the voxels inside the height band are lit. From 0.04 to 0.4 m only the walls, the carton and the legs are obstacles; with a higher band the table top is one too; with a band from below the floor, everything is", lang)}><canvas class="ov" id="bandFigOv"></canvas></div>
@@ -29,17 +29,17 @@ const { lang = 'en' } = Astro.props;
 <div class="panel snug" id="edtPanel" hidden>
   <div class="scene3d" id="edtFig" style="aspect-ratio:1.08" role="img" aria-label={t("Two landscapes over the same corridor, as high as the value of each cell: the TSDF, flat everywhere more than 20 cm from a surface, and the ESDF, which keeps rising with the distance to the nearest obstacle; a line joins the chosen cell to that obstacle", lang)}><canvas class="ov" id="edtFigOv"></canvas></div>
   <div class="now"><div class="choice"><button id="edtPlay">{t("Pause", lang)}</button><button id="edtAgain">{t("From the start", lang)}</button></div></div>
-  <p class="cap"><b>{t("Away from surfaces the TSDF reads the same everywhere; the ESDF still tells how far.", lang)}</b> {t("The steps follow nvblox’s program; a few cells end up to 4 cm too far. Point at a cell to choose it.", lang)}</p>
+  <p class="cap"><b>{t("Away from surfaces the TSDF reads the same everywhere; the ESDF still tells how far.", lang)}</b> {t("The height is the value of each cell. The TSDF is one layer, to compare with. The steps follow nvblox’s program; a few cells end up to 4 cm too far. Point at a cell to choose it.", lang)}</p>
 </div>
 <div class="panel snug" id="costPanel" hidden>
   <div class="scene3d" id="costFig" style="aspect-ratio:1.08" role="img" aria-label={t("Above, what nvblox sends; below, the costmap as a landscape, higher where the cost is higher: obstacles, a rim where the robot would touch them, and a slope that costs less and less", lang)}><canvas class="ov" id="costFigOv"></canvas></div>
   <div class="now"><div class="choice"><button id="costBin" aria-pressed="true">{t("Binary", lang)}</button><button id="costDist" aria-pressed="false">{t("From the distance", lang)}</button></div></div>
-  <p class="cap"><b>{t("Two ways to almost the same costmap; the binary one uses only the obstacle cells of the ESDF.", lang)}</b> {t("Below, the height is the cost. A sketch, with a robot 40 cm wide.", lang)}</p>
+  <p class="cap"><b>{t("The forbidden cells differ by little more than one ring at the edge; further out, the cost falls in different ways.", lang)}</b> {t("Binary: above, the height only marks obstacles. From the distance: it is E. Below, it is the cost.", lang)}</p>
 </div>
 <div class="panel snug" id="runPanel" hidden>
   <div class="scene3d" id="runFig" style="aspect-ratio:1.35" role="img" aria-label={t("From above, the robot drives to a goal; when the chair comes within 3 m its cells appear on the costmap, the path bends, and the robot drives round it; if the chair is taken away on the way, its cells clear and the path is straight again", lang)}><canvas class="ov" id="runFigOv"></canvas></div>
-  <div class="now"><div class="choice"><button id="runStay" aria-pressed="true">{t("Chair stays", lang)}</button><button id="runGone" aria-pressed="false">{t("Chair taken away", lang)}</button></div></div>
-  <p class="cap"><b>{t("The path changes because the costmap does; nobody drew a new map.", lang)}</b> {t("The white chair is the real one. The circle is the 3 m up to which depth is used.", lang)}</p>
+  <div class="now"><div class="choice"><button id="runPlay">{t("Pause", lang)}</button></div><div class="choice"><button id="runStay" aria-pressed="true">{t("Chair stays", lang)}</button><button id="runGone" aria-pressed="false">{t("Chair taken away", lang)}</button></div></div>
+  <p class="cap"><b>{t("The path changes because the costmap does; nobody drew a new map.", lang)}</b> {t("The white chair is the real one. The thin line is how far voxels are updated, 3 m ahead of each camera. Grey cells are not seen yet, or hidden; they stay as the old map has them.", lang)}</p>
 </div>
 <style is:global>
   .nvmap canvas{aspect-ratio:8.5!important;min-height:58px}
@@ -51,13 +51,14 @@ const { lang = 'en' } = Astro.props;
   import { t } from '../../lib/i18n';
   import { $ } from '../../lib/dom';
   import { runStage } from '../../lib/stage';
-  import { drawBand, drawCost, drawFields, drawFlow, drawFuse, drawProblem, drawRay, drawRun, playing, restartRay, restartRun, restartSpread, setChair, setTaken, toggleSpread, type Band } from './figure';
+  import { drawBand, drawCost, drawFields, drawFlow, drawFuse, drawProblem, drawRay, drawRun, halt, playing, restartRay, restartRun, restartSpread, setChair, setTaken, toggleSpread, type Band } from './figure';
   let section = 1, all = false, binary = true, band: Band = [0.04, 0.4];
   const choose = (ids: string[], act: (k: number) => void) => ids.forEach((id, k) => { $(id).onclick = () => { ids.forEach((o, i) => $(o).setAttribute('aria-pressed', String(i === k))); act(k); }; });
   choose(['rayOne', 'rayAll'], k => { all = k === 1; restartRay(); });
   choose(['fuseOn', 'fuseOff'], k => setChair(k === 0));
   choose(['bandOurs', 'bandHigh', 'bandLow'], k => { band = ([[0.04, 0.4], [0.04, 0.8], [-0.1, 0.4]] as Band[])[k]; });
   $('edtPlay').onclick = toggleSpread; $('edtAgain').onclick = restartSpread;
+  $('runPlay').onclick = () => { $('runPlay').textContent = t(halt() ? 'Play' : 'Pause'); };
   choose(['runStay', 'runGone'], k => setTaken(k === 1));
   choose(['costBin', 'costDist'], k => { binary = k === 0; });
   const flow = (draw: (passed: number) => void) => (passed: number) => { drawFlow(section); draw(passed); };

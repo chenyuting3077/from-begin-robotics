@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ALL, CHAIR, NX, OLD, TRUNC, Tsdf, VOXEL, at, cameras, drive, esdf, inflated, layer, nearest, route, slice, smooth, type P2 } from '../src/lectures/nvblox/world.ts';
 const cell = ([x, y]: P2) => Math.floor(y / VOXEL) * NX + Math.floor(x / VOXEL);
 let t0 = performance.now();
+assert.equal(inflated(Math.fround(0.2)), 253, 'a cell exactly half a width away is one the robot would touch');
 const t = drive(); console.log('drive', Math.round(performance.now() - t0), 'ms');
 const near = (d: number, want: number) => assert.ok(Math.abs(d - want) < 0.03, `${d} is not ${want}`);
 
@@ -27,9 +28,10 @@ const plan = (flat: Float32Array) => route(Array.from(nearest(n => flat[n] <= 0,
 const around = plan(band); assert.ok(around.length > 0); assert.ok(around.every(([x, y]) => x < 4.1 || x > 4.5 || y < 1.15 || y > 1.85), 'the path keeps off the chair');
 // the chair is taken away while the cameras look at it
 const live = new Tsdf(); let frame = 0; const look = (b: typeof ALL) => { cameras({ x: 2.6, y: 1.5, yaw: 0 }).forEach(c => live.add(c, b, frame, 0.005, layer(0.04), layer(0.4))); frame++; };
-const legs = () => { const s = slice(live, 0.04, 0.4); return [cell([4.12, 1.32]), cell([4.12, 1.67])].some(n => s[n] <= 0); };
+const legs = () => { const s = slice(live, 0.04, 0.4); for (let j = 24; j < 36; j++) for (let i = 80; i < 92; i++) if (s[j * NX + i] <= 0) return true; return false; };
 for (let k = 0; k < 30; k++) look(ALL);
 assert.ok(legs()); t0 = performance.now(); let gone = 0; while (legs() && gone < 200) { look(OLD); gone++; }
+assert.ok(gone < 200, 'the chair is cleared');
 console.log('chair gone after', gone, 'images;', Math.round((performance.now() - t0) / gone), 'ms per update of four cameras', CHAIR.length);
 // the loop of section 7: seen before it is taken away, and cleared before the robot is there
 const loop = new Tsdf(); let x = 0.6, seenAt = 0, clearAt = 0;
