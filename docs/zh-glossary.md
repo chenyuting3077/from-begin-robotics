@@ -542,6 +542,7 @@
 | kinematic model | **運動學模型** | 電機工程名詞 | 整詞樂詞網查無；建議（無官方出處） | — | https://terms.naer.edu.tw/detail/546406991fa0108125b9b46cd10ecf4d/ |
 | discretization | **離散化** | 數學名詞、電機工程名詞、電子計算機名詞 | 空間斷續化（電機工程 spatial discretization，別義） | — | https://terms.naer.edu.tw/detail/4417660e61773cf8861b9e6c3000a53d/<br>https://terms.naer.edu.tw/detail/9cb36f9c7215cc3c199cc5a329c6b928/<br>https://terms.naer.edu.tw/detail/9cd0ad435956a21021d387ae33c28bee/ |
 | zero-order hold | **零階保持** | 電子計算機名詞、通訊工程 | 樂詞網作「零階保值」。**衝突**：控制領域常寫「零階保持」未驗證；採樂詞網「零階保值」為宜，hold＝保持（電子計算機）。待使用者定奪 | — | https://terms.naer.edu.tw/detail/3438b3433b5e549776996146df985f15/<br>https://terms.naer.edu.tw/detail/e7fb3c2fc5530ae4b8400864891a6b2f/ |
+| gimbal lock | **萬向鎖** | 使用者定案（2027-01-01） | 環架鎖定（航空太空名詞、機械工程名詞），台灣少用，不採 | — | — |
 | manifold | **流形** | 數學名詞、一般性常見術語 | 歧管（機械、電機、電子工程，流體管路義，不用）。**衝突**：採「流形」——數學名詞 | — | https://terms.naer.edu.tw/detail/db960d66961e22b6078c400b4d520912/<br>https://terms.naer.edu.tw/detail/06d8a7a3875e37aaf8f09fe4fb623a1b/ |
 | tangent space | **切空間** | 數學名詞、數學名詞-兩岸數學名詞 | 無衝突 | — | https://terms.naer.edu.tw/detail/9e2dbaaddf78efd73774b3055cce66e0/<br>https://terms.naer.edu.tw/detail/221b6007d479da48a10bcee50379caa9/ |
 | exponential map | **指數映射** | 電機工程名詞 | 整詞查無；exponential＝指數（電機工程、電子計算機）；mapping＝映射（數學名詞）；建議 | — | https://terms.naer.edu.tw/detail/bcd09799fd00239ab1b0844f9e0490a2/ |

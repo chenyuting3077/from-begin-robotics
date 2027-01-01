@@ -5,11 +5,11 @@ export const lecturesZh: Record<string, Record<string, { title: string; summary:
   },
   'lidar-slam': {
     'what-is-slam': { title: '同時定位與地圖建構', summary: '光達量到什麼、里程計 (odometry) 為什麼會漂移，以及迴環閉合 (loop closure) 怎麼把路徑拉回來：整門課要解決的問題。' },
-    orientation: { title: '旋轉的表示法', summary: '從地面上的一個角度，到 3D 空間的三個箭頭：旋轉的順序為什麼重要、環架鎖定 (gimbal lock)、旋轉矩陣、旋轉向量與四元數 (quaternion)。' },
+    orientation: { title: '旋轉的表示法', summary: '從地面上的一個角度，到 3D 空間的三個箭頭：旋轉的順序為什麼重要、萬向鎖 (gimbal lock)、旋轉矩陣、旋轉向量與四元數 (quaternion)。' },
     'exp-and-log': { title: '指數映射與對數映射', summary: '為什麼不能直接在旋轉矩陣上加一個量，以及指數映射 (exponential map, Exp) 和對數映射 (logarithm map, Log) 怎麼透過旋轉向量改變旋轉矩陣，讓結果仍是旋轉。' },
     pose: { title: '位姿', summary: '用一個矩陣寫出機器人在哪裡、面向哪個方向：從光達到地圖的一連串座標系、外部參數 (extrinsics) 或某次移動的誤差怎麼擴散，以及一次掃描途中的位姿。' },
     motion: { title: '運動學', summary: '旋轉和位姿怎麼隨時間改變：角速度、逐步往前推算，以及分別以機器人和地圖為準的速度。' },
-    'rotation-jacobians': { title: '旋轉的 Jacobian 矩陣', summary: '加在右側的微小變化、伴隨 (adjoint)，以及每種估計方法都需要的 Jacobian 矩陣。' },
+    'rotation-jacobians': { title: '旋轉的 Jacobian 矩陣', summary: '加在右側的微小變化、把微小旋轉換到另一個座標系 (adjoint)，以及每種估計方法都需要的 Jacobian 矩陣。' },
     'noise-and-probability': { title: '雜訊與機率', summary: '機率分布、條件機率與貝氏定理、概似 (likelihood)、高斯分布與兩個高斯分布的乘積、共變異數 (covariance) 怎麼擴散，以及求最可能的答案為什麼是最小平方問題。' },
     'least-squares': { title: '最小平方法', summary: '用特徵向量 (eigenvector) 擬合直線與平面、高斯－牛頓法、Levenberg-Marquardt 法、穩健核函數 (robust kernel) 與先驗 (prior)。' },
     'kalman-filter': { title: '卡爾曼濾波器', summary: '兩個感測器各有各的誤差：用 IMU 預測、用光達更新、用擴展卡爾曼濾波器 (EKF) 處理非線性的距離量測，以及把更新看成最小平方問題。' },
