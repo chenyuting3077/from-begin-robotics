@@ -1,0 +1,12 @@
+---
+/** One row of a course page: a lecture's number, title and summary, in Chinese when there is a translation. */
+import { link } from '../lib/link';
+import { lecturesZh } from '../lib/lecturesZh';
+import type { Lecture } from '../lib/lectures';
+import type { Lang } from '../lib/i18n';
+interface Props { course: string; lecture: Lecture; n: number; lang: Lang }
+const { course, lecture: l, n, lang } = Astro.props, zh = lang === 'zh';
+const { title, summary } = (zh && lecturesZh[course]?.[l.slug]) || l;
+const no = zh ? `第 ${n} 講${l.soon ? ' · 規劃中' : l.zh ? '' : ' · 英文'}` : `Lecture ${n}${l.soon ? ' · coming' : ''}`;
+---
+<li>{l.soon ? <div class="soon"><p class="no">{no}</p><h3>{title}</h3><p>{summary}</p></div> : <a href={link(`${zh && l.zh ? '/zh' : ''}/${course}/${l.slug}/`)}><p class="no">{no}</p><h3>{title}</h3><p>{summary}</p></a>}</li>

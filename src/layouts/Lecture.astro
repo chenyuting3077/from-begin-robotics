@@ -3,6 +3,7 @@ import 'katex/dist/katex.min.css';
 import '../styles/lecture.css';
 import { link } from '../lib/link';
 import { courseNames, courses, zhCourses } from '../lib/lectures';
+import { lecturesZh } from '../lib/lecturesZh';
 import { t, type Lang } from '../lib/i18n';
 import '../lectures/zh';
 import Base from './Base.astro';
@@ -16,7 +17,7 @@ const home = zh && zhCourses.includes(course);
 // the pager skips lectures still to come but keeps every lecture's number
 const built = (courses[course] ?? []).map((l, i) => ({ ...l, n: i + 1 })).filter(l => !l.soon);
 /** What the pager calls a lecture. */
-const name = (l: typeof built[number]) => zh ? `${l.extra ? '補充' : `第 ${l.n} 講`}：${t(l.title, lang)}${l.zh ? '' : '（英文）'}` : `${l.extra ? 'Extra' : `Lecture ${l.n}`}: ${l.title}`;
+const name = (l: typeof built[number]) => zh ? `${l.extra ? '補充' : `第 ${l.n} 講`}：${lecturesZh[course]?.[l.slug]?.title ?? t(l.title, lang)}${l.zh ? '' : '（英文）'}` : `${l.extra ? 'Extra' : `Lecture ${l.n}`}: ${l.title}`;
 const k = built.findIndex(l => l.slug === slug), prev = k > 0 ? built[k - 1] : undefined, next = k >= 0 ? built[k + 1] : undefined;
 ---
 <Base title={title} description={lead} lang={lang}>

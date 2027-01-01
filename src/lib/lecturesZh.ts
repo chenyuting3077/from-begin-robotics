@@ -1,0 +1,30 @@
+/** Chinese titles and summaries of the lectures, by course and slug; the terms follow docs/zh-glossary.md. */
+export const lecturesZh: Record<string, Record<string, { title: string; summary: string }>> = {
+  '3dgs': {
+    overview: { title: '整體流程', summary: '依論文的圖 2 逐塊說明：從 SfM 點到 3D 高斯，再到影像，最後由梯度傳回。' },
+  },
+  'lidar-slam': {
+    'what-is-slam': { title: '同時定位與地圖建構', summary: '光達量到什麼、里程計 (odometry) 為什麼會漂移，以及迴環閉合 (loop closure) 怎麼把路徑拉回來：整門課要解決的問題。' },
+    orientation: { title: '怎麼寫下旋轉', summary: '從地面上的一個角度，到 3D 空間的三個箭頭：旋轉的順序為什麼重要、環架鎖定 (gimbal lock)、旋轉矩陣、旋轉向量與四元數 (quaternion)。' },
+    'exp-and-log': { title: '稍微改變旋轉', summary: '為什麼不能直接在旋轉矩陣上加一個量，以及 Exp 和 Log 怎麼透過旋轉向量改變旋轉矩陣，讓結果仍是旋轉。' },
+    pose: { title: '機器人的位姿', summary: '用一個矩陣寫出機器人在哪裡、面向哪個方向：從光達到地圖的一連串座標系、外部參數 (extrinsics) 或某次移動的誤差怎麼擴散，以及一次掃描途中的位姿。' },
+    motion: { title: '運動', summary: '旋轉和位姿怎麼隨時間改變：角速度、逐步往前推算，以及分別以機器人和地圖為準的速度。' },
+    'rotation-jacobians': { title: '對旋轉微分', summary: '加在右側的微小變化、伴隨 (adjoint)，以及每種估計方法都需要的 Jacobian 矩陣。' },
+    'noise-and-probability': { title: '雜訊與機率', summary: '機率分布、條件機率與貝氏定理、概似 (likelihood)、高斯分布與兩個高斯分布的乘積、共變異數 (covariance) 怎麼擴散，以及求最可能的答案為什麼是最小平方問題。' },
+    'least-squares': { title: '最小平方法', summary: '用特徵向量 (eigenvector) 擬合直線與平面、高斯－牛頓法、Levenberg-Marquardt 法、穩健核函數 (robust kernel) 與先驗 (prior)。' },
+    'kalman-filter': { title: '卡爾曼濾波器', summary: '兩個感測器各有各的誤差：用 IMU 預測、用光達更新、用擴展卡爾曼濾波器 (EKF) 處理非線性的距離量測，以及把更新看成最小平方問題。' },
+    imu: { title: 'IMU', summary: '加速度計 (accelerometer) 與陀螺儀 (gyroscope) 讀到什麼、各自的偏差與雜訊，以及只靠 IMU 會把機器人推算到哪裡。' },
+    'eskf-gnss': { title: '用誤差狀態濾波器融合 IMU 與 GNSS', summary: '平面地圖上的衛星定位，以及把衛星定位和 IMU 融合起來的誤差狀態卡爾曼濾波器 (error-state Kalman filter)。' },
+    preintegration: { title: '預積分', summary: '同樣的融合改用圖求解，並把兩個位姿之間的 IMU 讀數只累加一次。' },
+    'point-clouds': { title: '點雲', summary: '用網格和 k-d 樹找最近鄰，以及用直線與平面擬合點。' },
+    '2d-mapping': { title: '2D 光達地圖建構', summary: '三種掃描比對 (scan matching) 方法、子地圖 (submap) 裡的佔據網格，以及由粗到細的迴環閉合，都在平面地板上進行。' },
+    '3d-odometry': { title: '3D 光達里程計', summary: 'ICP、NDT、特徵法與直接法里程計、運動補償 (deskew)，以及光達與 IMU 的鬆耦合。' },
+    'fast-lio': { title: 'FAST-LIO', summary: '緊耦合的光達慣性里程計：每次掃描執行一次迭代誤差狀態濾波器、把特徵點對到平面與直線，以及大小取決於狀態的增益計算。' },
+    'fast-lio2': { title: 'FAST-LIO2', summary: '在 FAST-LIO 上改用全部原始點，不萃取特徵；把外部參數放進狀態；地圖存在能逐步增長的 ikd-Tree 裡。' },
+    'offline-mapping': { title: '離線建構地圖', summary: '關鍵影格、位姿圖、迴環偵測，以及匯出地圖。' },
+    localization: { title: '在地圖中定位', summary: '在事先建好的地圖裡找出機器人的位置，並持續追蹤。' },
+    methods: { title: '各種方法的對照', summary: '從 LOAM 到 Point-LIO，逐一放進課程開頭的架構裡比較。' },
+    camera: { title: '相機與直接對齊', summary: '針孔相機 (pinhole camera)、光度誤差 (photometric error)，以及不挑特徵就對齊影像區塊的方法。' },
+    'fast-livo2': { title: 'FAST-LIVO2', summary: '用一個迭代誤差狀態濾波器融合光達、IMU 與相機，共用一張體素地圖。' },
+  },
+};

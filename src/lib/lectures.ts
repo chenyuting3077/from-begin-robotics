@@ -17,7 +17,7 @@ export const lectures: Lecture[] = [
 
 /** The lectures of the 3DGS course, in order. */
 export const splattingLectures: Lecture[] = [
-  { slug: 'overview', was: ['1-overview'], title: 'Overview', summary: 'Follow Fig. 2 of the paper block by block: from SfM Points to 3D Gaussians, to an Image, and back with the gradients.' },
+  { slug: 'overview', was: ['1-overview'], zh: true, title: 'Overview', summary: 'Follow Fig. 2 of the paper block by block: from SfM Points to 3D Gaussians, to an Image, and back with the gradients.' },
 ];
 
 /** The SLAM lectures in course order, with their part: 1 the foundations, 2 the chapters of Gao's book, 3 the camera. Those marked `soon` are still to come. */
@@ -30,14 +30,14 @@ export const slamLectures: Lecture[] = [
   { part: 1, slug: 'rotation-jacobians', soon: true, title: 'Differentiating a rotation', summary: 'Small changes on the right, the adjoint, and the Jacobians every estimator needs.' },
   { part: 1, slug: 'noise-and-probability', soon: true, title: 'Noise and probability', summary: 'Probability distributions, conditional probability and Bayes’ rule, the likelihood, Gaussians and the product of two, covariance and how it spreads, and why the most likely answer is a least-squares problem.' },
   { part: 1, slug: 'least-squares', soon: true, title: 'Least squares', summary: 'Fitting lines and planes with eigenvectors, Gauss-Newton, Levenberg-Marquardt, robust kernels and priors.' },
-  { part: 1, slug: 'kalman-filter', was: ['9-kalman-filter'], title: 'The Kalman filter', summary: 'Two sensors that are each wrong in their own way: predicting with the IMU, updating with the LiDAR, the EKF for ranges that bend, and the update as a least-squares problem.' },
+  { part: 1, slug: 'kalman-filter', was: ['9-kalman-filter'], zh: true, title: 'The Kalman filter', summary: 'Two sensors that are each wrong in their own way: predicting with the IMU, updating with the LiDAR, the EKF for ranges that bend, and the update as a least-squares problem.' },
   { part: 2, slug: 'imu', soon: true, title: 'The IMU', summary: 'What an accelerometer and a gyroscope read, their bias and noise, and where the IMU alone takes the robot.' },
   { part: 2, slug: 'eskf-gnss', soon: true, title: 'IMU and GNSS in an error-state filter', summary: 'Satellite positions on a flat map, and the error-state Kalman filter that fuses them with the IMU.' },
   { part: 2, slug: 'preintegration', soon: true, title: 'Preintegration', summary: 'The same fusion solved as a graph, with the IMU readings between two poses added up once.' },
   { part: 2, slug: 'point-clouds', soon: true, title: 'Point clouds', summary: 'Nearest neighbours with grids and k-d trees, and fitting lines and planes to points.' },
-  { part: 2, slug: '2d-mapping', was: ['14-2d-mapping'], title: '2D LiDAR mapping', summary: 'Matching scans three ways, occupancy grids in submaps, and closing the loop coarse to fine, on a floor.' },
+  { part: 2, slug: '2d-mapping', was: ['14-2d-mapping'], zh: true, title: '2D LiDAR mapping', summary: 'Matching scans three ways, occupancy grids in submaps, and closing the loop coarse to fine, on a floor.' },
   { part: 2, slug: '3d-odometry', soon: true, title: '3D LiDAR odometry', summary: 'ICP, NDT, feature and direct odometry, deskew, and a LiDAR with an IMU, loosely coupled.' },
-  { part: 2, slug: 'fast-lio', was: ['16-fast-lio'], title: 'FAST-LIO', summary: 'Tightly coupled LiDAR-inertial odometry: one iterated error-state filter per scan, feature points against planes and lines, and a gain the size of the state.' },
+  { part: 2, slug: 'fast-lio', was: ['16-fast-lio'], zh: true, title: 'FAST-LIO', summary: 'Tightly coupled LiDAR-inertial odometry: one iterated error-state filter per scan, feature points against planes and lines, and a gain the size of the state.' },
   { part: 2, slug: 'fast-lio2', was: ['17-fast-lio2'], title: 'FAST-LIO2', summary: 'FAST-LIO with every raw point instead of features, the extrinsics in the state, and a map kept in an ikd-Tree that grows.' },
   { part: 2, slug: 'offline-mapping', soon: true, title: 'Building a map offline', summary: 'Keyframes, a pose graph, loop detection, and the map exported.' },
   { part: 2, slug: 'localization', soon: true, title: 'Localization in a map', summary: 'Finding the robot in a map built before, and staying in it.' },
@@ -60,7 +60,7 @@ export const navigationLectures: Lecture[] = [
 
 export const courses: Record<string, Lecture[]> = { mujoco: lectures, 'lidar-slam': slamLectures, '3dgs': splattingLectures, navigation: navigationLectures };
 /** The courses whose own page is also in Chinese. */
-export const zhCourses = ['mujoco', 'navigation'];
+export const zhCourses = ['mujoco', 'lidar-slam', '3dgs', 'navigation'];
 export const courseNames: Record<string, string> = { mujoco: 'Bipedal robot control', 'lidar-slam': 'LiDAR SLAM', '3dgs': '3D Gaussian Splatting', navigation: 'Robot navigation' };
 
 /** The number of a lecture, from its place in the list, so inserting a lecture renumbers every mention. Usage: num('lidar-slam', 'kalman-filter') */

@@ -1,0 +1,23 @@
+---
+/** The page of the 3DGS course. */
+import Base from '../layouts/Base.astro';
+import { link } from '../lib/link';
+import { splattingLectures as lectures } from '../lib/lectures';
+import type { Lang } from '../lib/i18n';
+import LectureRow from './LectureRow.astro';
+import '../styles/home.css';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props, zh = lang === 'zh';
+---
+<Base title="3D Gaussian Splatting · From Begin: Robotics" lang={lang}>
+<main>
+<a href={link(zh ? '/zh/' : '/')}>← From Begin: Robotics</a>
+<h1>3D Gaussian Splatting</h1>
+{zh ? <p>依照論文 <a href="https://arxiv.org/abs/2308.04079">3D Gaussian Splatting for Real-Time Radiance Field Rendering</a>（Kerbl 等人，SIGGRAPH 2023）的內容與用詞講解，每講一頁。</p>
+: <p>Follows the paper <a href="https://arxiv.org/abs/2308.04079">3D Gaussian Splatting for Real-Time Radiance Field Rendering</a> (Kerbl et al., SIGGRAPH 2023) and uses its terms, one page per lecture.</p>}
+<ul class="list">
+{lectures.map((l, i) => <LectureRow course="3dgs" lecture={l} n={i + 1} lang={lang} />)}
+</ul>
+</main>
+<a class="lang" href={link(zh ? '/3dgs/' : '/zh/3dgs/')} hreflang={zh ? 'en' : 'zh-Hant-TW'} title={zh ? 'Read this page in English' : '切換到中文版'} aria-label={zh ? 'English' : '中文'}>{zh ? 'EN' : '中'}</a>
+</Base>

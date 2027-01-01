@@ -1,0 +1,58 @@
+---
+/** The page of the LiDAR SLAM course. */
+import Base from '../layouts/Base.astro';
+import { link } from '../lib/link';
+import { slamLectures } from '../lib/lectures';
+import type { Lang } from '../lib/i18n';
+import LectureRow from './LectureRow.astro';
+import '../styles/home.css';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props, zh = lang === 'zh';
+const names = zh ? ['基礎', '逐一加入感測器', '加入相機'] : ['Foundations', 'One sensor at a time', 'Adding a camera'];
+const parts = names.map((name, i) => ({ name: `${zh ? `第 ${i + 1} 部分` : `Part ${i + 1}`} · ${name}`, lectures: slamLectures.map((l, k) => ({ l, n: k + 1 })).filter(({ l }) => l.part === i + 1) }));
+---
+<Base title="LiDAR SLAM · From Begin: Robotics" lang={lang}>
+<main>
+<a href={link(zh ? '/zh/' : '/')}>← From Begin: Robotics</a>
+<h1>LiDAR SLAM</h1>
+{zh ? <p>SLAM 是同時定位與地圖建構 (Simultaneous Localization and Mapping)：機器人一邊估計自己在哪裡，一邊建構周圍的地圖。本課程用光達 (Light Detection and Ranging, LiDAR) 來做，光達是以雷射光量測距離的感測器。第 1 部分建立每個系統都會用到的工具；第 2 部分依照高翔<a href="https://github.com/gaoxiang12/slam-in-ad-en">《自動駕駛與機器人中的 SLAM 技術》</a>的章節，一次加入一個感測器，直到光達慣性里程計 (LiDAR-inertial odometry) 與地圖建構；第 3 部分依照 FAST-LIVO2 的做法加入相機。講義從最後一講往前寫，所以有些講次會提到還沒寫好的講次。</p>
+: <p>SLAM is Simultaneous Localization and Mapping: a robot works out where it is and builds the map around it, at the same time. Here it does so with a LiDAR (Light Detection and Ranging), a sensor that measures distance with laser light. The first part builds the tools every system uses; the second follows the chapters of Gao Xiang's <a href="https://github.com/gaoxiang12/slam-in-ad-en">SLAM in Autonomous Driving</a>, adding one sensor at a time, up to LiDAR-inertial odometry and mapping; the third adds a camera, as FAST-LIVO2 does. The lectures are written from the last one back, so a lecture may point to one still to come.</p>}
+{parts.map(p => <>
+<h2>{p.name}</h2>
+<ul class="list">
+{p.lectures.map(({ l, n }) => <LectureRow course="lidar-slam" lecture={l} n={n} lang={lang} />)}
+</ul>
+</>)}
+<h2>{zh ? '參考文獻' : 'References'}</h2>
+<p>{zh ? '課程的順序和理論參考以下文獻；每講的出處列在該講頁尾。' : 'The order of the course and its theory draw on these; each lecture lists its own sources at the bottom.'}</p>
+<ul class="refs">
+<li>Cadena et al., <a href="https://arxiv.org/abs/1606.05830">Past, Present, and Future of Simultaneous Localization and Mapping</a>, IEEE Transactions on Robotics, 2016.</li>
+<li>Durrant-Whyte and Bailey, <a href="https://doi.org/10.1109/mra.2006.1638022">Simultaneous Localisation and Mapping: Part I</a>, IEEE Robotics &amp; Automation Magazine, 2006.</li>
+<li>Barfoot, <a href="https://asrl.utias.utoronto.ca/~tdb/bib/barfoot_ser24.pdf">State Estimation for Robotics</a>, 2nd ed., Cambridge University Press, 2024.</li>
+<li>Solà, Deray, Atchuthan, <a href="https://arxiv.org/abs/1812.01537">A micro Lie theory for state estimation in robotics</a>, 2018.</li>
+<li>Solà, <a href="https://arxiv.org/abs/1711.02508">Quaternion kinematics for the error-state Kalman filter</a>, 2017.</li>
+<li>Lee, Jung, Yang, Kim, <a href="https://arxiv.org/abs/2312.17487">LiDAR Odometry Survey: Recent Advancements and Remaining Challenges</a>, Intelligent Service Robotics, 2024.</li>
+<li>Zhang and Singh, <a href="https://www.roboticsproceedings.org/rss10/p07.pdf">LOAM: Lidar Odometry and Mapping in Real-time</a>, Robotics: Science and Systems, 2014.</li>
+<li>Shan and Englot, <a href="https://doi.org/10.1109/iros.2018.8594299">LeGO-LOAM</a>, IEEE/RSJ International Conference on Intelligent Robots and Systems, 2018.</li>
+<li>Shan et al., <a href="https://arxiv.org/abs/2007.00258">LIO-SAM</a>, IEEE/RSJ International Conference on Intelligent Robots and Systems, 2020.</li>
+<li>Xu and Zhang, <a href="https://arxiv.org/abs/2010.08196">FAST-LIO</a>, IEEE Robotics and Automation Letters, 2021.</li>
+<li>Xu et al., <a href="https://arxiv.org/abs/2107.06829">FAST-LIO2</a>, IEEE Transactions on Robotics, 2022.</li>
+<li>Zheng et al., <a href="https://arxiv.org/abs/2408.14035">FAST-LIVO2</a>, IEEE Transactions on Robotics, 2024.</li>
+<li>Bai et al., <a href="https://doi.org/10.1109/LRA.2022.3152830">Faster-LIO</a>, IEEE Robotics and Automation Letters, 2022.</li>
+<li>Vizzo et al., <a href="https://arxiv.org/abs/2209.15397">KISS-ICP</a>, IEEE Robotics and Automation Letters, 2023.</li>
+<li>He et al., <a href="https://doi.org/10.1002/aisy.202200459">Point-LIO</a>, Advanced Intelligent Systems, 2023.</li>
+</ul>
+<p>{zh ? '第 2 部分依照高翔書中的順序；第 1 部分，以及貫穿兩部分的主軸「濾波和最佳化是求最可能答案的兩種方法」，由我們自行安排。我們也用以下書籍和課程比對過順序。' : "Part 2 follows the order of Gao Xiang's book; part 1 and the thread through both, that filtering and optimization are two ways to the most likely answer, are our own. We compared the order with these books and courses."}</p>
+<ul class="refs">
+<li>Gao et al., <a href="https://github.com/gaoxiang12/slam_in_autonomous_driving">自動駕駛與機器人中的 SLAM 技術</a> (SLAM in Autonomous Driving), Publishing House of Electronics Industry, 2023.</li>
+<li>Gao, Zhang et al., <a href="https://github.com/gaoxiang12/slambook-en">Introduction to Visual SLAM: From Theory to Practice</a>, Springer, 2021.</li>
+<li>Carlone, Kim, Barfoot, Cremers, Dellaert (eds.), <a href="https://github.com/SLAM-Handbook-contributors/slam-handbook-public-release">SLAM Handbook</a>, Cambridge University Press.</li>
+<li>Thrun, Burgard, Fox, <a href="https://mitpress.mit.edu/9780262201629/probabilistic-robotics/">Probabilistic Robotics</a>, MIT Press, 2005.</li>
+<li>Stachniss, <a href="https://www.ipb.uni-bonn.de/robot-mapping/">Robot Mapping</a> (2013/14){zh ? ' 與 ' : ' and '}<a href="https://www.ipb.uni-bonn.de/msr2-2021/">Mobile Sensing and Robotics 2</a> (2021), University of Bonn.</li>
+<li>Carlone et al., <a href="https://vnav.mit.edu/lectures.html">Visual Navigation for Autonomous Vehicles</a> (16.485), MIT.</li>
+<li>Shenlan College, <a href="https://www.shenlanxueyuan.com/course/523">激光SLAM理論與實踐</a>{zh ? '與' : ' and '}<a href="https://www.shenlanxueyuan.com/course/375">多傳感器融合定位</a>{zh ? '，付費課程，我們只讀過公開的大綱。' : ', paid courses; we read only their public outlines.'}</li>
+<li>Southern University of Science and Technology, <a href="https://mirrors.sustech.edu.cn/courses/syllabus/EEE5346.pdf">EEE5346 移動機器人自主導航</a>{zh ? '，課程大綱。' : ', syllabus.'}</li>
+</ul>
+</main>
+<a class="lang" href={link(zh ? '/lidar-slam/' : '/zh/lidar-slam/')} hreflang={zh ? 'en' : 'zh-Hant-TW'} title={zh ? 'Read this page in English' : '切換到中文版'} aria-label={zh ? 'English' : '中文'}>{zh ? 'EN' : '中'}</a>
+</Base>
