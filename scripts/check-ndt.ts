@@ -1,6 +1,6 @@
 /** Checks the NDT math of lecture 15 and the numbers its figures and captions show. Usage: npx esbuild scripts/check-ndt.ts --bundle --platform=node --format=esm --log-level=error | node --input-type=module */
 import { strict as assert } from 'node:assert';
-import { END, GRID, PATH, PROBE, SCAN, START, at, basin, eigen, error, gauss, pclScore, terms } from '../src/lectures/ndt/ndt';
+import { END, GRID, PATH, MAP, PROBE, SCAN, START, STARTS, at, cells, eigen, error, found, gauss, pclScore, terms } from '../src/lectures/ndt/ndt';
 
 const near = (a: number, b: number, tol: number, what: string) => assert(Math.abs(a - b) <= tol, `${what}: ${a} is not ${b} ± ${tol}`);
 
@@ -18,6 +18,7 @@ const score = (p: typeof START) => { const q = at(p, SCAN[PROBE]); return terms(
 score(START).forEach(s => assert(s < 0.01, 'every voxel scores under 0.01 before the alignment'));
 near(score(END).reduce((a, b) => a + b, 0), 0.8, 0.02, 'the point scores about 0.8 after');
 
-assert.equal(basin(0.4).filter(b => b.found).length, 16, '0.4 m voxels find the pose from 16 of 48 starts');
-assert.equal(basin(1.6).filter(b => b.found).length, 40, '1.6 m voxels find it from 40 of 48');
+const count = (size: number) => { const grid = cells(MAP, size); return STARTS.filter(s => found(s, grid, size)).length; };
+assert.equal(count(0.4), 16, '0.4 m voxels find the pose from 16 of 48 starts');
+assert.equal(count(1.6), 40, '1.6 m voxels find it from 40 of 48');
 console.log('ndt checks passed');

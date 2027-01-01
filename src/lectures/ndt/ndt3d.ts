@@ -1,11 +1,11 @@
 /** The 3D figures of the NDT sections of lecture 15, in lecture 1's room: ICP's pairs beside NDT's voxels, the story of one alignment, PCL's score of a point, and the starts each voxel size finds the pose from. */
 import * as THREE from 'three';
-import { FAINT, FOUND, GAUSS, MAP_POINT, MISSED, POSE, PULL, SOURCE, TEXT, UNUSED, VOXEL } from './colors';
+import { BACKING, FAINT, FLOOR, FOUND, GAUSS, GRID_AXIS, GRID_LINE, GROUND, LIGHT, MAP_POINT, MISSED, POSE, PULL, SKY, SOURCE, TEXT, UNUSED, VOXEL } from './colors';
 import { font } from '../../lib/canvas';
 import { label } from '../../lib/figure';
 import { BOTTOM, ease, keys, points, view } from '../lio/walls3d';
 import { ROOM, type P3, type Pose } from '../what-is-slam/world';
-import { END, GRID, MAP, NEAR, OUTLIER, PATH, PROBE, SCAN, SIZE, START, STARTS, TRUTH, align, at, cells, eigen, error, index, keyOf, pclScore, terms, type Cell, type Grid } from './ndt';
+import { END, GRID, MAP, NEAR, OUTLIER, PATH, PROBE, SCAN, SIZE, START, STARTS, TRUTH, at, cells, eigen, error, found, index, keyOf, pclOf, pclScore, terms, type Cell, type Grid } from './ndt';
 
 const { sqrt, min, max, floor, hypot, sin, cos, acos, atan2, PI } = Math;
 interface Shot { eye: P3; look: P3 }
@@ -17,11 +17,11 @@ const along = (u: number): Pose => { const n = PATH.length - 1, x = min(n, max(0
 
 /** A view with the floor of lecture 1's room, and a camera that flies to a named shot and then lets the reader turn it. */
 function stage(box: HTMLElement, overlay: string, fov = 42) {
-  const v = view(box, overlay, fov, true), scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 1.8);
-  sun.position.set(3, -2, 10); scene.add(sun, new THREE.HemisphereLight(0xdfe7ee, 0x1a1c1e, 1.5));
-  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x1 + 6, ROOM.y1 + 6), new THREE.MeshStandardMaterial({ color: 0x1d2023, roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+  const v = view(box, overlay, fov, true), scene = new THREE.Scene(), sun = new THREE.DirectionalLight(LIGHT, 1.8);
+  sun.position.set(3, -2, 10); scene.add(sun, new THREE.HemisphereLight(SKY, GROUND, 1.5));
+  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x1 + 6, ROOM.y1 + 6), new THREE.MeshStandardMaterial({ color: FLOOR, roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
   floorMesh.position.set(ROOM.x1 / 2, ROOM.y1 / 2, 0);
-  const grid = new THREE.GridHelper(ROOM.x1 + 6, ROOM.x1 + 6, 0x30353a, 0x272b2f); grid.rotation.x = PI / 2; grid.position.set(ROOM.x1 / 2, ROOM.y1 / 2, 0.002);
+  const grid = new THREE.GridHelper(ROOM.x1 + 6, ROOM.x1 + 6, GRID_AXIS, GRID_LINE); grid.rotation.x = PI / 2; grid.position.set(ROOM.x1 / 2, ROOM.y1 / 2, 0.002);
   scene.add(floorMesh, grid);
   let goal = '', from: Shot | null = null, to: Shot | null = null, since = 0;
   v.controls.addEventListener('start', () => { to = null; });
@@ -63,7 +63,6 @@ function blobs(list: Cell[], color: string, opacity: number) {
   mesh.count = list.length; mesh.frustumCulled = false;
   return mesh;
 }
-const blob = (c: Cell, color: string, opacity: number) => blobs([c], color, opacity);
 const corner = (key: number, size: number): P3 => [(floor(key / 4e6) - 1000) * size, ((floor(key / 2000) % 2000) - 1000) * size, ((key % 2000) - 1000) * size];
 /** The edges of the cubes with keys `list`, `size` on a side. */
 function boxes(list: number[], size: number, color: string, opacity: number) {
@@ -117,7 +116,7 @@ function sevenParts(scene: THREE.Scene) {
     for (const [k, objs] of made) objs.forEach(o => { o.visible = k === id; });
     if (!made.has(id)) {
       const objs: THREE.Object3D[] = [boxes(list.map(n => n.key), SIZE, UNUSED, 0.6)];
-      for (const n of list) if (n.cell) { const b = blob(n.cell, kept(n.cell) ? VOXEL : UNUSED, 0.45); b.userData.cell = n.cell; objs.push(b); }
+      for (const n of list) if (n.cell) { const b = blobs([n.cell], kept(n.cell) ? VOXEL : UNUSED, 0.45); b.userData.cell = n.cell; objs.push(b); }
       objs.forEach(o => scene.add(o)); made.set(id, objs);
     }
     const objs = made.get(id)!;
@@ -137,7 +136,7 @@ const TOP: Shot = { eye: [TRUTH[0], TRUTH[1] - 1.2, 7.2], look: [TRUTH[0], TRUTH
 /** The point's own Gaussian in the top left corner, cut along and across the wall, with 15 cm marked each way in that direction's standard deviations. */
 function ruler(g: CanvasRenderingContext2D, sd: { wide: number; thin: number }) {
   const k = 220, x = 10, y = 30, cx = x + 60, cy = y + 60, bar = 0.15 * k;
-  g.save(); g.fillStyle = 'rgba(16,18,20,0.85)'; g.beginPath(); g.roundRect(x, y, 200, 80, 8); g.fill();
+  g.save(); g.fillStyle = BACKING; g.beginPath(); g.roundRect(x, y, 200, 80, 8); g.fill();
   g.globalAlpha = 0.35; g.fillStyle = GAUSS; g.beginPath(); g.ellipse(cx, cy, 2 * sd.wide * k, 2 * sd.thin * k, 0, 0, 2 * PI); g.fill();
   g.globalAlpha = 1; g.strokeStyle = TEXT; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + bar, cy); g.moveTo(cx, cy); g.lineTo(cx, cy - bar); g.stroke(); g.restore();
   label(g, 'σ: standard deviation', [x + 8, y + 14], UNUSED, 'left');
@@ -181,7 +180,7 @@ const SAY = [
   'The map is split into voxels 0.4 m on a side, and the points of each become a Gaussian: the blue ellipsoids.',
   'The scan starts from an initial pose, 0.36 m and 5° off.',
   'Each step computes every point’s residuals, then moves and turns the whole scan at once.',
-  'From 36 cm and 5° off to 0.7 cm and 0.1° in 13 steps: this pose is the odometry.',
+  'From 0.36 m and 5° off to 0.7 cm and 0.1° in 13 steps: this pose is the odometry.',
 ];
 export type MapStep = 'points' | 'voxels' | 'gaussians';
 export type ProbeStep = 'start' | 'after';
@@ -273,7 +272,7 @@ export function createScoreView(box: HTMLElement, overlay: string) {
   return (t: number) => {
     const u = ease((t - 3) / 4), pose = along(u), p = at(pose, SCAN[PROBE]);
     scan.place(pose); probe.position.set(...p);
-    const ts = terms(p, GRID), list = seven.show(p, c => ts.some(x => x.cell === c && pclScore(x.m) > 0.01)), total = ts.reduce((sum, x) => sum + pclScore(x.m), 0);
+    const ts = terms(p, GRID), list = seven.show(p, c => ts.some(x => x.cell === c && pclScore(x.m) > 0.01)), total = pclOf(p);
     s.fly('score', PROBE_SHOT);
     const f = s.frame(); if (!f) return;
     const { w, h, vh, g } = f;
@@ -291,7 +290,7 @@ export function createSizeView(box: HTMLElement, overlay: string) {
   const s = stage(box, overlay, 42), map = cloud(MAP, MAP_POINT, 0.03, 0.7);
   s.scene.add(map.p);
   const made = SIZES.map(size => ({ size, grid: null as Grid | null, shells: null as THREE.InstancedMesh | null, found: [] as boolean[] }));
-  const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.085, 20), new THREE.MeshBasicMaterial({ color: 0xffffff }), STARTS.length), m = new THREE.Matrix4(), color = new THREE.Color();
+  const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.085, 20), new THREE.MeshBasicMaterial(), STARTS.length), m = new THREE.Matrix4(), color = new THREE.Color();
   STARTS.forEach(([x, y], i) => { m.makeTranslation(x, y, 0.03); dots.setMatrixAt(i, m); dots.setColorAt(i, color.set(FAINT)); });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.14, 32), new THREE.MeshBasicMaterial({ color: POSE })); ring.position.set(TRUTH[0], TRUTH[1], 0.035);
   s.scene.add(dots, ring);
@@ -300,7 +299,7 @@ export function createSizeView(box: HTMLElement, overlay: string) {
     cur.grid ??= cells(MAP, cur.size);
     if (!cur.shells) { cur.shells = blobs([...cur.grid.values()], GAUSS, 0.22); s.scene.add(cur.shells); }
     made.forEach(c => { if (c.shells) c.shells.visible = c === cur; });
-    for (let n = 0; n < 2 && cur.found.length < STARTS.length; n++) { const e = error(align(STARTS[cur.found.length], cur.grid, cur.size).at(-1)!.pose); cur.found.push(e.d < 0.05 && e.h < 1); }
+    for (let n = 0; n < 2 && cur.found.length < STARTS.length; n++) { cur.found.push(found(STARTS[cur.found.length], cur.grid, cur.size)); }
     STARTS.forEach((_, i) => dots.setColorAt(i, color.set(i < cur.found.length ? (cur.found[i] ? FOUND : MISSED) : FAINT)));
     dots.instanceColor!.needsUpdate = true;
     s.fly('size', { eye: [TRUTH[0] + 0.3, TRUTH[1] - 2.2, 5], look: [TRUTH[0] + 0.3, TRUTH[1] + 0.4, 0] });

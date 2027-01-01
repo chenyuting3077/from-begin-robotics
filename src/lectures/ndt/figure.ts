@@ -1,6 +1,6 @@
 /** The 2D figures of the NDT sections of lecture 15: the loop NDT runs for each scan, and how hard a point pulls against its distance from a voxel's mean. */
 import { axes, canvas, font, path } from '../../lib/canvas';
-import { FAINT, GAUSS, NUMBER, PCL_PULL, POSE, PULL, SOURCE, UNUSED, VOXEL } from './colors';
+import { FAINT, GAUSS, NUMBER, ON_NUMBER, PCL_PULL, POSE, PULL, SOURCE, UNUSED, VOXEL } from './colors';
 import { arrow, block, blockPx, small, type Pt } from '../../lib/draw';
 import { label } from '../../lib/figure';
 import { OUTLIER, gauss } from './ndt';
@@ -37,7 +37,7 @@ export function drawLoop(id: string, active: number[], mini = false) {
     small(g, 'registration', [at(2)[0] + 6, at(2)[1] - bh / 2 - 31], UNUSED, 'left');
   }
   const rows = PARTS.map(p => ({ name: p.name, sub: mini ? '' : p.sub })), px = blockPx(g, bw, rows);
-  const r = mini ? 9 : 11, badge = ([x, y]: Pt, n: number) => { y = Math.max(y, r + 1); g.fillStyle = NUMBER; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.font = font(12, '700'); g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), x, y + 0.5); };
+  const r = mini ? 9 : 11, badge = ([x, y]: Pt, n: number) => { y = Math.max(y, r + 1); g.fillStyle = NUMBER; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.font = font(12, '700'); g.fillStyle = ON_NUMBER; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), x, y + 0.5); };
   PARTS.forEach((p, i) => { block(g, at(i), bw, bh, rows[i].name, rows[i].sub, p.c, active.includes(i), px); badge([at(i)[0] - bw / 2, at(i)[1] - bh / 2 - 4], SECTION[i]); });
 }
 

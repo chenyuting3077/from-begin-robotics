@@ -57,8 +57,8 @@
 | 11 | 第 3 章後半 | GNSS、經緯度到 UTM 與 ENU；用 ESKF 做組合導航：推導、預測、更新、誤差重設；在這講引 Solà 說 ESKF 遠離 gimbal lock（第 2 講刪掉了這句引文，因為讀者還不認識 ESKF） | — | 未開始 |
 | 12 | 第 4 章 | 預積分；把第 11 講同一個組合導航改用圖最佳化解；濾波是只留最新一刻的因子圖 | LIO-SAM 的預積分 | 未開始 |
 | 13 | 第 5 章 | 點雲表示；最近鄰（暴力、體素、k-d tree、八元樹）；平面與直線擬合 | ikd-Tree（FAST-LIO2）、iVox（Faster-LIO） | 未開始 |
-| 14 | 第 6 章 | 2D：點對點、點對線 ICP、likelihood field（先手寫 Gauss-Newton）；佔據網格；子地圖；多重解析度迴環閉合 | Cartographer | 未開始 |
-| 15 | 第 7 章 | 3D：多線 LiDAR；ICP 家族、NDT；直接法與特徵法里程計；退化；鬆耦合 LIO 與 deskew | LOAM、LeGO-LOAM、KISS-ICP | 未開始 |
+| 14 | 第 6 章 | 2D：點對點、點對線 ICP、likelihood field（先手寫 Gauss-Newton）；佔據網格；子地圖；多重解析度迴環閉合 | Cartographer | 初稿（[頁面](../src/pages/lidar-slam/2d-mapping.astro)） |
+| 15 | 第 7 章 | 3D：多線 LiDAR；ICP 家族、NDT；直接法與特徵法里程計；退化；鬆耦合 LIO 與 deskew | LOAM、LeGO-LOAM、KISS-ICP | 初稿，只含 NDT（[頁面](../src/pages/lidar-slam/3d-odometry.astro)） |
 | 16 | 第 8 章 | FAST-LIO：背景（機械式與固態 LiDAR）、論文的三個問題與貢獻、系統架構、特徵點、去畸變、點到平面與點到邊緣、狀態維度大小的 Kalman gain；書的預積分版 LIO 不放這講，LIO-SAM 的預積分留在第 12 講 | FAST-LIO | 初稿（2026-12-26，第二個做）；只讀論文，沒讀第一版程式 |
 | 17 | 第 8 章 | FAST-LIO2：論文的四個問題與兩個新東西、改了哪幾塊、原始點取代特徵、只剩點到平面、ikd-Tree 與移動地圖、論文與程式差異 | FAST-LIO2 | 初稿（2026-12-26，從第 16 講拆出） |
 | 18 | 第 9 章 | 離線建圖：前端、關鍵影格、後端 pose graph 與離群值、迴環偵測、地圖匯出 | FAST-LIO2 接上 pose graph 與迴環閉合 | 未開始 |

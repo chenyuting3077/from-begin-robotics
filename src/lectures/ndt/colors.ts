@@ -27,3 +27,7 @@ export const FOUND = WHITE;
 export const MISSED = GREY;
 /** Titles, numbers and the ruler of the inset: text, not a thing in the scene. */
 export const TEXT = WHITE;
+/** The digit on a section number. */
+export const ON_NUMBER = '#000';
+/** The room round the data, kept dark so it does not compete: floor, its grid, the lights, the panel behind the inset. */
+export const FLOOR = '#1d2023', GRID_AXIS = '#30353a', GRID_LINE = '#272b2f', LIGHT = WHITE, SKY = '#dfe7ee', GROUND = '#1a1c1e', BACKING = 'rgba(16,18,20,0.85)';

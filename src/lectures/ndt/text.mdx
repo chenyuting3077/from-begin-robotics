@@ -29,7 +29,7 @@ NDT runs in two parts:
 - **Voxel construction** turns the map into Gaussians: once for the fixed map of these figures; an odometry whose map grows redoes or updates it as the map grows.
 - **Registration** runs for each scan: from an initial pose, compute every point's residuals, take one Gauss-Newton step, and repeat until the step is tiny. The pose that comes out is the odometry, and the next scan's initial pose is predicted from it and the pose before.
 
-Sections 4 and 5 then change two choices: PCL's score in place of Gao's terms, and the voxel size.
+Sections 4 and 5 then change two choices: PCL's score in place of Gao's cost, and the voxel size.
 
 The figures run NDT in the room of <L to="what-is-slam" /> as its LiDAR saw it along the loop. On its flat floor only the position $x$, $y$ and the heading $\theta$ are solved; floor points, which fix only the height and the tilt, say nothing about those three and are left out.
 
@@ -91,7 +91,7 @@ weighted least squares, which with Gaussians and the pairs held fixed is the sam
 
 ## Moving the scan, step by step
 
-The figure moves the scan onto the map one step at a time. The cost is a sum of squares, so Gauss-Newton (<L to="least-squares" />) solves it: linearize every kept residual at the current pose, and solve one linear system, the normal equations, for the step $\Delta\mathbf{x}$, a small turn $\boldsymbol{\delta\theta}$ and a small shift $\boldsymbol{\delta}\mathbf{t}$ stacked into one vector. The Jacobian $\mathbf{J}_i$ is how $\mathbf{e}_i$ changes with them:
+The figure moves the scan onto the map one step at a time. The cost is a sum of squares, so Gauss-Newton (<L to="least-squares" />; <L to="2d-mapping" /> takes the same step on a floor) solves it: linearize every kept residual at the current pose, and solve one linear system, the normal equations, for the step $\Delta\mathbf{x}$, a small turn $\boldsymbol{\delta\theta}$ and a small shift $\boldsymbol{\delta}\mathbf{t}$ stacked into one vector. The Jacobian $\mathbf{J}_i$ is how $\mathbf{e}_i$ changes with them:
 
 $$
 \begin{gathered}
@@ -121,7 +121,7 @@ Gao's term pulls harder the further a point is, until past the threshold it is r
 **A score that fades.** Magnusson's version adds to each voxel's Gaussian a flat, uniform part, which Gao leaves out. Up to a constant, a term of section 2 is minus twice the log of how likely the point is under the Gaussian. With the flat part, a point far from the mean is still somewhat likely, so its cost stops growing instead of growing without end; equation 6.8 of Magnusson's thesis fits that curve with a Gaussian-shaped score. PCL sets the flat part's weight with `outlier_ratio`, the share of points it assumes are outliers, and cites that equation for two constants computed from it and the voxel size: $d_1$, which is negative, sets the height of the score, and $d_2$ how fast it fades. Each point scores against each voxel it checks, and PCL makes the sum as large as possible, where Gao makes a cost small:
 
 $$
--d_1 \exp\!\left(-\tfrac{d_2}{2}\, \mathbf{e}^\top \boldsymbol{\Sigma}^{-1} \mathbf{e}\right) .
+-d_1 \exp\!\left(-d_2 \mathbf{e}^\top \boldsymbol{\Sigma}^{-1} \mathbf{e} / 2\right) .
 $$
 
 Since $d_1$ is negative, each score is positive: largest on the mean, fading to nothing far away. A point's pull in the figure is how fast its score grows as it moves towards the mean: none on the mean, where the score is already largest, most at about one standard deviation with the figures' 0.4 m voxels, and a tenth of that three out, so no threshold is needed. Larger voxels give a smaller $d_2$ and a slower fade. `outlier_ratio` shapes the curve but rejects no point. Scored against Gao's seven voxels in the figure, the point of section 2 scores almost nothing at the initial pose, and far more aligned.
@@ -153,5 +153,7 @@ Magnusson, Lilienthal and Duckett's way round the trade-off is iterative subdivi
 ## One scan, start to finish
 
 The figure runs the whole loop once, from above: from the map's Gaussians and the scan at its initial pose, through the Gauss-Newton steps, to the pose that comes out, this scan's odometry. No step searched for a nearest neighbour: each point only looked up its seven voxels, which is what Gao's NDT saves over ICP.
+
+The odometry is the pose of each scan, and its error still grows with the path; <L to="offline-mapping" /> corrects it with loop closures. This lecture so far covers NDT only: feature and direct odometry, degeneracy, deskew and the loose coupling with an IMU are still to be added here. <L to="fast-lio" cap /> couples the LiDAR and the IMU tightly.
 
 </Section>
