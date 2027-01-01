@@ -1,6 +1,6 @@
 /** Checks the maps behind the nvblox lecture against the scene they are built from. Usage: node scripts/check-nvblox.ts */
 import assert from 'node:assert/strict';
-import { ALL, CHAIR, NX, OLD, TRUNC, Tsdf, VOXEL, at, cameras, drive, esdf, inflated, layer, nearest, route, slice, type P2 } from '../src/lectures/nvblox/world.ts';
+import { ALL, CHAIR, NX, OLD, TRUNC, Tsdf, VOXEL, at, cameras, drive, esdf, inflated, layer, nearest, route, slice, smooth, type P2 } from '../src/lectures/nvblox/world.ts';
 const cell = ([x, y]: P2) => Math.floor(y / VOXEL) * NX + Math.floor(x / VOXEL);
 let t0 = performance.now();
 const t = drive(); console.log('drive', Math.round(performance.now() - t0), 'ms');
@@ -19,7 +19,10 @@ assert.ok(low[cell(open)] <= 0, 'a band from below the floor makes the floor an 
 assert.ok(band[cell([1.62, 2.12])] <= 0 && band[cell([4.12, 1.32])] <= 0, 'legs are obstacles');
 console.log('floor taken as obstacle in the band:', [...band].filter((d, n) => d <= 0 && Math.floor(n / NX) > 24 && Math.floor(n / NX) < 26 && n % NX > 5 && n % NX < 78).length, 'cells');
 
-const e = esdf(band); console.log('ESDF at', open, e.dist[cell(open)], 'TSDF', band[cell(open)]);
+const slab = Uint8Array.from({ length: band.length }, (_, n) => { const x = ((n % NX) + 0.5) * VOXEL, y = (Math.floor(n / NX) + 0.5) * VOXEL; return Number(OLD.some(b => b.z0 < 0.4 && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1)); });
+const e = esdf(band), exact = nearest(n => band[n] <= 0 && band[n] >= -0.1).dist;
+assert.ok(e.dist.every((d, n) => !(band[n] > 0) || (d > exact[n] - 1e-4 && d < exact[n] + 0.04)), 'the block sweeps stay within 4 cm of the exact distance');
+ console.log('ESDF at', open, e.dist[cell(open)], 'TSDF', band[cell(open)]);
 const plan = (flat: Float32Array) => route(Array.from(nearest(n => flat[n] <= 0, 0.5).dist, inflated), [0.6, 1.5], [5.4, 1.5]);
 const around = plan(band); assert.ok(around.length > 0); assert.ok(around.every(([x, y]) => x < 4.1 || x > 4.5 || y < 1.15 || y > 1.85), 'the path keeps off the chair');
 // the chair is taken away while the cameras look at it
@@ -38,4 +41,15 @@ for (let k = 0; x < 3.9; k++) {
 }
 console.log('loop: chair on the map from x =', seenAt.toFixed(2), 'cleared at x =', clearAt.toFixed(2));
 assert.ok(seenAt > 0 && seenAt < 1.8 && clearAt > 2 && clearAt < 3.3);
+// the chair stays: the robot drives all the way round it, and neither it nor its path enters a cell where it would touch something
+const stay = new Tsdf(); let pose = { x: 0.6, y: 1.5, yaw: 0 }, clear = 9, furthest = 0;
+for (let k = 0; k < 400 && Math.hypot(5.4 - pose.x, 1.5 - pose.y) > 0.18; k++) {
+  cameras(pose).forEach(c => stay.add(c, ALL, k, 0.01, layer(0.04), layer(0.4)));
+  const s = slice(stay, 0.04, 0.4), cost = Array.from(nearest(n => s[n] <= 0 || slab[n], 0.5).dist, inflated), path = smooth(route(cost, [pose.x, pose.y], [5.4, 1.5]));
+  assert.ok(path.length && path.slice(1).every(p => cost[cell(p)] < 253), `the path keeps out of the cells the robot would touch, image ${k}`);
+  for (let q = 0; q < 5; q++) { const to = path.find(p => Math.hypot(p[0] - pose.x, p[1] - pose.y) > 0.15) ?? [5.4, 1.5], a = Math.atan2(to[1] - pose.y, to[0] - pose.x); pose = { x: pose.x + 0.0225 * Math.cos(a), y: pose.y + 0.0225 * Math.sin(a), yaw: pose.yaw + (a - pose.yaw) * 0.2 }; }
+  clear = Math.min(clear, Math.hypot(Math.max(4.1 - pose.x, 0, pose.x - 4.5), Math.max(1.3 - pose.y, 0, pose.y - 1.7))); furthest = Math.max(furthest, pose.x);
+}
+console.log('chair stays: the middle of the robot comes within', clear.toFixed(2), 'm of it and reaches x =', furthest.toFixed(2));
+assert.ok(clear > 0.2 && furthest > 5.2);
 console.log('all nvblox checks passed');

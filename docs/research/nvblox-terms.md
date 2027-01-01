@@ -28,15 +28,16 @@
 3. **表面後方超過截斷距離的 voxel 不更新**，所以物體內部和背後是 unobserved，不是 occupied。
 4. **會忘記**：預設每秒 5 次把權重乘 0.95。權重從上限 5 降到 ESDF 的門檻 0.1 要 76 次，約 15 s（計算值，沒有實測；視野內是否排除衰減要看設定，沒查）。
 5. **高度帶壓成 2D 取最小值**：同一柱裡看過的 voxel 取最小的 TSDF 距離。最小值 ≤ 0 是 inside；同時離表面不超過 `esdf_integrator_max_site_distance_vox`（預設 2 voxel）才是 site。
-6. **ESDF 有上限**：`esdf_integrator_max_distance_m`，預設 2 m。inside 的格子輸出負值（`esdf_slicer.cu:65`）。
-7. **costmap layer**（`nvblox_costmap_layer.cpp:187-212`）：距離 ≤ 0 是 LETHAL_OBSTACLE。二值模式下其餘都是 FREE_SPACE，距離的大小沒有用到。
-8. **非二值模式**才用到距離：小於 `inflation_distance` 是 INSCRIBED_INFLATED_OBSTACLE，再線性下降。內插除以 `max_obstacle_distance`，沒有先減 `inflation_distance`，所以用程式預設值（0.5 m、1 m）時，代價在 1 m 處從 126 直接跳到 0。
-9. **各層取最大值**：layer 最後呼叫 `updateWithMax`（[2] `costmap_layer.cpp:125`），所以 nvblox 看到 free 不會清掉前面 static layer 的障礙物。**沒看過的格子不改 costmap**：layer 寫 NO_INFORMATION，`updateWithMax` 跳過它（[2] `costmap_layer.cpp:140`），留下前面各層的值。前面沒有其他層時，值取決於 `track_unknown_space`：false 時是 FREE_SPACE（`layered_costmap.cpp:75-81`），也就是沒看過的地方當成可以走。
-10. **inflation layer 自己重算距離**，代價在內切半徑外以指數下降（[2] `inflation_layer.hpp:122-136`），只需要知道哪些格子是 LETHAL_OBSTACLE。
+6. **距離由 site 向外傳**（`esdf_integrator.cu` `sweepSingleBand`、`updateSingleNeighbor`、`computeEsdf`）：每個 voxel 存到最近 site 的方向 `parent_direction`，在區塊內沿各軸來回掃，再更新相鄰區塊，距離變短才換，直到沒有區塊更新。照這個順序在講義的場景重寫，和精確距離比，6332 個可通行格子有 19 格多算，最多 3.8 cm（`world.ts` `spread`，不是跑 nvblox 量的）。
+7. **ESDF 有上限**：`esdf_integrator_max_distance_m`，預設 2 m。inside 的格子輸出負值（`esdf_slicer.cu:65`）。
+8. **costmap layer**（`nvblox_costmap_layer.cpp:187-212`）：距離 ≤ 0 是 LETHAL_OBSTACLE。二值模式下其餘都是 FREE_SPACE，距離的大小沒有用到。
+9. **非二值模式**才用到距離：小於 `inflation_distance` 是 INSCRIBED_INFLATED_OBSTACLE，再線性下降。內插除以 `max_obstacle_distance`，沒有先減 `inflation_distance`，所以用程式預設值（0.5 m、1 m）時，代價在 1 m 處從 126 直接跳到 0。
+10. **各層取最大值**：layer 最後呼叫 `updateWithMax`（[2] `costmap_layer.cpp:125`），所以 nvblox 看到 free 不會清掉前面 static layer 的障礙物。**沒看過的格子不改 costmap**：layer 寫 NO_INFORMATION，`updateWithMax` 跳過它（[2] `costmap_layer.cpp:140`），留下前面各層的值。前面沒有其他層時，值取決於 `track_unknown_space`：false 時是 FREE_SPACE（`layered_costmap.cpp:75-81`），也就是沒看過的地方當成可以走。
+11. **inflation layer 自己重算距離**，代價在內切半徑外以指數下降（[2] `inflation_layer.hpp:122-136`），只需要知道哪些格子是 LETHAL_OBSTACLE。
 
 ## ESDF 是否必要
 
-- **二值模式下，ESDF 的距離沒有人用**（第 7、10 點）：只要第 5 步的障礙物格子就夠。
+- **二值模式下，ESDF 的距離沒有人用**（第 8、11 點）：只要第 5 步的障礙物格子就夠。
 - **不能因此關掉 ESDF 那一步**：在 nvblox 裡，壓成 2D 的程式就在 ESDF integrator，slice 也從 ESDF 層輸出。
 - **距離有用的情況**：非二值模式，或規劃器、控制器直接查距離。
 - 省下距離傳播能快多少沒有量過。要驗證：開 `print_timings_to_console`，比較 `ros/esdf/integrate` 的時間。

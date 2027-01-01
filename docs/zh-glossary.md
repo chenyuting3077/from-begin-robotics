@@ -322,6 +322,7 @@
 | signed distance field | 有號距離場 | 樂詞網查無，組合詞；第 16 講的 signed distance 不用術語，這裡是資料結構的名稱 |
 | TSDF / ESDF | 保留縮寫，首次寫全名 | 樂詞網查無 |
 | Euclidean | 歐氏 | 樂詞網 Euclidean distance＝歐氏距離（數學、統計、通訊） |
+| site (ESDF) | 起點 | 白話；nvblox 原始碼的用詞，指距離為 0、開始向外傳的格子 |
 | decay | 衰減 | 樂詞網（航空太空）；衰變指核能，不採 |
 | band (of heights) | 高度範圍 | 白話 |
 | free (cell) | 可通行 | 白話 |

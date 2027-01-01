@@ -27,8 +27,8 @@ export function lit() {
   return s;
 }
 
-/** A figure in the element `id`, with its labels on the canvas `id`Ov. `rows` or `columns` scenes share one camera, so they turn together. `aspect` is the narrowest shape that still shows everything. */
-export function view(id: string, o: { from: P3; to: P3; aspect: number; fov?: number; split?: 'rows' | 'columns'; top?: number; bottom?: number }, scenes: THREE.Scene[]) {
+/** A figure in the element `id`, with its labels on the canvas `id`Ov. `rows` or `columns` scenes share one camera, so they turn together. `aspect` is the narrowest shape that still shows everything; a `room`, its two far corners, is kept in the frame however it is turned. */
+export function view(id: string, o: { from: P3; to: P3; aspect: number; fov?: number; split?: 'rows' | 'columns'; top?: number; bottom?: number; room?: [P3, P3] }, scenes: THREE.Scene[]) {
   const holder = document.getElementById(id)!, camera = new THREE.PerspectiveCamera(o.fov ?? 30, 1, 0.1, 60), n = scenes.length, { top = 26, bottom = 24 } = o;
   camera.up.set(0, 0, 1); camera.position.set(...o.from);
   const controls = new OrbitControls(camera, holder);
@@ -43,7 +43,9 @@ export function view(id: string, o: { from: P3; to: P3; aspect: number; fov?: nu
     if (r.domElement.width !== Math.floor(w * ratio) || r.domElement.height !== Math.floor(h * ratio)) r.setSize(w, h, false);
     controls.update();
     const box = part(0, w, h), aspect = box.w / box.h;
-    camera.aspect = aspect; camera.fov = (Math.atan(tan * Math.max(1, o.aspect / aspect)) * 360) / Math.PI; camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const half = o.room ? 1.05 * Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(k => { const c = new THREE.Vector3(o.room![k & 1][0], o.room![(k >> 1) & 1][1], o.room![k >> 2][2]).applyMatrix4(camera.matrixWorldInverse); return Math.max(Math.abs(c.y), Math.abs(c.x) / aspect) / -c.z; })) : tan * Math.max(1, o.aspect / aspect);
+    camera.aspect = aspect; camera.fov = (Math.atan(half) * 360) / Math.PI; camera.updateProjectionMatrix();
     r.setScissorTest(false); r.clear(); r.setScissorTest(true); r.autoClear = false;
     scenes.forEach((s, k) => { const b = part(k, w, h); r.setViewport(b.x, h - b.y - b.h, b.w, b.h); r.setScissor(b.x, h - b.y - b.h, b.w, b.h); r.render(s, camera); });
     const { g } = canvas(`${id}Ov`);

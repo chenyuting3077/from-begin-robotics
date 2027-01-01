@@ -86,9 +86,49 @@ export function nearest(obstacle: (n: number) => boolean, cap = 2) {
   for (const s of sites) { dist[s] = 0; from[s] = s; }
   return { dist, from };
 }
+/** How far behind the surface an obstacle cell still is a site, a cell the distances start from. */
+const SITE = 2 * VOXEL;
+
+/** Cells along the side of a block. */
+export const SIDE = 8;
+export interface Spread { step: 'sites' | 'x' | 'y' | 'next'; round: number; blocks: number[]; dist: Float32Array; from: Int32Array }
+export const blockOf = (i: number, j: number) => floor(j / SIDE) * Math.ceil(NX / SIDE) + floor(i / SIDE);
+/** Every step in which nvblox passes the distances on: sweeps along x and y inside blocks, then over to the blocks next to them, until nothing changes. */
+export function spread(flat: Grid, cap = 2): Spread[] {
+  const from = new Int32Array(NX * NY).fill(-1), dist = new Float32Array(NX * NY).fill(cap), steps: Spread[] = [], across = Math.ceil(NX / SIDE);
+  const isSite = (n: number) => flat[n] <= 0 && flat[n] >= -SITE;
+  const offer = (n: number, s: number) => { const d = hypot((n % NX) - (s % NX), floor(n / NX) - floor(s / NX)) * VOXEL; if (d >= dist[n] - 1e-6) return false; dist[n] = d; from[n] = s; return true; };
+  let blocks = [...new Set(Array.from({ length: NX * NY }, (_, n) => n).filter(isSite).map(n => { dist[n] = 0; from[n] = n; return blockOf(n % NX, floor(n / NX)); }))];
+  const note = (step: Spread['step'], round: number) => steps.push({ step, round, blocks: [...blocks], dist: dist.slice(), from: from.slice() });
+  const sweep = (b: number, along: 'x' | 'y') => {
+    for (let row = 0; row < SIDE; row++) for (const back of [false, true]) {
+      let site = -1;
+      for (let q = 0; q < SIDE; q++) {
+        const k = back ? SIDE - 1 - q : q, i = (b % across) * SIDE + (along === 'x' ? k : row), j = floor(b / across) * SIDE + (along === 'x' ? row : k), n = j * NX + i;
+        if (i >= NX || j >= NY || Number.isNaN(flat[n])) continue;
+        if (site >= 0) offer(n, site);
+        if (from[n] >= 0) site = from[n];
+      }
+    }
+  };
+  note('sites', 0);
+  for (let round = 1; blocks.length; round++) {
+    for (const along of ['x', 'y'] as const) { blocks.forEach(b => sweep(b, along)); note(along, round); }
+    const reached = new Set<number>();
+    for (const [di, dj] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (const b of blocks) for (let k = 0; k < SIDE; k++) {
+      const i = (b % across) * SIDE + (di ? (di > 0 ? SIDE - 1 : 0) : k), j = floor(b / across) * SIDE + (dj ? (dj > 0 ? SIDE - 1 : 0) : k), i2 = i + di, j2 = j + dj, n = j2 * NX + i2;
+      if (i >= NX || j >= NY || i2 < 0 || j2 < 0 || i2 >= NX || j2 >= NY || Number.isNaN(flat[n]) || from[j * NX + i] < 0) continue;
+      if (offer(n, from[j * NX + i])) reached.add(blockOf(i2, j2));
+    }
+    blocks = [...reached];
+    if (blocks.length) note('next', round);
+  }
+  return steps;
+}
+/** The ESDF of a flat map; cells in an obstacle read 0. */
 export function esdf(flat: Grid) {
-  const { dist, from } = nearest(n => flat[n] <= 0);
-  return { dist: dist.map((d, n) => (Number.isNaN(flat[n]) ? NaN : d)), from };
+  const { dist, from } = spread(flat).at(-1)!;
+  return { dist: dist.map((d, n) => (Number.isNaN(flat[n]) ? NaN : flat[n] <= 0 ? 0 : d)), from };
 }
 
 /** Half the width of the robot, and how far from an obstacle a cell still costs something. */
@@ -120,6 +160,9 @@ export function route(cost: ArrayLike<number>, from: P2, to: P2): P2[] {
   if (prev[b] >= 0) for (let n = b; n >= 0; n = prev[n]) out.push([((n % NX) + 0.5) * VOXEL, (floor(n / NX) + 0.5) * VOXEL]);
   return out.reverse();
 }
+
+/** A path through the middles of cells without its corners. */
+export const smooth = (p: P2[]) => p.map((_, i): P2 => { const r = min(3, i, p.length - 1 - i), part = p.slice(i - r, i + r + 1); return [part.reduce((s, q) => s + q[0], 0) / part.length, part.reduce((s, q) => s + q[1], 0) / part.length]; });
 
 const STOPS: P2[] = [[0.6, 1.5], [1.2, 1.5], [1.8, 1.5], [2.4, 1.5], [3, 1.5], [3.4, 1.2], [3.8, 0.85], [4.4, 0.8], [5, 0.9], [5.3, 1.5], [5, 2.2], [4.3, 2.3], [3.5, 2.2]];
 let kept: Tsdf | undefined;
