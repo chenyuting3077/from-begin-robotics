@@ -94,7 +94,7 @@ import L from '../../components/L.astro';
 **Controller Server** 負責把路徑變成速度，每秒 20 次。
 
 - 輸入：`FollowPath` 的 goal 裡的路徑、從 TF 取得的機器人位姿，以及**局部 costmap** (local costmap)，也就是跟著機器人移動、由掃描建立的 3 m 見方 costmap。
-- 輸出：下一組 $v$ 與 $\omega$：在多組候選速度中，貼近路徑、經過格子的成本又低的一組，作為**速度指令** (velocity command) 發布在 topic `cmd_vel_nav` 上，交給第 6 節。
+- 輸出：下一組 $v$ 與 $\omega$，由多組候選速度依成本算出：候選離路徑越遠、經過的格子成本越高，成本就越高，對結果的影響越小。算出的速度作為**速度指令** (velocity command) 發布在 topic `cmd_vel_nav` 上，交給第 6 節。
 
 選法同樣由 plugin 決定，預設是 MPPI；圖中用較簡單的替代做法。
 
