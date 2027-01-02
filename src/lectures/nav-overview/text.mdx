@@ -122,7 +122,7 @@ Before the wheels, the velocity command passes two more nodes, as the chain unde
    - if enough scan points fall inside one of them, the robot would hit something at this velocity, so it slows the velocity down, the more the sooner the contact would come.
 4. The driver turns the wheels by `cmd_vel`.
 
-In the figure, a person steps out in front of the robot. Here the person is left out of the local costmap, so the Controller Server does not steer round, and the Collision Monitor acts alone: the robot slows almost to a stop until the person has passed. Press **Switched off**, and nothing cuts the velocity. The Collision Monitor is last so that no node after it can undo its cuts; it catches obstacles that appear too quickly for the costmaps. <L to="collision-monitor" cap /> explains both nodes.
+In the figure, a person steps out in front of the robot. On a real robot the local costmap, updated five times a second, would mark the person too, and the Controller Server would slow down or steer round; with both nodes acting, you could not tell which one slowed the robot. So here the person is left out of the local costmap, and the Collision Monitor acts alone: the robot slows almost to a stop until the person has passed. Press **Switched off**, and nothing cuts the velocity. The Collision Monitor is last so that no node after it can undo its cuts; it catches obstacles that appear too quickly for the costmaps. <L to="collision-monitor" cap /> explains both nodes.
 
 </Section>
 
