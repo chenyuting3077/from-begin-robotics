@@ -8,12 +8,16 @@ description: 使用者要新做一講講義（例如「開始做第 15 講」）
 - **先定用語再寫，先跑機械檢查再找人審**：寫完才查，每查出一處就要改中英兩版和圖。
 - **使用者一講只看兩次**：第 2 步的一頁草稿、第 9 步的中文頁與截圖總表；設計卡與粗版交給讀者 agent 試玩（#17）。
 - **英文在第 5 步鎖定**：之後要改英文，寫下理由和受影響的段落。
+- **主對話的 context 要省**：token 大多花在主對話，不在審查 agent。主對話每次呼叫都重讀整段 context，看過的截圖和醒來的次數都會一直累積（導航課第 1–3 講：每講主對話約 350 次呼叫，context 中位數 24 萬；審查 agent 全部加起來只佔約兩成）。
+  - 截圖存成檔案，把路徑交給 agent 讀；主對話只看要修的那一張。
+  - 背景工作跑完會通知，不用 `sleep` 輪詢。
 
 「agent」指沒看過草稿的新 agent：只給它檔案路徑和這份流程，不給作者的結論。主對話找不到專案 agent 時（例如 session 從別的 worktree 開），派一般 agent，請它先讀 `.claude/agents/<名稱>.md` 再照著做。
 
 ## 動手之前
 
-- 讀規範、[docs/positioning.md](../../../docs/positioning.md) 和該課程的規劃文件（[LiDAR SLAM](../../../docs/lidar-slam-course.md)、[MuJoCo](../../../docs/mujoco-course.md)）；沒有規劃文件就先照規範的「一門課的主線」起草一份，請使用者確認。
+- 讀規範、[docs/positioning.md](../../../docs/positioning.md) 和該課程的規劃文件（[LiDAR SLAM](../../../docs/lidar-slam-course.md)、[MuJoCo](../../../docs/mujoco-course.md)、[機器人導航](../../../docs/navigation-course.md)）；沒有規劃文件就先照規範的「一門課的主線」起草一份，請使用者確認。
+- **同時開好幾講之前，先定各講共用的東西**：照規範「一門課的主線」的「各講共用的先定」，寫進規劃文件和術語表，共用程式先用小 PR 合進 main。開工後才發現要共用的，先回報使用者改規劃文件，不在各講自己定。
 - 從規劃文件整理出這講的**領域**、**讀者的先修**和**一手來源**（教科書、論文、官方程式碼、程式庫），之後派 agent 時一併給。
 - **先跟上 main**：`git fetch` 後從最新的 `origin/main` 開 worktree；每次開工和第 9 步之前，都用 `git log HEAD..origin/main` 看別的 session 改了什麼，有動到共用檔（`src/lib`、`src/components`、`src/styles`、規範）就先合進來。
 - 規範沒有的講次結構，第 2 步連結構一起請使用者定。
@@ -61,28 +65,29 @@ description: 使用者要新做一講講義（例如「開始做第 15 講」）
 
 - **做法**：
   - `npx astro check` 0 錯誤。
-  - `node scripts/check-lecture.mjs <網址> --out <資料夾>`：要跑幾分鐘，放背景跑，跑的時候不改檔。
-  - 每個按鈕、每個步驟的截圖都看過，寬 960 和 1440 各一次。
+  - `node scripts/check-lecture.mjs <網址> --out <資料夾>`：要跑幾分鐘，放背景跑，跑的時候不改檔，等完成通知。
+  - 每個按鈕、每個步驟截圖存檔，寬 960 和 1440 各一套。主對話不逐張看，交給第 5 步的 figure-critic 和讀者；自己只看報錯的和要修的那張。
   - 記下開頁與捲到底的下載量，資料檔合計超過 15 MB 要說明理由。
-- **完成**：印出 `all checks passed`，截圖裡沒有重疊、被切或跑版。
+- **完成**：印出 `all checks passed`。重疊、被切或跑版由第 5 步的 figure-critic 從截圖找。
 
 ## 5. 審查（並行）
 
 - **做法**：同時派下面四個 agent，各給檔案路徑、第 4 步的截圖、第 1 步的筆記，以及這講的領域與讀者先修。教授另給第 3 步的對照實驗；figure-critic 另給對照圖的遮標籤截圖（標題、圖例與標籤設成 `visibility:hidden` 再截）。
 
-  | agent | 審什麼 |
-  |---|---|
-  | [lecture-reader](../../agents/lecture-reader.md) | 初學者讀不讀得懂 |
-  | [lecture-professor](../../agents/lecture-professor.md) | 正確與嚴謹 |
-  | [lecture-terms](../../agents/lecture-terms.md) | 英文用詞與出處 |
-  | [figure-critic](../../agents/figure-critic.md) | 每張圖過不過規範 |
+  | agent | 審什麼 | 模型 |
+  |---|---|---|
+  | [lecture-reader](../../agents/lecture-reader.md) | 初學者讀不讀得懂 | Sonnet |
+  | [lecture-professor](../../agents/lecture-professor.md) | 正確與嚴謹 | 和主對話相同 |
+  | [lecture-terms](../../agents/lecture-terms.md) | 英文用詞與出處 | Sonnet |
+  | [figure-critic](../../agents/figure-critic.md) | 每張圖過不過規範 | Sonnet |
 
-- **讀者一節派一個**：一個 agent 讀整講時每段讀得淺，推理跳步和節與節接不上都漏掉（第 3 講兩輪都沒抓到 5 處）。每節各派一個 lecture-reader 做逐句追問，給那節的正文、截圖，以及前一節的正文，好檢查接不接得上。
-- 教授的「錯誤」必改；讀者卡住的地方改到下一輪讀得懂；其他意見由作者決定，不改要寫理由。改完回第 4 步。
+- **模型**：寫在 agent 檔的 `model`；改派一般 agent 時，Agent 的 `model` 照上表傳。正確性靠教授、中文品質靠 zh-writer，這兩個不換（2027-01-02 使用者定，為了省 token 和時間）。
+- **讀者整講派一個**：給整講的正文和截圖，照 agent 檔逐節讀。一節一個讀得比較細（LiDAR SLAM 第 3 講整講讀時兩輪漏了 5 處），但 token 和時間太多；導航課第 1 講整講一個 Sonnet 讀者仍抓到三處真的矛盾。
+- 教授的「錯誤」必改；讀者卡住的地方要改；其他意見由作者決定，不改要寫理由。改完回第 4 步。
 - **意見清單**：每講開一個 issue（label `feature`），放「每節狀態」與「意見」兩張表，每輪回來就更新。意見不留在對話裡，對話一壓縮就會漏。
-- **下一輪**：派新的 agent，另給「上一輪之後改了什麼」，讓它先確認那些修改有效。審查 agent 在跑時不改檔。
-- **停止**：教授沒有錯誤、讀者在正文沒有卡點、圖評審沒有不及格；看結果，不看輪數。只剩圖的小問題時，改完跑第 4 步就好。
-- **完成**：停止條件成立，在 issue 記下英文所在的 commit（鎖定英文）。
+- **最多兩輪**：第一輪完整審查；第二輪只確認改過的地方，派新的 agent，只給「上一輪之後改了什麼」和上一輪的意見。第二輪之後還剩的記進 issue，由作者決定改不改，不派第三輪；教授的錯誤仍必改，改完在 issue 寫怎麼改的。審查 agent 在跑時不改檔。
+- **確認輪一定有 figure-critic**：第一輪判不及格的圖，只給改過的圖的截圖，不能用主對話自己看截圖代替（導航課第 3 講第 4、5、7 節修完沒再確認，「沒有不及格」就沒人驗過）。
+- **完成**：確認輪跑完、教授的錯誤都改了，在 issue 記下英文所在的 commit（鎖定英文）。
 
 ## 6. 中文用語
 
@@ -96,8 +101,8 @@ description: 使用者要新做一講講義（例如「開始做第 15 講」）
 
 ## 8. 中文審查（並行）
 
-- **做法**：同時派兩個 [zh-reviewer](../../agents/zh-reviewer.md)（一個審正文、一個審 `zh.ts`），再派一個 [lecture-reader](../../agents/lecture-reader.md) 只讀中文頁，做「逐句追問」。使用者讀的是中文頁，英文審過的問題，到中文仍會冒出來。改完回第 7 步。
-- **完成**：中文讀者在正文沒有卡點。
+- **做法**：同時派兩個 [zh-reviewer](../../agents/zh-reviewer.md)（一個審正文、一個審 `zh.ts`），再派一個 [lecture-reader](../../agents/lecture-reader.md) 只讀中文頁，做「逐句追問」。使用者讀的是中文頁，英文審過的問題，到中文仍會冒出來。三個都用 Sonnet，輪數照第 5 步：一輪完整、一輪只確認改過的地方。改完回第 7 步。
+- **完成**：確認輪跑完，剩下的記進 issue。
 
 ## 8b. 整講通讀
 
