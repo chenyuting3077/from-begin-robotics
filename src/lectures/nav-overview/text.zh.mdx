@@ -71,7 +71,7 @@ import { lifecycle } from './states';
 **Planner Server** 負責找出路徑。
 
 - 輸入：從 TF 取得的機器人位姿、目標，以及**全域 costmap** (global costmap)，也就是涵蓋整張地圖的格子，每格有一個成本，障礙物上和旁邊最高。
-- 輸出：路徑，從機器人到目標、經過格子的成本總和最低的一串位姿；路徑越長、越靠近障礙物，成本總和越高。
+- 輸出：路徑，從機器人到目標的一串位姿。路徑每經過一格，成本是固定的基本值加上該格在 costmap 的成本；路徑是總和最低的一條，所以路徑越長、越靠近障礙物，總和越高。
 
 呼叫 Planner Server 不靠 topic，而是透過 **action**：一個 node 請另一個 node 做的一件工作。呼叫方送出的請求稱為 action 的 **goal**；server 做完後送回 **result** 與成敗。需要時間又可能失敗的工作適合用 action。Planner Server 的 action 型別是 `ComputePathToPose`。
 
@@ -96,9 +96,9 @@ import { lifecycle } from './states';
 **Controller Server** 負責把路徑變成速度，每秒 20 次。
 
 - 輸入：`FollowPath` 的 goal 裡的路徑、從 TF 取得的機器人位姿，以及**局部 costmap** (local costmap)，也就是跟著機器人移動、由掃描建立的 3 m 見方 costmap。
-- 輸出：下一組 $v$ 與 $\omega$，由多組候選速度依成本算出：候選離路徑越遠、經過的格子成本越高，成本就越高，對結果的影響越小。算出的速度作為**速度指令** (velocity command) 發布在 topic `cmd_vel_nav` 上，交給第 6 節。
+- 輸出：下一組 $v$ 與 $\omega$。用預設的 MPPI 時，由多組候選速度依成本算出：候選離路徑越遠、經過的格子成本越高，成本就越高，對結果的影響越小。算出的速度作為**速度指令** (velocity command) 發布在 topic `cmd_vel_nav` 上，交給第 6 節。
 
-選法同樣由 plugin 決定，預設是 MPPI；圖中用較簡單的替代做法。
+選法同樣由 plugin 決定；圖中用較簡單的替代做法。
 
 走廊下方的時間軸畫出兩個 server 不同的節奏：
 
@@ -146,7 +146,7 @@ Controller Server 裡的 **goal checker**負責結束 `FollowPath`：機器人�
 - **路被擋住**：推車擋住椅子兩側的通道，下一次路徑檢查要求新路徑，Planner Server 找到從環形走廊另一側繞過去的路徑。
 - **棧板壓在目標上**：找不到路徑，導航失敗，機器人停下；樹依序嘗試脫困動作，棧板移走後再次找到路徑。
 
-連續 6 個脫困動作都失敗，樹就放棄。行為樹怎麼運作，見<L to="bt-navigator" />。
+試過 6 次脫困動作仍無法抵達，樹就放棄。行為樹怎麼運作，見<L to="bt-navigator" />。
 
 </Section>
 
@@ -162,16 +162,18 @@ node 的**行程** (process) 在執行，不代表已準備好工作。所以每
 - **inactive**：已讀取設定並建好所需元件，例如 Planner Server 已載入 Navfn、建好 costmap；還不工作，也拒絕 goal。inactive 是正常的中間階段，不是故障。
 - **active**：執行工作。
 
-**transition** 讓 node 換到另一個狀態，共有 **configure**、**activate**、**deactivate**、**cleanup** 四種：
+**transition** 讓 node 換到另一個狀態，本講用到 **configure**、**activate**、**deactivate**、**cleanup** 四種：
 
 <Svg figure={lifecycle('zh')} />
 
 **Lifecycle Manager** 從 **launch file**，即啟動 Nav2 各行程的腳本，取得 node 清單，並持續監看：每個 active 的 node 透過名為 **bond** 的連線，持續送**心跳訊號** (heartbeat) 給 Lifecycle Manager。圖的兩個按鈕：
 
 - **啟動**：Lifecycle Manager 依清單順序逐一 configure，全部完成後才依同樣順序逐一 activate，所以所有 node 讀完設定前，沒有 node 開始工作。任一 transition 失敗，Lifecycle Manager 就停止。
-- **一個 server 當機**：Planner Server 的 node planner_server 停止運作。4 s 收不到心跳訊號後，Lifecycle Manager 關閉所有 node，不只當機的 node：依清單反向順序，先逐一 deactivate，再逐一 cleanup。
+- **一個 server 當機**：Planner Server 的 node planner_server 停止運作。4 s 收不到心跳訊號後，Lifecycle Manager 從清單最後一個 node 往前逐一 deactivate：先 bt_navigator，再往前直到 planner_server；planner_server 已經沒有回應，Lifecycle Manager 就停在 planner_server。清單中排在 planner_server 前面的 node 仍是 active，也沒有 node 執行 cleanup。
 
-當機後每個 node 都留在 unconfigured，沒有 active 的 BT Navigator 接收 goal。所以 Nav2 拒絕目標時，先檢查所有 node 是否都在 active。
+圖中每個 node 各自一個行程。Nav2 預設把所有 node 和 Lifecycle Manager 載入同一個行程，一個 node 當機，全部一起停止。
+
+不論哪一種，都沒有 active 的 BT Navigator 接收 goal。所以 Nav2 拒絕目標時，先檢查所有 node 是否都在 active。
 
 </Section>
 

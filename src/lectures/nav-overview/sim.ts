@@ -103,7 +103,7 @@ export function drive({ person = false, monitor = true, carts = [] as Placed[], 
     return { cost: maps.get(key)!, placed: on.map(c => c.box) };
   };
   const steps: Step[] = [];
-  let pose: Pose = [...A], had: P2 = [0, 0], path: P2[] = [], start = 0, doing: Doing = 'follow', until_ = 0, turned = 0, next = 0, backed = 0;
+  let pose: Pose = [...A], had: P2 = [0, 0], path: P2[] = [], start = 0, doing: Doing = 'follow', until_ = 0, turned = 0, next = 0, backed = 0, near = false;
   for (let k = 0; k * DT <= until; k++) {
     const t = k * DT, { cost, placed } = costs(t);
     const planned = doing === 'follow' && (k - start) % (RATE * PLAN_EVERY) === 0;
@@ -125,8 +125,12 @@ export function drive({ person = false, monitor = true, carts = [] as Placed[], 
     const walker = person ? PERSON.at(t) : undefined, seen = points(pose, walker, placed), ahead: Pose[] = [];
     let stop = Infinity;
     for (let s = SIM_STEP, q = pose; s <= BEFORE + 1e-9; s += SIM_STEP) { q = move(q, smoothed, SIM_STEP); ahead.push(q); if (stop === Infinity && seen.filter(p => inside(q, p)).length >= MIN_POINTS) stop = s; }
-    const scale = monitor && stop < Infinity ? max(0, (stop - SIM_STEP) / BEFORE) : 1, out: P2 = [smoothed[0] * scale, smoothed[1] * scale];
-    const arrived = doing === 'follow' && hypot(B[0] - pose[0], B[1] - pose[1]) < 0.05 && abs(out[0]) < 1e-3 && abs(out[1]) < 1e-3 && k > 0;
+    const scale = monitor && stop < Infinity ? max(0, (stop - SIM_STEP) / BEFORE) : 1;
+    let out: P2 = [smoothed[0] * scale, smoothed[1] * scale];
+    // nav2_params.yaml's SimpleGoalChecker: 0.25 m and 0.25 rad, stateful, so once inside the circle only the heading is checked
+    if (doing === 'follow' && hypot(B[0] - pose[0], B[1] - pose[1]) < 0.25) near = true;
+    const arrived = doing === 'follow' && near && abs(atan2(sin(B[2] - pose[2]), cos(B[2] - pose[2]))) < 0.25 && k > 0;
+    if (arrived) out = [0, 0];
     steps.push({ t, pose, nav, smoothed, out, path, planned, replanned, failed, doing: arrived ? 'arrived' : doing, ahead, stop, person: walker, placed });
     if (arrived) break;
     had = smoothed;

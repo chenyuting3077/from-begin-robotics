@@ -505,34 +505,35 @@ function tree(id: string, trip: Step[], k: number) {
 const NODES = ['map_server', 'amcl', 'controller_server', 'smoother_server', 'planner_server', 'behavior_server', 'velocity_smoother', 'collision_monitor', 'bt_navigator'];
 const STATES = ['unconfigured', 'inactive', 'active'];
 const STATE_C = [UNCONFIGURED, INACTIVE, ACTIVE];
-const BEAT = 4, STEP8 = 0.35, CRASH = 1;
+const BEAT = 4, STEP8 = 0.35, CRASH = 1, CRASHED = NODES.indexOf('planner_server');
 let story: 'start' | 'fail' = 'start', clock = 0;
 export const setLife = (k: 'start' | 'fail') => { story = k; clock = k === 'fail' ? 0.3 : 0; };
 /** Each node's state at time `s`, with the transition it is in. */
-function states(s: number): { state: number; moving: number; note: string } {
+function states(s: number): { state: number; moving: number; low: number; note: string } {
   const n = NODES.length;
   if (story === 'start') {
     const i = floor(s / STEP8);
-    return i < n ? { state: 0, moving: i, note: 'configure each, in the order of the list' } : i < 2 * n ? { state: 1, moving: i - n, note: 'then activate each, in the same order' } : { state: 2, moving: -1, note: 'all active: Nav2 takes goals' };
+    return i < n ? { state: 0, moving: i, low: n, note: 'configure each, in the order of the list' } : i < 2 * n ? { state: 1, moving: i - n, low: n, note: 'then activate each, in the same order' } : { state: 2, moving: -1, low: n, note: 'all active: Nav2 takes goals' };
   }
-  if (s < CRASH) return { state: 2, moving: -1, note: 'all active, each sending a heartbeat' };
-  if (s < CRASH + BEAT) return { state: 2, moving: -1, note: `planner_server has crashed: no heartbeat for ${(s - CRASH).toFixed(1)} s` };
+  if (s < CRASH) return { state: 2, moving: -1, low: n, note: 'all active, each sending a heartbeat' };
+  if (s < CRASH + BEAT) return { state: 2, moving: -1, low: n, note: `planner_server has crashed: no heartbeat for ${(s - CRASH).toFixed(1)} s` };
+  // the hard reset throws at the crashed node's missing service, so deactivate stops there and cleanup never runs (lifecycle_manager.cpp)
   const i = floor((s - CRASH - BEAT) / STEP8);
-  return i < n ? { state: 2, moving: n - 1 - i, note: 'after 4 s: deactivate each, the last first' } : i < 2 * n ? { state: 1, moving: 2 * n - 1 - i, note: 'then clean up each, the last first' } : { state: 0, moving: -1, note: 'all down; if planner_server is back within 10 s, all start again' };
+  return i < n - 1 - CRASHED ? { state: 2, moving: n - 1 - i, low: n - 1 - i, note: 'after 4 s: deactivate each, the last first' } : { state: 2, moving: -1, low: CRASHED, note: 'planner_server does not answer: the manager stops; the nodes before it stay active' };
 }
 const stateDot = (g: CanvasRenderingContext2D, p: [number, number], k: number, r = 7) => {
   dot(g, p, r, STATE_C[k]);
   if (k === 0) { g.strokeStyle = INACTIVE; g.lineWidth = 1.5; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.stroke(); }
 };
 export function drawLife(passed: number) {
-  clock += passed; if (clock > (story === 'start' ? 2 * NODES.length * STEP8 + 3 : CRASH + BEAT + 2 * NODES.length * STEP8 + 3)) clock = story === 'fail' ? 0.3 : 0;
+  clock += passed; if (clock > (story === 'start' ? 2 * NODES.length * STEP8 + 3 : CRASH + BEAT + (NODES.length - 1 - CRASHED) * STEP8 + 3)) clock = story === 'fail' ? 0.3 : 0;
   const c = canvas('lifeDiag'), g = c.g, left = 150, col = (c.w - left - 10) / 3, top = 62, row = (c.h - top - 56) / NODES.length, s = states(clock), crashed = story === 'fail' && clock >= CRASH;
   STATES.forEach((name, j) => { const x = left + col * (j + 0.5); label(g, name, [x + 8, 14], j === 0 ? INACTIVE : STATE_C[j], 'center', col - 24); stateDot(g, [x + 8 - g.measureText(t(name)).width / 2 - 12, 14], j, 5); });
   small(g, 'heartbeat', [left - 4, 50], QUIET, 'right');
   const beat = (clock * 4) % 1 < 0.4;
   NODES.forEach((name, i) => {
     const y = top + row * (i + 0.5), gone = crashed && name === 'planner_server';
-    const up = story === 'start' ? (i < s.moving || s.moving < 0 ? s.state + (s.moving < 0 ? 0 : 1) : s.state) : s.moving < 0 ? s.state : (i > s.moving ? s.state - 1 : s.state);
+    const up = story === 'start' ? (i < s.moving || s.moving < 0 ? s.state + (s.moving < 0 ? 0 : 1) : s.state) : (i > s.low ? s.state - 1 : s.state);
     const at = i === s.moving ? (story === 'start' ? s.state + (clock % STEP8) / STEP8 : s.state - ((clock - CRASH - BEAT) % STEP8) / STEP8) : up;
     label(g, gone ? `${name} ✕` : name, [left - 16, y], gone ? DANGER : TEXT, 'right');
     line(g, [[left, y], [left + col * 3, y]], '#262626', 1);

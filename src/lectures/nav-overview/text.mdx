@@ -71,7 +71,7 @@ Each button of the figure shows one of them and where it comes from. Press **All
 The **Planner Server** finds the path.
 
 - In: the robot's pose on the map, from TF; the goal; and the **global costmap**, a grid over the whole map in which each cell has a cost, highest on and next to obstacles.
-- Out: the path, the list of poses from the robot to the goal whose cells add up to the lowest cost; the longer the path and the closer it runs to obstacles, the higher that cost.
+- Out: the path, a list of poses from the robot to the goal. Each cell the path crosses costs a fixed base amount plus its cost in the costmap; the path is the one whose total is lowest, so the longer the path and the closer it runs to obstacles, the higher its total.
 
 It is called not through a topic but through an **action**: a job one node asks another to do. The caller sends a request, called the action's **goal**; when done, the server sends back a **result** and whether it succeeded. An action suits a job that takes time and may fail. The Planner Server's action is of type `ComputePathToPose`.
 
@@ -96,9 +96,9 @@ The search method is a **plugin**, code the server loads by the name given in it
 The **Controller Server** turns the path into velocities, 20 times a second.
 
 - In: the path, in the goal of `FollowPath`; the robot's pose, from TF; and the **local costmap**, a 3 m square that moves with the robot and is built from the scan.
-- Out: the next $v$ and $\omega$, worked out from many candidates weighed by cost: the farther a candidate strays from the path and the costlier the cells it crosses, the higher its cost and the less it counts. The result is published as a **velocity command** on the topic `cmd_vel_nav`, to section 6.
+- Out: the next $v$ and $\omega$. With MPPI, the default, they are worked out from many candidates weighed by cost: the farther a candidate strays from the path and the costlier the cells it crosses, the higher its cost and the less it counts. The result is published as a **velocity command** on the topic `cmd_vel_nav`, to section 6.
 
-How it picks them is again a plugin, MPPI by default; the figures use a simpler stand-in.
+How it picks them is again a plugin; the figures use a simpler stand-in.
 
 The time line under the corridor shows the two servers' paces:
 
@@ -146,7 +146,7 @@ The figure's two buttons:
 - **Way blocked**: carts close both sides of the chair, the next path check asks for a new path, and the Planner Server finds the way round the other side of the ring.
 - **Pallet on the goal**: no path is found, Navigate fails and the robot stops; the tree tries the recoveries in turn, and once the pallet is taken away the next try finds a path.
 
-After 6 recoveries without success, the tree gives up. <L to="bt-navigator" cap /> explains how the tree works.
+If the robot still cannot get through after 6 recoveries, the tree gives up. <L to="bt-navigator" cap /> explains how the tree works.
 
 </Section>
 
@@ -162,16 +162,18 @@ A node whose process is running is not yet ready to work. So every Nav2 node, th
 - **inactive**: it has read its settings and made what it needs; the Planner Server, for example, has loaded Navfn and built its costmap. It does no work yet, and refuses goals. This is a normal step on the way, not a fault.
 - **active**: it does its work.
 
-A **transition** moves a node between states; there are four, **configure**, **activate**, **deactivate** and **cleanup**:
+A **transition** moves a node between states; this lecture uses four, **configure**, **activate**, **deactivate** and **cleanup**:
 
 <Svg figure={lifecycle()} />
 
 The **Lifecycle Manager** gets a list of nodes from the **launch file**, the script that starts Nav2's processes, and keeps watching them: each active node keeps sending it a **heartbeat** over a connection Nav2 calls a **bond**. The figure's two buttons:
 
 - **Start up**: the manager configures each node in the order of the list, and only then activates each, in the same order. So no node starts working until every node has read its settings. If any transition fails, the manager stops.
-- **A server crashes**: the Planner Server's node, planner_server, stops. After 4 s without its heartbeat, the manager takes all nodes down, not only the one: it deactivates each, then cleans up each, in reverse order of the list.
+- **A server crashes**: planner_server, the Planner Server's node, stops. After 4 s without its heartbeat, the manager deactivates the nodes from the end of the list: bt_navigator first, then each node before it, up to planner_server, which no longer answers; there the manager stops. The nodes before planner_server stay active, and no node is cleaned up.
 
-After a crash, every node is left unconfigured, and no active BT Navigator is left to take a goal. So when Nav2 refuses a goal, first check whether all of its nodes are active.
+The figure runs each node in its own process. By default Nav2 loads all the nodes and the Lifecycle Manager into one process, so a crash stops them all at once.
+
+Either way, no active BT Navigator is left to take a goal. So when Nav2 refuses a goal, first check whether all of its nodes are active.
 
 </Section>
 
