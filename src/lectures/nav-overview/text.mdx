@@ -117,7 +117,9 @@ Before the wheels, the velocity command passes two more nodes, as the chain unde
 
 1. The Controller Server publishes `cmd_vel_nav`.
 2. The **Velocity Smoother** keeps each velocity and each acceleration within limits, sparing the motors and whatever the robot carries, and publishes `cmd_vel_smoothed`.
-3. The **Collision Monitor** reads the scan itself, not a costmap. It moves the robot's **footprint**, its outline on the floor, ahead along the velocity it has just received, up to 1.2 s; if enough scan points fall inside, it slows the velocity down, the more the sooner the contact would come. It publishes `cmd_vel`.
+3. The **Collision Monitor** checks whether the robot would hit something at this velocity, then publishes `cmd_vel`. It reads the scan itself, not a costmap:
+   - from the velocity it has just received, it predicts where the robot will be over the next 1.2 s, and draws the robot's **footprint**, its outline on the floor, at each of those places;
+   - if enough scan points fall inside one of them, the robot would hit something at this velocity, so it slows the velocity down, the more the sooner the contact would come.
 4. The driver turns the wheels by `cmd_vel`.
 
 In the figure, a person steps out in front of the robot. Here the person is left out of the local costmap, so the Controller Server does not steer round, and the Collision Monitor acts alone: the robot slows almost to a stop until the person has passed. Press **Switched off**, and nothing cuts the velocity. The Collision Monitor is last so that no node after it can undo its cuts; it catches obstacles that appear too quickly for the costmaps. <L to="collision-monitor" cap /> explains both nodes.
