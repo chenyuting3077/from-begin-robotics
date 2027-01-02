@@ -1,0 +1,82 @@
+---
+import '../../styles/figures.css';
+import { t, type Lang } from '../../lib/i18n';
+import './zh';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+---
+<div class="panel map ovmap"><canvas id="ovMap" role="img" aria-label={t("The parts of Nav2: map, TF and scan go into the Planner Server, then the Controller Server, the Velocity Smoother and the Collision Monitor, and on to the wheels; BT Navigator above calls the Planner Server and the Controller Server; Lifecycle Manager below starts all of them. The part this section explains is lit", lang)}></canvas></div>
+<div class="panel snug" id="goalPanel">
+  <div class="scene3d" id="goalFig" style="aspect-ratio:2" role="img" aria-label={t("The corridor in 3D: the robot at A, and at B an arrow on the floor, the goal", lang)}><canvas class="ov" id="goalFigOv"></canvas></div>
+  <canvas class="fill" id="goalTime" style="--ar:4.4" role="img" aria-label={t("Three seconds: the goal is given once, at the start; v and ω go to the wheels 20 times a second", lang)}></canvas>
+  <p class="cap"><b>{t("The goal is one pose, given once; the wheels need a speed 20 times a second.", lang)}</b></p>
+</div>
+<div class="panel snug" id="aimPanel" hidden>
+  <div class="scene3d" id="aimFig" style="aspect-ratio:2" role="img" aria-label={t("Driving straight at the goal, the robot runs into the chair; driving along a path, it goes round the chair to the goal", lang)}><canvas class="ov" id="aimFigOv"></canvas></div>
+  <div class="now"><div class="choice"><button id="aimStraight" aria-pressed="true">{t("Straight at the goal", lang)}</button><button id="aimPath" aria-pressed="false">{t("Along a path", lang)}</button></div></div>
+  <p class="cap"><b>{t("To get round the chair, something has to plan a path before the robot moves.", lang)}</b></p>
+</div>
+<div class="panel snug" id="framesPanel" hidden>
+  <div class="scene3d" id="framesFig" style="aspect-ratio:1.75" role="img" aria-label={t("The frames map, odom and base_link in the corridor, joined by two arrows, map to odom from AMCL and odom to base_link from the wheels, and the scan drawn where they put it. With AMCL's correction the scan lies on the walls; by the wheels alone, base_link is off and the scan misses the walls", lang)}><canvas class="ov" id="framesFigOv"></canvas></div>
+  <div class="now"><div class="choice"><button id="framesAmcl" aria-pressed="true">{t("With AMCL", lang)}</button><button id="framesWheels" aria-pressed="false">{t("Wheels alone", lang)}</button></div></div>
+  <p class="cap"><b>{t("Nav2 reads where the robot is from two links: map → odom from AMCL, odom → base_link from the wheels.", lang)}</b> {t("The error of the wheels is drawn much larger than a real robot's.", lang)}</p>
+</div>
+<div class="panel snug" id="planPanel" hidden>
+  <div class="scene3d" id="planFig" style="aspect-ratio:2" role="img" aria-label={t("The costmap on the floor of the corridor, strong next to the walls and the furniture, and the path from the start to the goal, away from them", lang)}><canvas class="ov" id="planFigOv"></canvas></div>
+  <canvas class="fill" id="planSeq" style="--ar:2.9" role="img" aria-label={t("BT Navigator sends the Planner Server the goal in a ComputePathToPose goal; the Planner Server sends the path back as the result, and also publishes a copy on the topic plan; BT Navigator then sends the path to the Controller Server in a FollowPath goal", lang)}></canvas>
+  <p class="cap"><b>{t("The path goes back to BT Navigator, which hands it on; the topic plan is only a copy.", lang)}</b> {t("The path here is our own search over the same costs, not Navfn's.", lang)}</p>
+</div>
+<div class="panel snug" id="drivePanel" hidden>
+  <div class="scene3d" id="driveFig" style="aspect-ratio:2" role="img" aria-label={t("The robot drives along the path to the goal", lang)}><canvas class="ov" id="driveFigOv"></canvas></div>
+  <canvas class="fill" id="driveTime" style="--ar:4.4" role="img" aria-label={t("Four seconds round now: a mark for every path, about one a second, filled when the Planner Server made a new one and open when the old one was kept; a tick for every cmd_vel, 20 a second", lang)}></canvas>
+  <p class="cap"><b>{t("A new path about once a second, a new speed 20 times a second.", lang)}</b> {t("Open circles: the old path was kept, since the goal is less than 4 m along it. The speeds come from a simple follower, not MPPI.", lang)}</p>
+</div>
+<div class="panel snug" id="guardPanel" hidden>
+  <div class="scene3d" id="guardFig" style="aspect-ratio:1.9" role="img" aria-label={t("A person steps into the corridor in front of the robot; outlines show where the robot would be over the next 1.2 s, and the first one that would touch the person is red. With the Collision Monitor the robot slows down and stops in time; without it, it runs into the person", lang)}><canvas class="ov" id="guardFigOv"></canvas></div>
+  <canvas class="fill" id="guardChain" style="--ar:5.2" role="img" aria-label={t("The speed passes the Controller Server, the Velocity Smoother and the Collision Monitor, on the topics cmd_vel_nav, cmd_vel_smoothed and cmd_vel, with the forward speed after each", lang)}></canvas>
+  <div class="now"><div class="choice"><button id="guardOn" aria-pressed="true">{t("Collision Monitor on", lang)}</button><button id="guardOff" aria-pressed="false">{t("Switched off", lang)}</button></div></div>
+  <p class="cap"><b>{t("The Collision Monitor reads the scan itself, and cuts the speed before the robot can touch anything.", lang)}</b> {t("Here only the Collision Monitor sees the person, so that what it does alone can be seen. The Velocity Smoother changes little here, since the speeds it gets already change slowly.", lang)}</p>
+</div>
+<div class="panel snug" id="treePanel" hidden>
+  <div class="scene3d" id="treeFig" style="aspect-ratio:1.55" role="img" aria-label={t("The whole ring corridor from above. When carts close both sides of the chair, the path turns the other way round the ring. When a pallet is left on the goal, no path is found; the robot stops and tries one recovery after the other until the pallet is taken away", lang)}><canvas class="ov" id="treeFigOv"></canvas></div>
+  <canvas class="fill" id="treeDiag" style="--ar:2.5" role="img" aria-label={t("The default behavior tree in short: navigate, with replanning, made of ComputePathToPose once a second and FollowPath; and the recoveries, one after the other: clear costmaps, spin 90 degrees, wait 5 s, back up 30 cm", lang)}></canvas>
+  <div class="now"><div class="choice"><button id="treeBlocked" aria-pressed="true">{t("Way blocked", lang)}</button><button id="treeParked" aria-pressed="false">{t("Pallet on the goal", lang)}</button></div></div>
+  <p class="cap"><b>{t("BT Navigator plans nothing itself: it asks the servers, and when one fails, it picks what to try next.", lang)}</b></p>
+</div>
+<div class="panel snug" id="lifePanel" hidden>
+  <canvas class="fill" id="lifeDiag" style="--ar:1.25" role="img" aria-label={t("A table of nine Nav2 nodes and the states unconfigured, inactive and active. Starting up, each node is configured in the order of the list, then each is activated. When planner_server stops, after 4 s without its heartbeat every node is deactivated and cleaned up, the last first", lang)}></canvas>
+  <div class="now"><div class="choice"><button id="lifeStart" aria-pressed="true">{t("Start up", lang)}</button><button id="lifeFail" aria-pressed="false">{t("A server stops", lang)}</button></div></div>
+  <p class="cap"><b>{t("All are configured before any is activated; one lost heartbeat takes them all down.", lang)}</b> {t("Nine of the 17 nodes the default launch starts; slowed down.", lang)}</p>
+</div>
+<div class="panel snug" id="runPanel" hidden>
+  <div class="scene3d" id="runFig" style="aspect-ratio:2" role="img" aria-label={t("The robot drives from A round the chair to the goal, with its scan and its path; at the top, each part of Nav2 lights up while it acts", lang)}><canvas class="ov" id="runFigOv"></canvas></div>
+  <p class="cap"><b>{t("The loop runs until the robot is at the goal: a path now and then, a speed every 1/20 s.", lang)}</b> {t("At the top, the Planner Server lights up when it makes a new path, the speed chain while the robot moves.", lang)}</p>
+</div>
+<style is:global>
+  .ovmap canvas{aspect-ratio:3.9!important;min-height:110px}
+  .stage:has(.panel.map.ovmap:not([hidden])) .scene3d{max-height:calc(100vh - 470px);min-height:200px}
+</style>
+<script>
+  import './zh';
+  import { $ } from '../../lib/dom';
+  import { runStage } from '../../lib/stage';
+  import { drawAim, drawDrive, drawFlow, drawFrames, drawGoal, drawGuard, drawLife, drawPlanner, drawRun, drawTree, restartDrive, restartRun, setAim, setCorrected, setGuard, setJam, setLife } from './figure';
+  let section = 1;
+  const choose = (ids: string[], act: (k: number) => void) => ids.forEach((id, k) => { $(id).onclick = () => { ids.forEach((o, i) => $(o).setAttribute('aria-pressed', String(i === k))); act(k); }; });
+  choose(['aimStraight', 'aimPath'], k => setAim(k ? 'path' : 'straight'));
+  choose(['framesAmcl', 'framesWheels'], k => setCorrected(k === 0));
+  choose(['guardOn', 'guardOff'], k => setGuard(k === 0));
+  choose(['treeBlocked', 'treeParked'], k => setJam(k ? 'parked' : 'blocked'));
+  choose(['lifeStart', 'lifeFail'], k => setLife(k ? 'fail' : 'start'));
+  const flow = (draw: (passed: number) => void) => (passed: number) => { drawFlow(section); draw(passed); };
+  runStage(
+    ['goalPanel', 'aimPanel', 'framesPanel', 'planPanel', 'drivePanel', 'guardPanel', 'treePanel', 'lifePanel', 'runPanel'],
+    {
+      goalPanel: flow(drawGoal), aimPanel: flow(drawAim), framesPanel: flow(drawFrames), planPanel: flow(drawPlanner), drivePanel: flow(drawDrive),
+      guardPanel: flow(drawGuard), treePanel: flow(drawTree), lifePanel: flow(drawLife), runPanel: flow(drawRun),
+    },
+    n => { section = n; if (n === 5) restartDrive(); if (n === 9) restartRun(); },
+    0.35,
+    330,
+  );
+</script>

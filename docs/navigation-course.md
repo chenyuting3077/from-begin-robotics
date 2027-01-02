@@ -134,6 +134,62 @@
 
 虛構場景：走廊加一張桌子、一張椅子，深度由程式算出並加上誤差。不下載資料檔，也沒有公開授權的問題。
 
+## 第 1 講 Nav2 全貌：故事線
+
+主旨：**從點下目標到輪子轉動，Nav2 把一件事拆給幾個 server，各自有輸入、輸出和節奏，由 Lifecycle Manager 依序啟動。**
+
+出處與用詞見 [research/nav2-overview-teaching.md](research/nav2-overview-teaching.md)。同一趟：共用場景的 A 開到 B，繞過椅子。
+
+```text
+Map、TF、scan（3）─→ Planner Server（4）─→ Controller Server（5）─→ Velocity Smoother ─→ Collision Monitor（6）─→ 輪子
+                        ↑______ BT Navigator（7）每秒檢查路徑、失敗時選恢復動作 ______↑
+Lifecycle Manager（8）先全部 configure，再依序 activate；跑一次（9）
+```
+
+| 節 | 主旨 | 畫面 |
+|---|---|---|
+| 1 背景 | 目標是一個位姿、給一次；輪子每秒要 20 次速度 | 3D 走廊，A 與 B；下方時間軸 |
+| 2 問題 | 直接朝目標開會撞椅子，要先有路徑 | 按鈕切「直接開」「照路徑」 |
+| 3 輸入 | map→odom 來自 AMCL，odom→base_link 來自里程計 | 三個 frame；按鈕切有沒有 AMCL 的修正 |
+| 4 Planner Server | action 送目標、回傳路徑；路徑經 BT Navigator 交給 Controller Server | costmap 上的路徑；三條 lifeline 的時序圖 |
+| 5 Controller Server | 路徑約每秒一條，速度每秒 20 次；離目標不到 4 m 就沿用舊路徑 | 車沿路徑走；兩條時間軸 |
+| 6 兩關 | Velocity Smoother 限速與加速度；Collision Monitor 直接讀 scan，預測 1.2 s 內會碰到就降速 | 有人走出來；按鈕切開關；速度鏈 |
+| 7 BT Navigator | 只呼叫 server、看成敗；沒有路徑時輪流做四個恢復動作 | 整圈俯視；按鈕切「路被擋」「棧板在目標上」；簡化的行為樹 |
+| 8 Lifecycle Manager | 先全部 configure 再依序 activate；心跳斷 4 s 就全部降下 | 九個 node 的狀態表；按鈕切啟動與停掉一個 |
+| 9 跑一次 | 整條迴圈重複到抵達；出問題時看哪一講 | 車從 A 開到 B，上方流程圖照實際動作亮 |
+
+### 要點破的誤解
+
+- `odom→base_link` 不是 Nav2 算的（第 3 節）。
+- 路徑透過 action 的結果交給 BT Navigator，再放進 `FollowPath` 的目標；Controller Server 不訂閱 topic `plan`（第 4 節，讀 `controller_server.cpp` 與預設行為樹得知）。
+- Collision Monitor 預設讀 scan，不讀 costmap（第 6 節）。
+- BT Navigator 不規劃路徑（第 7 節）；inactive 不是壞掉（第 8 節）。
+
+### 顏色
+
+| 角色 | 用在 |
+|---|---|
+| 綠 | 機器人、路徑、流程圖方塊 |
+| 青 | 目標 |
+| 橘 | 速度、`cmd_vel` 系列、預測的車身外框 |
+| 藍 | frame、TF、action 與 topic 訊息 |
+| 黃 | LiDAR 掃描點 |
+| 紫 | costmap |
+| 紅 | 碰到、失敗、恢復動作 |
+| 暗灰到白 | lifecycle 的三個狀態，只用亮度分，不借其他角色的色相 |
+
+### 對照實驗
+
+- **直接朝目標開會撞椅子**：沿 y = 1.3 直線前進，x = 5.80 m 第一次碰到椅子，離 A 3.3 m；照路徑開，全程 0 步碰到東西。
+- **Collision Monitor 讓車停在人前面**：有 Collision Monitor 時全程沒碰到人，關掉後 t = 5.6 s 撞上。
+- **沿用舊路徑**：正常一趟前 9 s 每秒重新規劃一次，之後離目標不到 4 m，路徑沿用到抵達。
+- **路被擋會改走另一邊**：兩台推車擋住椅子兩側，路徑改繞整圈，抵達時間從 21.7 s 變 43.3 s。
+- **沒有路徑才會做恢復動作**：棧板蓋住目標時依序清 costmap、轉 90°、等 5 s、後退；棧板 13.5 s 移走，14.3 s 重新找到路徑。後退時車尾接近柱子，Collision Monitor 也把後退速度降下來。
+
+### 資料
+
+虛構：共用場景、路徑搜尋和控制器都在網頁裡算。路徑搜尋是同一份 costmap 上的 A*，不是 Navfn；控制器是追前方 0.6 m 一點的簡單跟隨，不是 MPPI；頁面都有標明。不下載資料檔。
+
 ## 還不確定
 
 - inflation 的 0.35 m 是外擴半徑還是額外加的距離，要看實際的 Nav2 設定。

@@ -48,7 +48,7 @@ export const slamLectures: Lecture[] = [
 
 /** The lectures of the navigation course, in order. Those marked `soon` are still to come. */
 export const navigationLectures: Lecture[] = [
-  { slug: 'overview', soon: true, title: 'Nav2, all of it', summary: 'From a goal on the map to turning wheels: every server, and where it connects.' },
+  { slug: 'overview', zh: true, title: 'Nav2, all of it', summary: 'From a goal on the map to turning wheels: every server, and where it connects.' },
   { slug: 'localization', soon: true, title: 'TF and localization', summary: 'Where the robot is on the map, and who says so.' },
   { slug: 'costmap', soon: true, title: 'Costmap 2D', summary: 'Why a path should keep off the walls, and how much.' },
   { slug: 'planner-server', soon: true, title: 'Planner Server', summary: 'Finding a way across the map with A*.' },
