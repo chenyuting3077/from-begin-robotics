@@ -1,0 +1,137 @@
+import L from '../../components/L.astro';
+import Section from '../../components/Section.astro';
+
+<Section step={1}>
+
+## 1. The goal
+
+The duck of <L to="rl" /> learned to walk in a simulation where every sensor is exact, every motor does what the model says, and nothing ever pushes. A real duck has none of that: its gyroscope is noisy, its commands reach the motors late, its motors are weaker or stronger than the data sheet, and someone may bump into it. The gap between the simulation and the real robot is the **reality gap**, and a policy that only works on one side of it is of little use.
+
+This lecture finds out which of these differences break the walk, and trains a policy that expects all of them. It then tests that policy under conditions harsher than its training, and lets you push the duck yourself. This is where the course ends.
+
+The figure runs two policies, each with the mean action of its network: the **perfect-world policy** of <L to="rl" />, trained in the perfect simulation, and this lecture’s **randomized policy**. They run with the noise, the delay and the pushes of this lecture’s training: sensor noise, a delay between the policy and the motors, and a push every few seconds. Press **Perfect-world policy**: the duck soon goes down, often before the first push, when its actions arrive late. Press **Randomized policy**: it takes a step when it is pushed, and walks on.
+
+</Section>
+
+<Section step={2}>
+
+## 2. What the simulation left out
+
+Four differences between the perfect simulation and a real duck, each switched on alone:
+
+- **Sensor noise**: every sensor reading in the observation (angular velocity, direction of gravity, joint angles and joint speeds) gets a random error in every step, and the gyroscope and the joint angles also get an offset that stays the same for the whole episode, as a badly calibrated sensor would. The sizes are those of training, in the table of section 5.
+- **Delay** (action delay): the action reaches the motors 0, 1 or 2 steps late (up to 40 ms), drawn again for every episode. On a real robot, reading the sensors, running the network and sending the command over a bus all take time.
+- **Motors −20 %**: the stiffness $k_p$ and the torque limit of every servo are 20 % lower than in the model.
+- **Pushes**: every 2 to 4 s the horizontal velocity of the trunk jumps by 0.2 to 0.4 m/s in a random direction, as from a bump.
+
+Each button switches on one difference for the perfect-world policy; press it again for none. The table under the figure was measured offline, with 32 ducks for 20 s each. Noise and weaker motors hardly make the duck fall (31 and 32 of 32 stay up); noise slows it to about half its speed. Pushes bring down a third of the ducks. A delay brings down 21 of 32, and the split is sharp: of the ducks drawn with no delay, all 10 stay up; of those with a delay of one step (20 ms), 1 of 13; with two steps, none. In the training world, noise, delay and pushes together with the differing ducks of section 3, 4 of 32 stay up.
+
+A guess at why one step of delay is already too much: the perfect-world policy was learned with every action landing at once, so a late action pushes a leg that is no longer where the policy thought. To check it, one could look at the joints in the step a delayed duck starts to fall, or train with a fixed delay of one step and see whether the fall goes away.
+
+</Section>
+
+<Section step={3}>
+
+## 3. Every duck is different
+
+We do not know the parameters of the real duck: how stiff its servos are, how heavy each part is, how much its joints and its feet on the floor rub. Any one guess will be wrong. So training does not use one guess. Before training, 1024 versions of the model are made, each parameter off by up to 20 %, drawn uniformly; at the start of every episode each duck takes one of them:
+
+- the stiffness $k_p$ of each servo (13.37 N·m/rad in the model), ±20 %, and its torque limit (3.23 N·m), up to 20 % lower
+- the damping coefficient and the dry friction of each joint, ±20 %
+- the mass of each body, ±20 % (its moment of inertia is left as it is)
+- the friction coefficient between the feet and the floor, ±20 %
+
+This is **domain randomization**; the noise and the delay of section 2, drawn again every episode, are part of the same idea. If $\xi$ stands for one set of these parameters and $J(\pi; \xi)$ for the expected return $\mathbb E[G_0]$ a policy $\pi$ earns with them, <L to="rl" /> made $J$ large for the one $\xi$ of the model. Now training makes the average $\mathbb E_\xi[J(\pi; \xi)]$ large, over the $\xi$ it draws. A policy that does well there does not need to know which duck it is in. The hope is that the real duck is just one more of them.
+
+The figure runs 16 ducks with the randomized policy, each duck with its own parameters and nothing else added: no noise, no delay, no pushes. On their own, these differences do not bring down even the perfect-world policy: offline, 32 of 32 ducks stay up with either policy. They are in the training world because the real duck will have them together with noise, delay and pushes. We did not train a policy with noise, delay and pushes but without them, so we cannot say how much they add; only the real duck could tell.
+
+</Section>
+
+<Section step={4}>
+
+## 4. Many ducks at once
+
+Every round of training in <L to="rl" /> ran 512 ducks side by side, 24 steps each. With domain randomization that matters twice over. A batch of 12,288 steps is collected in under a second, where one duck alone would walk them in four minutes. And it mixes hundreds of the 1024 versions, so no update can tune the policy to one of them; an update made from one duck would push the policy toward that duck, and the next toward another.
+
+The numbers of the randomized policy: it started from the perfect-world policy and trained another 2500 rounds in the world of sections 2 and 3, all differences at once, with σ set back to 0.2 so that it would explore again. Together with the training of <L to="rl" /> that is 49 million steps, which one real duck would walk in about 11 days without a break, if nothing broke. The simulator did them in about an hour on an 8-core laptop CPU. Much larger runs use thousands of robots on a GPU; the idea is the same.
+
+Starting from the perfect-world policy rather than from nothing was our choice. Our one try from nothing, about 1000 rounds in the same world but with pushes of 0.3 to 0.6 m/s, had not learned to walk forward: at round 900 it walked backward. We did not try longer runs or smaller pushes. A guess at why the start helps: a duck that already walks falls less often, so more of its steps carry reward to learn from. To check it, one would compare how often the ducks fall in the first rounds of the two runs.
+
+</Section>
+
+<Section step={5}>
+
+## 5. Noise and delay
+
+Seen from the policy, noise and delay change two things. It never sees the true state, only numbers with errors in them. And what it does arrives late, so the action it picks now has to be right for where the duck will be one or two steps from now.
+
+| | random error in every step, up to | offset for the episode, up to |
+|---|---|---|
+| angular velocity | 0.1 rad/s | 0.08 rad/s |
+| direction of gravity | 0.05 | — |
+| joint angles | 0.05 rad | 0.02 rad |
+| joint speeds | 2.5 rad/s | — |
+
+The figure follows the left knee of a duck running the randomized policy, with the noise and delay of training. In the upper chart, the true angle and what the policy sees; in the lower chart, the knee action the policy sends and the action that reaches the motor, up to two steps later. The charts show the last 0.6 s, so that one step of 20 ms is wide enough to see. The readout says how late, for the episode on screen; the offset of the episode is too small to see here.
+
+Why the policy copes with it is not something we measured. A guess: the observation includes the last action it sent, one of those still on their way, and the noise teaches it not to rely on the exact value of any one number. To check it, one would train with the last action left out of the observation and compare.
+
+</Section>
+
+<Section step={6}>
+
+## 6. Pushes
+
+A push gives the trunk a velocity the policy did not choose. A small push can be taken by shifting the centre of pressure under the feet. A larger one carries the instantaneous capture point of <L to="walking" /> out of the support polygon, and then only a step helps: a foot set down further along, where the body is going. Nobody tells the policy this. In training, a fall costs −2 and ends the episode, and with it all the rewards still to come; a step that catches the fall keeps them coming, so PPO makes it more likely.
+
+The figure pushes a duck every 2 to 4 s, harder than in training: 0.3 to 0.6 m/s. There is no noise and no delay here, to show the pushes alone. Measured offline, 32 ducks for 20 s: with the perfect-world policy 2 stay up, with the randomized policy 26. Switch between the two policies and watch the feet after each push. That the randomized duck steps toward where its body is going is what the figure shows; we did not measure where its feet land.
+
+</Section>
+
+<Section step={7}>
+
+## 7. The exam
+
+A policy that walks in its own training world has only shown that it fits that world. The original course ends with a **sim2sim** test: before a policy may go on the real robot, it must walk under stronger noise and longer delays, in a different simulator from the one it trained in. This page does the same, and also moves the parameters of each duck further off and pushes harder:
+
+| | training | exam |
+|---|---|---|
+| sensor noise and offsets | as in section 5 | twice as large |
+| delay | 0 to 40 ms | 0 to 60 ms |
+| parameters of each duck | ±20 % | ±30 % |
+| pushes, every 2 to 4 s | 0.2 to 0.4 m/s | 0.3 to 0.6 m/s |
+
+The other simulator is the MuJoCo that runs in your browser: MuJoCo 4.1 compiled to WebAssembly, where training used MuJoCo 4.2 in Python, and the environment rewritten in TypeScript. That is a much smaller change than the original course’s, which trains on a GPU build of MuJoCo and tests on the CPU one. The figure runs 16 ducks through the exam for 20 s, then starts again with new ducks.
+
+Measured offline in the training simulator, 32 ducks for 20 s each under the exam conditions: the perfect-world policy kept 0 of 32 on their feet, the randomized policy 9. In its own training world it keeps 30 of 32. The falls come with the delay again: of the randomized ducks drawn with no delay or one step, 9 of 15 stay up; with two or three steps, none of 17. The original course lets a policy onto the real robot only if at least 90 % of its ducks stay up. By that rule the randomized policy would not go on the real duck: it has little room beyond its training, and the next thing to train for would be a longer delay.
+
+</Section>
+
+<Section step={8}>
+
+## 8. Push it yourself
+
+The last figure is yours: a duck with the sensor noise of training, but no delay, because with a delay the perfect-world policy often falls before you push it. The arrows push the trunk forward, back or sideways, and the slider sets how hard. Find the push it cannot take, from each direction, and then try the same with the perfect-world policy.
+
+### Try it
+
+Push from the side at 0.4 m/s with each policy. Then find how hard a push from behind the randomized policy can take.
+
+### The whole course
+
+In the first lecture, a motor followed a target through a PD loop. Since then:
+
+1. <L to="model-and-pd" cap />: a joint follows its target angle.
+2. <L to="integrators" cap />: the simulator steps time forward without blowing up.
+3. <L to="optimization" cap />: the pose in which all forces balance.
+4. <L to="lqr" cap />: a feedback that brings a push back to that pose.
+5. <L to="walking" cap />: when and where to step, with a point mass for the body.
+6. <L to="reference-motion" cap />: the joint angles that put the feet there.
+7. <L to="mpc" cap />: a controller that looks ahead over the next steps.
+8. <L to="walk-with-mpc" cap />: all of it together, walking the duck with a model.
+9. <L to="rl" cap />: a walk learned by trial, without a model of walking.
+10. This lecture: a walk that survives noise, delay and pushes.
+
+The first eight lectures design a walk from models, and it works as far as the models are right; the last two let a policy find one, and it copes with what it was trained on.
+
+</Section>

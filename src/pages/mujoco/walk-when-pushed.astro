@@ -1,0 +1,12 @@
+---
+import Lecture from '../../layouts/Lecture.astro';
+import Stage from '../../lectures/walk-when-pushed/Stage.astro';
+import Text from '../../lectures/walk-when-pushed/text.mdx';
+---
+<Lecture title="Walk when pushed: noise, delay and pushes" other="/zh/mujoco/walk-when-pushed/" lead="The duck of the last lecture only ever walked in a perfect simulation. Give every duck its own motors and masses, noisy sensors, late commands and pushes, train again, and test it under conditions harsher than training. Then push it yourself.">
+  <Stage slot="stage" />
+  <Text />
+  <Fragment slot="credit">
+    Adapted from <a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/hw2">homework 2</a> and the <a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/final">final</a> of the <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo course</a> by <a href="https://github.com/morrisx28">morrisx28</a>. Homework 2 provides training many robots at once; the final provides the randomized quantities (sensor noise and offsets, action delay, motor gains and torque limits, friction) and the idea of a harsher test in a second simulator before the real robot. The ranges, the pushes, the fine-tuning from the previous lecture's policy and the exam in the browser are our choices. The robot model is made from the Apache-2.0 files of <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini</a> by Antoine Pirrone and contributors. The text, figures, code and trained policies are our own. This page is not affiliated with the course or with Open Duck Mini.
+  </Fragment>
+</Lecture>

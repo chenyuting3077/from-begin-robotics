@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/walk-when-pushed/Stage.astro';
+import Text from '../../../lectures/walk-when-pushed/text.zh.mdx';
+---
+<Lecture title="受推力仍能行走：雜訊、延遲與推" lang="zh" other="/mujoco/walk-when-pushed/" lead="上一講的鴨子只在理想的模擬裡走過路。讓每隻鴨子有自己的馬達與質量，加上有雜訊的感測器、晚到的指令和推，重新訓練，再用比訓練更嚴苛的條件測驗。最後自己推推看。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講改編自 <a href="https://github.com/morrisx28">morrisx28</a> 的 <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo 課程</a><a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/hw2">作業 2</a>與<a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/final">期末專題</a>。作業 2 提供同時訓練多台機器人的做法；期末專題提供要隨機化的量（感測器雜訊與偏差、動作延遲、馬達增益與力矩上限、摩擦），以及上真機前先在另一個模擬器做更嚴苛測驗的想法。範圍、推、從上一講的策略接著訓練，以及在瀏覽器裡的測驗，是我們的選擇。機器人模型由 Antoine Pirrone 與貢獻者的 <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini</a>（Apache-2.0）檔案製作。文字、圖、程式碼與訓練出的策略都是我們自己的。本頁與原課程及 Open Duck Mini 無關。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>
