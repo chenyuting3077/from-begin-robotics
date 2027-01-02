@@ -1,266 +1,160 @@
-/** The figures of sections 1 to 9, 11 and 12. */
-import { axes, canvas, disc, path, segment, type Box } from '../../lib/canvas';
-import { BLUE, GREEN, ORANGE, WHITE } from '../../lib/colors';
-import { $, input } from '../../lib/dom';
-import { label, press } from '../../lib/figure';
-import type { Point } from '../../lib/svg';
-import agents from './agents.json';
-import { FORCE, MAX_ANGLE, MAX_STEPS, NOMINAL, TAU, fallen, seeded, start, step } from './cartpole';
-import { Runner, average, type Controller } from './draw';
-import { lqrForce } from './lqr';
-import { SETTINGS, collect, copy, learn, load, newAgent, newEnvs, optimizers, rightProbability, score, value, type Agent, type Sample } from './ppo';
+/** The 2D figures of lecture 9: the reward bars, the network, the episode charts, the clip and the training curve. */
+import { axes, canvas, font, path, segment } from '../../lib/canvas';
+import { label } from '../../lib/figure';
+import { signed } from '../../lib/format';
+import { ACTION, BAD, GOOD, OBS, OTHER, REWARD, VALUE } from './colors';
+import type { Policy } from './policy';
+import type { Reward } from './sim';
 
-const { abs, max, min, log, exp } = Math;
-export const TRAINED = load(agents.trained), EARLY = load(agents.early), UNTRAINED = newAgent(seeded(agents.seed));
-const push = (right: boolean) => (right ? FORCE : -FORCE);
-export const ppo = (agent: Agent): Controller => s => push(rightProbability(agent, s) > 0.5);
-const DEGREE = Math.PI / 180;
+type Point = [number, number];
+const MUTE = '#a3a3a3';
 
-/** Section 1: random pushes, or the trained policy. */
-export function goalFigure() {
-  const runner = new Runner(1);
-  let trained = false;
-  const show = (on: boolean) => { trained = on; runner.restart(); if (on) press('goalTrained', 'goalRandom'); else press('goalRandom', 'goalTrained'); };
-  $('goalRandom').onclick = () => show(false);
-  $('goalTrained').onclick = () => show(true);
-  show(false);
-  return (passed: number) => {
-    runner.tick(passed, trained ? ppo(TRAINED) : () => push(runner.random() < 0.5));
-    const { g, w, h } = canvas('goalFig');
-    runner.draw(g, w, h);
-    $('goalNow').textContent = runner.text;
-  };
-}
+/** The terms of the reward, as the bars name them, with the key in `Reward`. */
+export const TERMS: [keyof Reward, string][] = [
+  ['track', 'speed tracking'], ['yaw', 'no turning'], ['gait', 'gait clock'], ['upright', 'upright'],
+  ['pose', 'hip pose'], ['rate', 'smooth actions'], ['torque', 'torque'], ['fall', 'fall'], ['total', 'sum r'],
+];
 
-/** Section 2: the reader is the agent, one step per click. */
-export function playFigure() {
-  const runner = new Runner(2);
-  let chosen: number | null = null;
-  const choose = (right: boolean) => {
-    if (runner.over) { runner.restart(); chosen = null; return; }
-    chosen = right ? 1 : 0;
-    runner.act(push(right));
-    if (right) press('pushRight', 'pushLeft'); else press('pushLeft', 'pushRight');
-  };
-  $('pushLeft').onclick = () => choose(false);
-  $('pushRight').onclick = () => choose(true);
-  addEventListener('keydown', e => {
-    if ($('playPanel').hidden || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    e.preventDefault(); choose(e.key === 'ArrowRight');
+/** The most each term can give, drawn as the outline of its bar. */
+const TOP: Partial<Record<keyof Reward, number>> = { track: 2, yaw: 0.5, gait: 0.5, total: 3 };
+const two = (v: number) => (Math.abs(v) < 0.005 ? '0.00' : signed(v.toFixed(2)));
+
+/** Section 3: one bar per term, white when it adds and orange when it takes away, inside the outline of its largest value; the sum is the last bar. */
+export function drawRewards(reward: Reward) {
+  const { g, w, h } = canvas('rewardBars'), left = Math.min(200, w * 0.42), zero = left + 70, k = (w - 56 - zero) / 3, most = (zero - left - 46) / k, row = (h - 8) / TERMS.length;
+  g.strokeStyle = '#555'; g.lineWidth = 1; segment(g, [zero, 2], [zero, h - 4]);
+  TERMS.forEach(([key, name], i) => {
+    const v = reward[key], y = 4 + row * (i + 0.5), total = key === 'total', bar = Math.max(-most, Math.min(3, v)) * k, top = TOP[key];
+    if (total) { g.strokeStyle = '#555'; segment(g, [8, y - row / 2], [w - 8, y - row / 2]); }
+    label(g, name, [left - 10, y], total ? REWARD : MUTE, 'right');
+    if (top) { g.strokeStyle = '#777'; g.lineWidth = 1; g.strokeRect(zero + 0.5, y - row * 0.32, top * k, row * 0.64); }
+    g.fillStyle = v < 0 ? BAD : REWARD; g.globalAlpha = total ? 1 : 0.85;
+    g.fillRect(Math.min(zero, zero + bar), y - row * 0.32, Math.max(1, Math.abs(bar)), row * 0.64);
+    g.globalAlpha = 1;
+    const end = top ? Math.max(bar, top * k) : bar;
+    label(g, two(v), [v < 0 ? zero + bar - 6 : zero + end + 6, y], v < 0 ? BAD : REWARD, v < 0 ? 'right' : 'left');
   });
-  return () => {
-    const { g, w, h } = canvas('playFig');
-    runner.draw(g, w, h);
-    const [x, v, theta, omega] = runner.s;
-    $('loopAction').textContent = chosen === null ? 'waiting for you' : `a = ${chosen}: push ${chosen ? 'right' : 'left'}`;
-    $('loopState').textContent = `s = [${x.toFixed(2)} m, ${v.toFixed(2)} m/s, ${(theta / DEGREE).toFixed(1)}°, ${omega.toFixed(2)} rad/s]${runner.over ? ', episode over' : chosen === null ? '' : ', r = 1'}`;
-    $('playNow').textContent = runner.over === 'fell' ? `Terminated: it fell. Return ${runner.k}. Click again to start over.`
-      : runner.over === 'end' ? `Truncated at ${MAX_STEPS} steps. Return ${MAX_STEPS}. Click again to start over.`
-      : runner.k ? `Step ${runner.k}. Return so far: ${runner.k}.` : 'Choose the first push.';
-    if (!runner.k) for (const id of ['pushLeft', 'pushRight']) $(id).setAttribute('aria-pressed', 'false');
-  };
 }
 
-/** Section 3: how much a reward t steps ahead counts. */
-export function discountFigure() {
-  const STEPS = 200;
-  return () => {
-    const gamma = +input('gamma').value, { g, w, h } = canvas('discountFig'), box: Box = { l: 44, r: w - 14, t: 16, b: h - 28 };
-    const X = (t: number) => box.l + ((box.r - box.l) * t) / STEPS, Y = (v: number) => box.b - (box.b - box.t) * v, ahead = 1 / (1 - gamma);
-    axes(g, box, [0, 50, 100, 150, 200].map(t => [X(t), `${(t * TAU).toFixed(0)} s`]), [0, 0.5, 1].map(v => [Y(v), v]));
-    g.fillStyle = GREEN;
-    for (let t = 0; t < STEPS; t++) g.fillRect(X(t), Y(gamma ** t), max(1, X(1) - X(0) - 0.5), Y(0) - Y(gamma ** t));
-    if (ahead <= STEPS) {
-      g.strokeStyle = WHITE; g.setLineDash([5, 5]); g.lineWidth = 1.5; segment(g, [X(ahead), box.t], [X(ahead), box.b]); g.setLineDash([]);
-      label(g, `${ahead.toFixed(0)} steps`, [X(ahead) + 8, box.t + 10], WHITE, 'left');
-    }
-    $('gammav').textContent = gamma.toFixed(3);
-    $('discountNow').textContent = `All weights add up to 1/(1 − γ) = ${ahead.toFixed(0)} steps, or ${(ahead * TAU).toFixed(1)} s.`;
-  };
-}
+const GROUPS: [string, number][] = [['gyroscope, gravity', 6], ['joint angles', 10], ['joint speeds', 10], ['previous action', 10], ['command, clock', 3]];
+const JOINTS = ['hip yaw', 'hip roll', 'hip pitch', 'knee', 'ankle'];
 
-/** Section 4: random pushes, or a rule that pushes towards the lean. */
-export function ruleFigure() {
-  const runner = new Runner(4), lean: Controller = s => push(s[2] > 0);
-  const random = seeded(40), scores = { random: average(() => push(random() < 0.5), 100), lean: average(lean) };
-  let rule = false;
-  const show = (on: boolean) => { rule = on; runner.restart(); if (on) press('ruleLean', 'ruleRandom'); else press('ruleRandom', 'ruleLean'); };
-  $('ruleRandom').onclick = () => show(false);
-  $('ruleLean').onclick = () => show(true);
-  show(false);
-  return (passed: number) => {
-    runner.tick(passed, rule ? lean : () => push(runner.random() < 0.5));
-    const { g, w, h } = canvas('ruleFig');
-    runner.draw(g, w, h);
-    $('ruleNow').textContent = `${runner.text} On average, it lasts ${(rule ? scores.lean : scores.random).toFixed(0)} steps.`;
-  };
-}
-
-/** Section 5: the probability of pushing right, over the tilt. */
-export function policyFigure() {
-  let agent = UNTRAINED;
-  const show = (trained: boolean) => { agent = trained ? TRAINED : UNTRAINED; if (trained) press('netTrained', 'netNew'); else press('netNew', 'netTrained'); };
-  $('netNew').onclick = () => show(false);
-  $('netTrained').onclick = () => show(true);
-  show(false);
-  return () => {
-    const spin = +input('spin').value, { g, w, h } = canvas('policyFig'), box: Box = { l: 52, r: w - 16, t: 14, b: h - 30 }, most = MAX_ANGLE / DEGREE;
-    const X = (deg: number) => box.l + ((box.r - box.l) * (deg + most)) / (2 * most), Y = (p: number) => box.b - (box.b - box.t) * p;
-    axes(g, box, [-12, -6, 0, 6, 12].map(d => [X(d), `${d}°`]), [0, 0.5, 1].map(p => [Y(p), p]));
-    const points: Point[] = [];
-    for (let d = -most; d <= most + 1e-9; d += 0.25) points.push([X(d), Y(rightProbability(agent, [0, 0, d * DEGREE, spin]))]);
-    path(g, { color: GREEN }, points, 3);
-    $('spinv').textContent = `${spin.toFixed(2)} rad/s`;
-    const p = rightProbability(agent, [0, 0, 3 * DEGREE, spin]);
-    $('policyNow').textContent = `Leaning 3° to the right: it pushes right with probability ${p.toFixed(2)}.`;
-  };
-}
-
-/** One episode of the half-trained policy, with actions drawn at random from it. */
-function sampledEpisode(agent: Agent, seed: number) {
-  const random = seeded(seed), list: Sample[] = [];
-  let s = start(random), fresh = true;
-  for (let k = 0; k < MAX_STEPS; k++) {
-    const p = rightProbability(agent, s), a = random() < p ? 1 : 0, next = step(s, push(a === 1));
-    list.push({ s, a, logp: log(a ? p : 1 - p), v: value(agent, s), r: 1, start: fresh });
-    fresh = false; s = next;
-    if (fallen(s)) return { list, last: { s, fresh: true } };
+/** Section 4: the observation, the two hidden layers and the ten outputs; each square's brightness is its value. */
+export function drawNetwork(policy: Policy, mean: Float32Array, action: Float32Array, sampled: boolean) {
+  const { g, w, h } = canvas('netFig'), top = 22, bottom = h - 8, inX = 136, cell = (bottom - top) / 39;
+  label(g, 'observation', [inX + 10, 8], OBS, 'right');
+  let at = 0;
+  for (const [name, n] of GROUPS) {
+    if (n > 1) label(g, name, [inX - 10, top + cell * (at + n / 2)], MUTE, 'right');
+    at += n;
   }
-  return { list, last: { s, fresh: false } };
-}
-
-/** Section 6: value and advantage along one episode that ends in a fall. */
-export function advantageFigure() {
-  const { list, last } = sampledEpisode(EARLY, 102), n = list.length;
-  return () => {
-    const lambda = +input('lambda').value, scored = score(list, EARLY, last, { ...SETTINGS, lambda });
-    const span = (n + 5) * TAU;
-    const chart = (id: string, lo: number, hi: number, ticks: number[]) => {
-      const { g, w, h } = canvas(id), box: Box = { l: 52, r: w - 14, t: 10, b: h - 26 };
-      const X = (k: number) => box.l + ((box.r - box.l) * k * TAU) / span, Y = (v: number) => box.b - ((box.b - box.t) * (v - lo)) / (hi - lo);
-      axes(g, box, [0, 1, 2].filter(t => t <= span).map(t => [box.l + ((box.r - box.l) * t) / span, `${t} s`]), ticks.map(v => [Y(v), v]));
-      return { g, X, Y, box };
-    };
-    const top = chart('valueFig', 0, 50, [0, 25, 50]);
-    path(top.g, { color: BLUE }, list.map((x, k): Point => [top.X(k), top.Y(x.v)]), 2.5);
-    let G = 0;
-    const real: Point[] = [];
-    for (let k = n - 1; k >= 0; k--) { G = 1 + SETTINGS.gamma * G; real.unshift([top.X(k), top.Y(G)]); }
-    path(top.g, { color: WHITE, implicit: true }, real, 2);
-    const most = 1.15 * max(1, ...scored.map(x => abs(x.adv))), tick = Math.floor(most / 1.15), bottom = chart('advFig', -most, most, [-tick, 0, tick]);
-    for (const [k, x] of scored.entries()) {
-      bottom.g.fillStyle = x.adv >= 0 ? GREEN : ORANGE;
-      bottom.g.fillRect(bottom.X(k), min(bottom.Y(x.adv), bottom.Y(0)), max(1, bottom.X(1) - bottom.X(0) - 0.6), abs(bottom.Y(x.adv) - bottom.Y(0)));
+  for (let i = 0; i < 39; i++) {
+    const v = Math.min(1, Math.abs(policy.input[i]) / 2.5);
+    g.fillStyle = OBS; g.globalAlpha = 0.15 + 0.85 * v;
+    g.fillRect(inX, top + cell * i + 0.5, 10, cell - 1);
+  }
+  g.globalAlpha = 1;
+  const outLeft = Math.max(inX + 150, w * 0.5), colW = (outLeft - inX - 40) / 2;
+  policy.hidden.forEach((layer, L) => {
+    const x0 = inX + 30 + L * colW, cols = 4, rows = 32, cw = Math.min(9, (colW - 24) / cols), ch = (bottom - top) / rows;
+    label(g, L ? 'layer 2' : 'layer 1', [x0 + (cols * cw) / 2, 8], MUTE, 'center');
+    for (let i = 0; i < 128; i++) {
+      const v = Math.min(1, Math.max(0, (layer[i] + 1) / 3));
+      g.fillStyle = '#fff'; g.globalAlpha = 0.08 + 0.8 * v;
+      g.fillRect(x0 + (i % cols) * cw, top + Math.floor(i / cols) * ch + 0.5, cw - 1.5, ch - 1);
     }
-    $('lambdav').textContent = lambda.toFixed(2);
-    const blamed = scored.filter(x => x.adv < 0).length;
-    $('advNow').textContent = `It fell after ${n} steps. ${blamed} of the actions were worse than expected.`;
-  };
-}
-
-/** Sections 7 and 8: one batch learned 20 times; how far each probability moved. */
-export function clipFigure() {
-  const random = seeded(5), envs = newEnvs(SETTINGS.envs, random);
-  for (let warm = 0; warm < 3; warm++) collect(EARLY, envs, SETTINGS, random, []);
-  const samples = collect(EARLY, envs, SETTINGS, random, []), CLIPS = [Infinity, 0.05, 0.1, 0.2, 0.3, 0.5], cache = new Map<number, number[]>();
-  const mean = samples.reduce((s, x) => s + x.adv, 0) / samples.length, sd = Math.sqrt(samples.reduce((s, x) => s + (x.adv - mean) ** 2, 0) / samples.length);
-  const ratios = (clip: number) => {
-    if (!cache.has(clip)) {
-      const agent = copy(EARLY);
-      learn(agent, samples, optimizers(agent), SETTINGS, clip, SETTINGS.rate);
-      cache.set(clip, samples.map(x => { const p = rightProbability(agent, x.s); return (x.a ? p : 1 - p) / exp(x.logp); }));
-    }
-    return cache.get(clip)!;
-  };
-  return () => {
-    const clip = CLIPS[+input('clip').value], rho = ratios(clip), { g, w, h } = canvas('clipFig'), box: Box = { l: 52, r: w - 16, t: 14, b: h - 30 };
-    const X = (a: number) => box.l + ((box.r - box.l) * (a + 3)) / 6, Y = (r: number) => box.b - ((box.b - box.t) * (log(r) + log(10))) / (2 * log(10));
-    if (clip < Infinity) { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(box.l, Y(1 + clip), box.r - box.l, Y(1 - clip) - Y(1 + clip)); }
-    axes(g, box, [-3, -2, -1, 0, 1, 2, 3].map(a => [X(a), a]), [0.1, 0.5, 1, 2, 10].map(r => [Y(r), r]));
-    g.strokeStyle = '#555'; g.lineWidth = 1; segment(g, [X(0), box.t], [X(0), box.b]);
-    samples.forEach((x, i) => {
-      const a = max(-2.95, min(2.95, (x.adv - mean) / sd));
-      g.fillStyle = a >= 0 ? GREEN : ORANGE; disc(g, [X(a), Y(max(0.1, min(10, rho[i])))], 3);
-    });
-    $('clipv').textContent = clip === Infinity ? 'none' : String(clip);
-    const sorted = [...rho].sort((a, b) => a - b), q = (f: number) => sorted[Math.round(f * (sorted.length - 1))];
-    $('clipNow').textContent = `Ratios from ${q(0).toFixed(2)} to ${q(1).toFixed(2)}.`;
-  };
-}
-
-/** Section 9: the four steps of a round of PPO, and what is left when it is used. */
-export function archFigure() {
-  const STEPS = [
-    '1. Play: 8 cart-poles, 32 steps each. The actor draws each action from its probabilities.',
-    '2. Keep: every step goes into the batch, with the probability π_old that the actor gave.',
-    '3. Judge: the critic gives V(s), and GAE turns it into an advantage for every action.',
-    '4. Learn: one loss updates the actor and the critic, 20 times over the batch. Then back to 1.',
-  ];
-  let use = false, step = 0;
-  const show = () => {
-    document.querySelectorAll<SVGGElement>('#archFig g[data-part]').forEach(g => g.classList.toggle('off', use ? !g.dataset.part!.includes('use') : step > 0 && !g.dataset.part!.split(' ').includes(String(step))));
-    $('archEnv').textContent = use ? 'the cart-pole' : '8 cart-poles';
-    $('archAction').textContent = use ? 'action a, the likelier one' : 'action a, drawn at random';
-    $('archStepRow').hidden = use;
-    $('archStepv').textContent = step ? `${step} of 4` : 'All';
-    $('archNow').textContent = use ? 'Only the actor is left. It takes the likelier action. The critic, the batch and the loss are not needed.'
-      : step ? STEPS[step - 1] : 'One round: 1 play, 2 keep, 3 judge, 4 learn, and then again from 1. Press › to go through it.';
-    if (use) press('archUse', 'archTrain'); else press('archTrain', 'archUse');
-  };
-  $('archTrain').onclick = () => { use = false; show(); };
-  $('archUse').onclick = () => { use = true; show(); };
-  const move = (by: number) => { step = (step + by + 5) % 5; show(); };
-  $('archPrev').onclick = () => move(-1);
-  $('archNext').onclick = () => move(1);
-  addEventListener('keydown', e => {
-    if ($('archPanel').hidden || use || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    e.preventDefault(); move(e.key === 'ArrowRight' ? 1 : -1);
+    g.globalAlpha = 1;
   });
-  show();
-  return () => {};
+  // the ten actions: the range of random tries, the mean, and the action drawn
+  const barL = outLeft + 6, barR = w - 110, mid = (barL + barR) / 2, scale = (barR - barL) / 2, row = (bottom - top) / 10;
+  label(g, 'action', [mid, 8], ACTION, 'center');
+  g.strokeStyle = '#555'; g.lineWidth = 1; segment(g, [mid, top], [mid, bottom]);
+  for (let i = 0; i < 10; i++) {
+    const y = top + row * (i + 0.5), m = Math.max(-1, Math.min(1, mean[i])), s = 2 * policy.std[i];
+    g.fillStyle = OTHER; g.globalAlpha = 0.35;
+    g.fillRect(mid + Math.max(-1, m - s) * scale, y - row * 0.3, (Math.min(1, m + s) - Math.max(-1, m - s)) * scale, row * 0.6);
+    g.globalAlpha = 1; g.fillStyle = ACTION;
+    g.fillRect(mid + m * scale - 2, y - row * 0.36, 4, row * 0.72);
+    if (sampled) { g.fillStyle = '#fff'; g.fillRect(mid + action[i] * scale - 1, y - row * 0.42, 2, row * 0.84); }
+    label(g, `${i < 5 ? 'L' : 'R'} ${JOINTS[i % 5]}`, [w - 4, y], MUTE, 'right');
+  }
 }
 
-/** Section 11: the same controllers on a longer or shorter pole. */
-export function lengthFigure() {
-  const SCALES = [0.25, 0.5, 1, 2, 4, 8], cache = new Map<string, number>(), runner = new Runner(10);
-  let useLqr = false;
-  const show = (lqr: boolean) => { useLqr = lqr; runner.restart(); if (lqr) press('lenLqr', 'lenPpo'); else press('lenPpo', 'lenLqr'); };
-  $('lenPpo').onclick = () => show(false);
-  $('lenLqr').onclick = () => show(true);
-  input('scale').oninput = () => runner.restart();
-  show(false);
-  return (passed: number) => {
-    const scale = SCALES[+input('scale').value], pole = { ...NOMINAL, length: NOMINAL.length * scale }, key = `${scale} ${useLqr}`, control = useLqr ? lqrForce : ppo(TRAINED);
-    runner.pole = pole;
-    if (!cache.has(key)) cache.set(key, average(control, 10, pole, 2000));
-    runner.tick(passed, control);
-    const { g, w, h } = canvas('lengthFig');
-    runner.draw(g, w, h);
-    $('scalev').textContent = `${scale}×`;
-    $('lengthNow').textContent = `${runner.text} Over 10 episodes: ${cache.get(key)!.toFixed(0)} steps on average.`;
-  };
+export interface Episode { dt: number; fell: boolean; qpos: number[][]; r: number[]; G: number[]; V: number[]; A: number[] }
+
+function timeAxis(g: CanvasRenderingContext2D, X: (t: number) => number, end: number, y: number) {
+  g.fillStyle = MUTE; g.font = font(12); g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let s = 0; s <= end + 1e-9; s += 0.5) if (Math.abs(s - Math.round(s)) < 1e-9) g.fillText(`${s} s`, X(s), y);
 }
 
-/** Section 12: the force of each controller over time, from the same start. */
-export function compareFigure() {
-  const STARTS: [string, number[]][] = [['the usual start', start(seeded(1000))], ['tilted 0.2 rad', [0, 0, 0.2, 0]], ['2 m from the middle', [2, 0, 0, 0]]];
-  const run = (control: Controller, first: number[]) => {
-    const states = [first], forces: number[] = [];
-    for (let k = 0; k < MAX_STEPS; k++) { forces.push(control(states[k])); states.push(step(states[k], forces[k])); if (fallen(states[k + 1])) break; }
-    return { states, forces };
-  };
-  const runs = STARTS.map(([, s]) => [run(ppo(TRAINED), s), run(lqrForce, s)]);
-  return () => {
-    const which = +input('from').value, [p, l] = runs[which], SPAN = 3, { g, w, h } = canvas('compareFig'), box: Box = { l: 52, r: w - 14, t: 12, b: h - 26 };
-    const X = (k: number) => box.l + ((box.r - box.l) * k * TAU) / SPAN, Y = (f: number) => box.b - ((box.b - box.t) * (f + 12)) / 24;
-    axes(g, box, [0, 1, 2, 3].map(t => [box.l + ((box.r - box.l) * t) / SPAN, `${t} s`]), [-10, 0, 10].map(f => [Y(f), `${f} N`]));
-    const line = (f: number[], color: string, width: number) => path(g, { color }, f.slice(0, SPAN / TAU).map((v, k): Point => [X(k), Y(v)]), width);
-    line(p.forces, WHITE, 1.5); line(l.forces, BLUE, 2.5);
-    const tilt = (r: typeof p) => max(...r.states.map(s => abs(s[2]))) / DEGREE, steps = (r: typeof p) => r.forces.length;
-    $('fromv').textContent = STARTS[which][0];
-    $('compareTilt').innerHTML = `<tr><th></th><th>Steps</th><th>Largest tilt</th><th>Mean |F|</th></tr>` + [['PPO', p], ['LQR', l]].map(([name, r]) => {
-      const run = r as typeof p;
-      return `<tr><td>${name}</td><td>${steps(run)}</td><td>${tilt(run).toFixed(1)}°</td><td>${(run.forces.reduce((s, f) => s + abs(f), 0) / run.forces.length).toFixed(1)} N</td></tr>`;
-    }).join('');
-  };
+/** Sections 5 and 6: the episode against time, with a cursor at `now` (s). */
+export function drawEpisode(id: string, e: Episode, now: number, critic: boolean) {
+  const { g, w, h } = canvas(id), l = 52, r = w - 10, n = e.r.length, end = n * e.dt, X = (t: number) => l + ((r - l) * t) / end;
+  const split = critic ? h * 0.62 : h * 0.42, upper = { l, r, t: 8, b: split - 10 }, lower = { l, r, t: split + 14, b: h - 22 };
+  const upTop = critic ? Math.max(...e.G, ...e.V) : 2.5, upBot = critic ? Math.min(...e.G, ...e.V) : -3.5;
+  const Yu = (v: number) => upper.b - ((v - upBot) / (upTop - upBot)) * (upper.b - upper.t);
+  const low = critic ? Math.max(...e.A.map(Math.abs)) : Math.max(...e.G.map(Math.abs));
+  const lowTop = critic ? low : Math.max(...e.G), lowBot = critic ? -low : Math.min(0, ...e.G);
+  const Yl = (v: number) => lower.b - ((v - lowBot) / (lowTop - lowBot)) * (lower.b - lower.t);
+  const shown = n;
+  if (!critic) {
+    axes(g, upper, [], [[Yu(2), '2'], [Yu(0), '0'], [Yu(-2), '−2']]);
+    for (let i = 0; i < shown; i++) { g.fillStyle = e.r[i] < 0 ? BAD : REWARD; const y0 = Yu(0), y1 = Yu(e.r[i]); g.fillRect(X(i * e.dt), Math.min(y0, y1), Math.max(1, (r - l) / n - 0.5), Math.abs(y1 - y0)); }
+    label(g, 'r', [12, (upper.t + upper.b) / 2], REWARD, 'center');
+    axes(g, lower, [], niceLevels(lowBot, lowTop).map(v => [Yl(v), String(v)]));
+    path(g, { color: REWARD, implicit: true }, e.G.slice(0, shown).map((v, i) => [X(i * e.dt), Yl(v)] as Point));
+    label(g, 'G', [12, (lower.t + lower.b) / 2], REWARD, 'center');
+  } else {
+    axes(g, upper, [], niceLevels(upBot, upTop).map(v => [Yu(v), String(v)]));
+    path(g, { color: REWARD, implicit: true }, e.G.slice(0, shown).map((v, i) => [X(i * e.dt), Yu(v)] as Point));
+    path(g, { color: VALUE }, e.V.slice(0, shown).map((v, i) => [X(i * e.dt), Yu(v)] as Point), 2.5);
+    axes(g, lower, [], [[Yl(0), '0']]);
+    for (let i = 0; i < shown; i++) { g.fillStyle = e.A[i] < 0 ? BAD : GOOD; const y0 = Yl(0), y1 = Yl(e.A[i]); g.fillRect(X(i * e.dt), Math.min(y0, y1), Math.max(1, (r - l) / n - 0.5), Math.abs(y1 - y0)); }
+    label(g, 'Â', [12, (lower.t + lower.b) / 2], MUTE, 'center');
+  }
+  timeAxis(g, X, end, h - 16);
+  g.strokeStyle = '#fff'; g.lineWidth = 1; g.setLineDash([3, 3]); segment(g, [X(now), 4], [X(now), h - 20]); g.setLineDash([]);
+  if (e.fell) label(g, 'fell', [X(end) - 4, upper.t + 8], BAD, 'right');
+}
+
+function niceLevels(lo: number, hi: number) {
+  const step = [5, 10, 20, 25, 50].find(s => (hi - lo) / s <= 4) ?? 100, out: number[] = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(v);
+  return out;
+}
+
+const EPS = 0.2;
+/** Section 7: the objective of one action against the ratio ρ, for Â = 1 or Â = −1. */
+export function drawClip(id: string, sign: 1 | -1) {
+  const { g, w, h } = canvas(id), box = { l: 40, r: w - 14, t: 14, b: h - 40 }, X = (rho: number) => box.l + ((box.r - box.l) * rho) / 2, Y = (v: number) => (box.t + box.b) / 2 - ((box.b - box.t) / 4.4) * v;
+  g.fillStyle = OTHER; g.globalAlpha = 0.18; g.fillRect(X(1 - EPS), box.t, X(1 + EPS) - X(1 - EPS), box.b - box.t); g.globalAlpha = 1;
+  axes(g, box, [[X(0), '0'], [X(1), '1'], [X(2), '2']], [[Y(2), '2'], [Y(0), '0'], [Y(-2), '−2']]);
+  const pts = (clip: boolean) => Array.from({ length: 201 }, (_, i) => {
+    const rho = (2 * i) / 200, c = Math.max(1 - EPS, Math.min(1 + EPS, rho));
+    return [X(rho), Y(clip ? Math.min(rho * sign, c * sign) : rho * sign)] as Point;
+  });
+  path(g, { color: OTHER, implicit: true }, pts(false));
+  path(g, { color: '#fff' }, pts(true), 3);
+  label(g, 'ρ', [box.r - 4, box.b + 26], MUTE, 'right');
+  label(g, sign > 0 ? 'L (Â = 1)' : 'L (Â = −1)', [box.l + 6, box.t + 4], MUTE, 'left');
+  if (sign > 0) label(g, 'flat: no more gain', [box.r - 4, Y(1 + EPS) + 16], '#fff', 'right');
+  else {
+    label(g, 'flat: no more gain', [box.l + 6, Y(-(1 - EPS)) + 16], '#fff', 'left');
+    label(g, 'min: pulled back in full', [box.l + 6, Y(-1.85)], '#fff', 'left');
+  }
+}
+
+export interface Curve { round: number[]; seconds: number[]; metres: number[] }
+/** Section 8: for each saved policy, how far 32 ducks walked in 10 s, with the policies of the buttons marked. */
+export function drawCurve(c: Curve, marks: number[], chosen: number) {
+  const { g, w, h } = canvas('curve'), l = 50, r = w - 14, last = c.round[c.round.length - 1], X = (k: number) => l + ((r - l) * Math.log10(k + 1)) / Math.log10(last + 1);
+  const b = { l, r, t: 26, b: h - 24 }, Y = (v: number) => b.b - ((b.b - b.t) * Math.max(0, v)) / 1.6;
+  axes(g, b, [], [[Y(0), '0'], [Y(1.5), '1.5 m']]);
+  label(g, 'distance walked in 10 s (the command gives 1.5 m)', [l, 8], REWARD, 'left');
+  for (const k of marks) {
+    g.strokeStyle = k === chosen ? ACTION : '#555'; g.lineWidth = k === chosen ? 2 : 1;
+    segment(g, [X(k) + (k ? 0 : 1), b.t], [X(k) + (k ? 0 : 1), b.b]);
+    label(g, String(k), [X(k) + (k ? 0 : 2), h - 12], k === chosen ? ACTION : MUTE, k === last ? 'right' : k ? 'center' : 'left');
+  }
+  path(g, { color: REWARD }, c.round.map((k, i) => [X(k), Y(c.metres[i])] as Point));
 }

@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/rl/Stage.astro';
+import Text from '../../../lectures/rl/text.zh.mdx';
+---
+<Lecture title="RL：鴨子靠試誤學會走路" lang="zh" other="/mujoco/rl/" lead="不給走路的模型，也不給落腳點：鴨子只有感測器、馬達和一個分數，PPO 把 MuJoCo 裡幾百萬次的嘗試變成步態。看一次訓練從一試就倒到會走的過程。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講改編自 <a href="https://github.com/morrisx28">morrisx28</a> 的 <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo 課程</a><a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/lecture8">第 8 講</a>與<a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/final">期末專題</a>。第 8 講提供主題的順序（獎勵、回報、critic、優勢、截斷）與截斷範圍 ε = 0.2；期末專題提供訓練 Open Duck Mini 跟隨速度指令的題目、14 個致動關節、0.25 rad 的動作比例、20 ms 的控制週期與馬達參數。原課程用 mjlab 在 GPU 上訓練；本頁用自己寫的 PPO 與環境在 CPU 上訓練，並在獎勵裡用步態時鐘取代原課程的參考步態。機器人模型由 Antoine Pirrone 與貢獻者的 <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini</a>（Apache-2.0）檔案製作。文字、圖、程式碼與訓練出的策略都是我們自己的。本頁與原課程及 Open Duck Mini 無關。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>

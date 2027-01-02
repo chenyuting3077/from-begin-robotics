@@ -1,20 +1,29 @@
-/* figures of the RL lecture */
-#trainPanel .legend.dot i{width:5px;height:5px;border:0;background:#888;vertical-align:2px}
-#archPanel .stepper{display:flex;align-items:center;gap:6px}
-#archPanel .stepper button{min-width:44px;padding:0;font-size:22px;line-height:1}
-#archPanel .stepper output{min-width:6ch;text-align:center;font-variant-numeric:tabular-nums}
-#archFig g{transition:opacity .25s}
-#archFig g.off{opacity:.12}
-#archFig .badge{fill:var(--g);stroke:none}
-#archFig .badgeNo{fill:#000;font-size:13px;font-weight:700}
-#archFig .net{stroke:#76b900}
-#trainCurve{display:block;width:100%;height:170px}
-#valueFig,#advFig{min-height:100px}
-#loopFig{flex:none;margin:4px 0 0}
-#loopFig text{font-variant-numeric:tabular-nums}
-.axis{margin:0;font-size:13px;color:var(--mute)}
-#compareTilt td,#compareTilt th{text-align:right}
-#compareTilt td:first-child{text-align:left}
-#trainPanel .now{flex-wrap:wrap;gap:12px}
-#trainPanel .now p{flex:0 0 100%;margin:0}
-#trainPanel .go{margin-left:0}
+/* figures of the RL lectures */
+.view .hint{position:absolute;right:14px;bottom:10px;font-size:13px;color:var(--mute);z-index:1;pointer-events:none}
+.view .msg{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;color:var(--mute)}
+.view.short{flex:1 1 0;min-height:200px}
+.panel canvas.chart{display:block;width:100%;height:230px;flex:none}
+#rewardBars{display:block;width:100%;height:220px;flex:none}
+#netFig{display:block;width:100%;height:250px;flex:none}
+#curve{display:block;width:100%;height:170px;flex:none}
+#loopFig .arrows path{fill:none;stroke:#ccc;stroke-width:2.5;marker-end:url(#loopArrow)}
+#loopFig .arrows path.train{stroke-dasharray:7 6}
+#loopFig .box rect{fill:#1c1c1c;stroke-width:2}
+#loopFig .box rect.dash{stroke-dasharray:7 5}
+#loopFig .box text{font-size:21px;text-anchor:middle}
+#loopFig .box circle{fill:var(--g)}
+#loopFig .box text.n{fill:#000;font-size:17px;font-weight:800}
+#loopFig .side{font-size:18px;font-weight:400;fill:#ccc;text-anchor:start}
+#loopFig .side.end{text-anchor:end}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:auto 0}
+.pair figure{margin:0;min-width:0;display:flex;flex-direction:column}
+.pair figcaption{font-size:14px;color:var(--mute)}
+.pair canvas{display:block;width:100%;height:300px;margin-top:4px}
+#trainPanel .choice button{padding-left:10px;padding-right:10px}
+#loopFig{margin:auto 0}
+.tally{width:100%;border-collapse:collapse;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:8px}
+.tally th,.tally td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:center;font-weight:400}
+.tally th:first-child{text-align:left}
+.tally td{color:#fff;font-weight:700}
+.tally td.bad{color:var(--o,#e0662f)}
+#batchFig{display:block;width:100%;height:440px;flex:none;margin:auto 0}

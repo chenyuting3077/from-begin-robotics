@@ -1,136 +1,113 @@
-import Section from '../../components/Section.astro';
 import L from '../../components/L.astro';
+import Section from '../../components/Section.astro';
 
 <Section step={1}>
 
 ## 1. The goal
 
-Lectures <L to="lqr" bare /> and <L to="mpc" bare /> kept a pole upright with LQR and MPC. Both needed the equations of motion, a linearization and a cost.
+<L to="walking" cap /> and <L to="reference-motion" /> planned a walk for the duck from models: a point mass that stands for the body, footsteps chosen ahead, and an angle for every joint. The walk is only as good as those models, and a real duck never matches its model exactly: its motors are weaker or stronger than the data sheet, its feet slip, its battery makes it heavier.
 
-This time there is no model. The controller only tries things, and is told how well they went. That is **reinforcement learning** (RL).
+This lecture drops the plan. The duck gets its sensors, its motors and a score that says how well it walks, and it finds a gait by trying, millions of times. That is **reinforcement learning** (RL). It still tries inside a simulator, MuJoCo; what it no longer needs is a simplified model of walking, or anyone telling it where to put its feet.
 
-The task is **CartPole-v1** from Gymnasium, the standard test of RL. A cart on a track carries a pole on a hinge. Each step, the cart is pushed 10 N to the left or to the right.
+The figure runs one neural network in MuJoCo in your browser, saved at the start and at the end (round 1500) of one training run. Press **Before training**: the untrained network, with the random tries it makes in training (section 4), falls within about a second, and starts again. With its random tries switched off it would simply stand. Press **After training**: it walks forward at the commanded 0.15 m/s.
 
-Press **Random**: it falls within a second. Press **Trained**: this policy learned for 100,000 steps with **PPO**, and does not fall.
-
-<details>
-<summary>Not the same cart-pole as <L to="mpc" /></summary>
-
-<L to="mpc" cap /> drives a wheel with a torque. Here a force pushes a cart. Gymnasium's cart weighs 1 kg, the pole 0.1 kg and 1 m, and one step is 0.02 s.
-
-</details>
+The rest of the lecture goes around the loop of section 2: what the network sees and does, the score (section 3), the network itself (section 4), how to tell a good action from a bad one (sections 5 and 6), and how proximal policy optimization (PPO), the method used here, changes the network (section 7). Section 8 replays the whole training run.
 
 </Section>
 
 <Section step={2}>
 
-## 2. You are the agent
+## 2. What the duck senses and does
 
-Try it yourself. Each click is one step: push left or right, and see where the pole goes. Can you keep it up?
+Every 20 ms, the controller of the duck reads 39 numbers, the **observation**:
 
-You are the **agent**. Everything else is the **environment**. Each step goes once around the loop in the figure: you see the **state** $s$, choose an **action** $a$, and get a **reward** $r$:
+- the angular velocity of the trunk, what a gyroscope measures: 3 numbers
+- the direction of gravity seen from the trunk, which tells how far it tilts: 3
+- the angle and the speed of each of the 10 leg joints: 20
+- the action it chose 20 ms ago: 10
+- the speed command: 1. In training each episode draws its own, between 0.05 and 0.2 m/s forward, or 0 (stand still) in 15 % of episodes; the figures use 0.15 m/s
+- a **gait clock**: the sine and cosine of a phase that goes around once every 0.5 s: 2
 
-- $s = [x, \dot x, \theta, \dot\theta]$: where the cart is, its speed, the tilt of the pole and how fast it tilts. $\theta > 0$ leans to the right.
-- $a$: 0 pushes left, 1 pushes right.
-- $r = +1$ for every step that the pole stays up.
+It answers with 10 numbers, the **action** $a$, one per leg joint, each clipped to between −1 and 1. The target angle $q^*$ of a joint is its standing angle plus $0.25\,a$ rad, within the range of the joint. A position servo in each joint pushes towards the target with the torque $\tau = k_p (q^* - q)$, $k_p$ = 13.37 Nm/rad, limited to ±3.23 Nm, for the next 10 steps of 2 ms of MuJoCo; the damping coefficient of the joint, 0.56 Nm·s/rad, does the work of the $k_d$ of <L to="model-and-pd" />. The head joints stay at their zero angle.
 
-One run from start to end is an **episode**. It is **terminated** when the pole leans more than 12°, or the cart leaves the track at 2.4 m. It is **truncated** after 500 steps, so the best score is 500.
+The rule that turns an observation into an action is the **policy**, $\pi$. In RL the policy belongs to the **agent**; everything else, the body of the duck, its motors and the floor, is the **environment**. The figure draws the loop: the solid arrows run every 20 ms, in training and in use; the dashed ones run only in training (the reward is only needed to learn), and the green numbers are the sections that explain each block.
 
-Formally this is a **Markov decision process**, $(\mathcal S, \mathcal A, p, r, \gamma)$: the states, the actions, how the state moves on, the reward, and $\gamma$ of the next section.
+The observation is not everything about the duck. The policy does not see where the duck is or how fast the trunk travels, its linear velocity; like a real robot with an inertial measurement unit (IMU) and joint encoders, it has to make do with what the sensors give.
 
-### Try it
-
-- The reward never mentions the angle. Why does more reward still mean "keep the pole up"?
-- Gymnasium's `env.step(a)` reports both flags. Why must a learning algorithm treat a termination and a truncation differently?
-
-<details>
-<summary>Markov</summary>
-
-The next state depends only on the state and the action now, not on earlier history: $p(s_{t+1} \mid s_t, a_t)$. The four numbers of $s$ are enough to tell the future of the cart-pole.
-
-</details>
-
+The clock is a design choice. It tells the policy the rhythm of the steps, one every 0.25 s with the feet taking turns, but not how to move a leg. When the command is 0, the clock reads 0. We did not train without it, so this lecture cannot say how much it helps.
 
 </Section>
 
 <Section step={3}>
 
-## 3. Now counts more than later
+## 3. The score: reward
 
-The agent wants a large **return**: the sum of all rewards still to come. A reward $t$ steps ahead is weighted by $\gamma^t$:
-
-$$
-G = \sum_{t=0}^{T-1} \gamma^t\, r_t
-$$
-
-- $\gamma$: the **discount**, a bit below 1. The course uses 0.98.
-- $T$: the length of the episode.
-
-The weights fade, so the agent looks about $1/(1-\gamma)$ steps ahead. Drag **γ**. With 0.98, that is 50 steps, or 1 s. It is like the window of MPC in <L to="mpc" />, but without a hard end.
-
-<details>
-<summary>The Bellman equation</summary>
-
-The **value** $V^\pi(s)$ is the expected return from state $s$ when acting with policy $\pi$. It splits into the next reward and the value one step later:
+Nobody tells the duck how to walk. After every step of 20 ms it gets one number, the **reward** $r_t$, that says how good that moment was. Ours adds up seven terms:
 
 $$
-V^\pi(s) = \mathbb E\left[\, r + \gamma\, V^\pi(s') \mid s \,\right]
+\begin{aligned}
+r_t ={}& 2\,e^{-\left\| \mathbf v - \mathbf v^* \right\|^2 / 0.01} + 0.5\,e^{-\omega_z^2 / 0.1} + 0.5\,c_t \\
+& - 2 \left\| \mathbf g_{xy} \right\|^2 - 0.5 \left\| \mathbf q_\text{hip} - \bar{\mathbf q}_\text{hip} \right\|^2 \\
+& - 0.02 \left\| a_t - a_{t-1} \right\|^2 - 0.0002 \left\| \boldsymbol\tau \right\|^2
+\end{aligned}
 $$
 
-The best policy fulfils the same with a maximum over the actions: $V^*(s) = \max_a \mathbb E[\, r + \gamma V^*(s') \mid s, a \,]$.
+- $\mathbf v$: the velocity of the trunk, forward and sideways in the trunk's frame, in m/s; $\mathbf v^*$ is the command of the episode. This term is 2 at exactly the command and fades to 0.7 at 0.1 m/s off.
+- $\omega_z$: how fast the trunk turns about its own vertical axis (the z axis of the trunk frame), in rad/s.
+- $c_t$: the share of the two feet that do what the clock asks, 0, ½ or 1. In the first half of each 0.5 s cycle the left foot should be in the air and the right foot on the ground, then the other way round; for an instant at each switch (about 8 ms either side), and when the command is 0, both should be down. A foot counts as down when its sole is less than 12 mm above the floor.
+- $\mathbf g_{xy}$: the sideways and forward parts of the direction of gravity seen from the trunk; 0 when the trunk is upright.
+- $\mathbf q_\text{hip}$: the yaw and roll angles of both hips, $\bar{\mathbf q}_\text{hip}$ their standing angles.
+- $a_t - a_{t-1}$: how much the action changed since the last step; $\boldsymbol\tau$: the torques the ten leg servos are asked for, $k_p (q^* - q)$ within the limit, in Nm.
 
-</details>
+An **episode** is one try from a standing start. It ends with a **fall**, when the trunk tilts more than 0.9 rad or sinks below 9 cm, and the fall costs another 2. Otherwise it ends after 10 s.
+
+The figure shows each term as the duck walks, averaged over about the last half second; the outline of a bar is the most the term can give. Before training, the speed term stays near zero and the clock term around 0.25, half its top: mostly both feet stay down, which is right for one foot and wrong for the other. After training, the speed term is near its top of 2 and the clock term near 0.4: the swinging foot is in the air for only about half of its half cycle: it lifts only a quarter of the way in and often lands before the end, and the rest of the time both feet are down. The penalties are small.
+
+The other six terms say what a good walk looks like, not how to make one. The clock term is the one place where we say something about the gait: which foot should be up when.
 
 </Section>
 
 <Section step={4}>
 
-## 4. A policy chooses the action
+## 4. A network as the policy
 
-The rule that turns a state into an action is the **policy**, $\pi(a \mid s)$: the probability of each action in state $s$.
+The policy is a small neural network. The figure shows it at work: the 39 numbers of the observation on the left, two layers of 128 neurons, and the 10 actions on the right. Each neuron multiplies every number of the layer before by a weight, adds them up with a bias, and passes the sum through an **activation function**, here the exponential linear unit (ELU): $x$ for $x \ge 0$, and $e^x - 1$ below. The 10 outputs are the plain sums, without it. The observation is first shifted and scaled, number by number, with the mean and standard deviation seen so far in training, so that each input is around −1 to 1 (**observation normalization**).
 
-**Random** pushes each way with probability ½. It lasts about 23 steps.
-
-A rule by hand does better. **Push towards the lean**: if the pole leans right, push right, so the cart moves back under it. It lasts about 40 steps.
-
-### Try it
-
-This rule only looks at $\theta$. Which other numbers of the state should it use?
-
-<details>
-<summary>Learn values instead: Q-learning</summary>
-
-A **value-based** method does not learn a policy directly. It learns $Q(s, a)$, the expected return after taking action $a$ in state $s$, and then takes the action with the largest $Q$. Q-learning updates it after every step:
+The network gives the **mean** action $\boldsymbol\mu(s)$, where $s$ is the observation. In training, the action is drawn at random around it, from a normal distribution with one standard deviation $\sigma_j$ per joint, and then clipped to −1 to 1:
 
 $$
-Q(s, a) \leftarrow Q(s, a) + \alpha \left[\, r + \gamma \max_{a'} Q(s', a') - Q(s, a) \,\right]
+a_j \sim \mathcal N\!\left(\mu_j(s),\, \sigma_j^2\right)
 $$
 
-$\alpha$ is the step size. When the episode really ends at $s'$, the $\gamma \max Q$ term is left out. DQN replaces the table with a neural network.
+A policy that draws its actions at random is a **stochastic policy**, and this one is $\pi_\theta(a \mid s)$: the probability density of action $a$ in observation $s$, the product of the ten normal densities. $\theta$ stands for everything learned: the 22,922 weights and biases of the network and the ten $\sigma_j$.
 
-</details>
+The randomness is the trial in trial and error, called **exploration**: without it, the duck would repeat the same motion in every episode and never find out whether another one scores more. The $\sigma_j$ started at 0.4. Training shrinks them down to 0.05, the smallest we allow, which most of them reach by round 1500; after training, the duck uses $\boldsymbol\mu(s)$ alone.
+
+Press **Round 10**: $\sigma$ is still 0.4, and the white marks, the actions drawn, jump across the grey range around the yellow mean. Press **Round 1500**: the range has shrunk to almost nothing.
 
 </Section>
 
 <Section step={5}>
 
-## 5. A network as the policy
+## 5. Later counts too: the return
 
-PPO is **policy-based**: the policy itself is a small neural network, $\pi_\theta(a \mid s)$. It takes the 4 numbers of the state, and gives the probabilities of the 2 actions. $\theta$ stands for all its weights, about 4,600.
+A large reward now does not make an action good. Leaning forward scores on speed for a moment, and ends in a fall a second later. So an action is judged by all the rewards that follow it, the **return**:
 
-Here $\theta$ is not the tilt. The course uses the same letter for both.
+$$
+G_t = \sum_{k=0}^{T-t-1} \gamma^k\, r_{t+k}
+$$
 
-**Untrained**: the network says about ½ everywhere. **Trained**: the probability jumps from 0 to 1 at one tilt. Drag **Tilt rate**: when the pole already swings to the right, it pushes right sooner.
+- $T$: the step at which the episode ended.
+- $\gamma$: the **discount rate**, 0.99 here. A reward 50 steps (1 s) ahead counts 0.6 times, 100 steps ahead 0.37 times, so the return looks about 2 s ahead.
 
-During training, the agent **samples** its action from these probabilities. That is how it tries new things. To test it, we take the more likely action.
+The figure replays one episode from early in the training run, round 10 of section 8, with its random tries. The duck stumbles along for 3.6 s and falls. Above: the reward of every step, with the fall at the end. Below: the return from every step. It shrinks towards the end, because fewer rewards are left and the fall is close: 58 at the start, 13 a second before the fall, below zero in the last 0.5 s.
+
+A small return does not yet say that the action was bad: it may just come late in an episode, or in a hard moment. And the return of one episode is noisy: the same action in the same place can be followed by lucky or unlucky random tries. So section 6 compares it with what was expected from that moment.
 
 <details>
-<summary>Why a policy, and not values?</summary>
+<summary>When the time runs out</summary>
 
-- With **continuous actions**, such as any force from −10 to 10 N, you cannot try every action to find the largest $Q$. A policy can give a force directly. PPO then learns the mean and spread of a normal distribution.
-- A policy can be **random on purpose**, for example in rock, paper, scissors.
-
-The cost: the learning signal is noisy, and it may stop at a local optimum.
+An episode that reaches the 10 s limit did not end badly, it was cut. Its return must not pretend that the rewards stop there, so the rewards beyond the cut are replaced by the critic's estimate of section 6, $\gamma V(s_T)$. A fall gets no such estimate: there is nothing after it. Training cuts episodes far more often than that, at the end of every batch of 24 steps (section 8), and does the same there.
 
 </details>
 
@@ -138,77 +115,41 @@ The cost: the learning signal is noisy, and it may stop at a local optimum.
 
 <Section step={6}>
 
-## 6. Better than expected
+## 6. Better than expected: the critic
 
-After an episode, which actions were good? The pole fell at the end, but most actions before that were fine.
+A second network, the **critic** $V_\phi(s)$, with its own weights $\phi$, estimates the return expected from observation $s$: it learns the **state-value function**. Section 7 gives its target. In this role the policy is called the **actor**. The critic sees four more numbers than the actor: the three components of the trunk's velocity and its height, which the simulator knows. It is only used in training, so it may use what a real duck could not measure; this is an **asymmetric actor–critic**.
 
-PPO learns a second network, the **critic** $V_\phi(s)$. It estimates the return from state $s$. The policy is then called the **actor**.
-
-An action is good if things went **better than the critic expected**. The first estimate of that is the **TD error**:
+An action was good if things went **better than the critic expected**. One step gives the **temporal-difference (TD) error**:
 
 $$
 \delta_t = r_t + \gamma\, V_\phi(s_{t+1}) - V_\phi(s_t)
 $$
 
-- $r_t + \gamma V_\phi(s_{t+1})$: what came, one step later.
-- $V_\phi(s_t)$: what was expected.
+$r_t + \gamma V_\phi(s_{t+1})$ is what came, one step later; $V_\phi(s_t)$ is what was expected. After a fall, $V_\phi(s_{t+1})$ counts as 0.
 
-At a fall there is no $s_{t+1}$, and its value counts as 0.
-
-The **advantage** $\hat A_t$ adds up the $\delta$ of the following steps, more weakly the further ahead:
+The **advantage** $\hat A_t$ adds up the $\delta$ of the following steps, more weakly the further ahead, until the episode or the batch ends:
 
 $$
 \hat A_t = \sum_{l \ge 0} (\gamma\lambda)^l\, \delta_{t+l}
 $$
 
-Drag **λ**. With 0, each action is judged by one step and the critic's guess, so the sign flips wherever the critic is a little wrong. With 1, each action is judged by everything that really came after it: here, the last 9 actions before the fall.
+with $\lambda = 0.95$. This is **generalized advantage estimation** (GAE). With $\lambda = 1$ the critic's estimates in between cancel, and $\hat A_t$ is the return minus $V_\phi(s_t)$: honest, but as noisy as the return. With $\lambda = 0$ it is $\delta_t$, one step of reward plus the critic's estimate of the next state, minus $V_\phi(s_t)$: calm, but only as right as the critic. $\lambda$ sets where between the two the estimate sits.
 
-<details>
-<summary>λ trades noise against bias</summary>
-
-This is **generalized advantage estimation** (GAE). With $\lambda = 0$, the estimate leans on the critic: little noise, but wrong where the critic is wrong. With $\lambda = 1$, it is the real return minus $V_\phi(s_t)$: not biased, but noisy. The course uses 0.8.
-
-</details>
+The figure adds the critic, saved with the policy of round 10, to the episode of section 5. For the first second and a half, mostly, things go better than the critic estimates, and the advantages are green. From 1.5 s on, less comes than the critic expects: the fall at 3.6 s is within the 2 s or so the return looks ahead, so the return keeps dropping while the critic's estimate stays high, and about 9 in 10 actions from 1.5 s to 3.4 s get negative advantages. The trunk tilts up to 18° around 2 s, is nearly upright again around 3 s, and only then tips over. From 2.5 s on, the critic sees the fall coming and its estimate drops, below zero in the last 0.3 s, to about −16. That is worse than what actually came, about −5, so the last eleven actions before the fall come out green: better than the critic expected.
 
 </Section>
 
 <Section step={7}>
 
-## 7. Do more of what worked
+## 7. Do more of what worked, a little at a time
 
-Now the actor learns. Make actions with $\hat A_t > 0$ more likely, and the others less likely. This is the **policy gradient**:
-
-$$
-\nabla_\theta J = \mathbb E\left[\, \nabla_\theta \log \pi_\theta(a_t \mid s_t)\; \hat A_t \,\right]
-$$
-
-- $J$: the expected return, which we want to raise.
-- $\nabla_\theta \log \pi_\theta$: how to change the weights to make action $a_t$ more likely.
-
-Collecting data is slow, so PPO learns from each batch 20 times. To see how far the policy moved, compare it with the policy that collected the data:
+Now the actor learns: make actions with $\hat A_t > 0$ more likely, and those with $\hat A_t < 0$ less likely. The data was collected by the policy before this update, $\pi_{\theta_\text{old}}$. How much more likely an action has become since is the **probability ratio** between the new policy and that one:
 
 $$
 \rho_t = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_\text{old}}(a_t \mid s_t)}
 $$
 
-The figure shows $\rho$ after those 20 times. Green actions became more likely, orange ones less. But some changed by a factor of 10 or more, from one small batch. A policy that changes that much can forget what it knew.
-
-<details>
-<summary>Where the formula comes from</summary>
-
-$J$ is an average over episodes, and the policy decides which episodes happen. The trick $\nabla p = p\, \nabla \log p$ turns the gradient of that average into an average of gradients, which we can estimate from samples.
-
-Any baseline that does not depend on the action can be subtracted from the return without changing the average. Subtracting $V(s)$ leaves the advantage, and makes the estimate much less noisy.
-
-</details>
-
-</Section>
-
-<Section step={8}>
-
-## 8. Not too far at once
-
-PPO stops the policy from moving too far. **Proximal** means close. It clips the ratio:
+Raising $\rho_t \hat A_t$, averaged over the steps of the batch ($\mathbb E_t$), does the right thing for both signs: it raises $\rho_t$ where $\hat A_t > 0$ and lowers it where $\hat A_t < 0$. The ratio, rather than $\pi_\theta$ alone, corrects for the data having been drawn by the old policy. But the data was collected once, and the network learns from it several times; a large update on one batch can make the policy worse, so PPO clips the ratio. The result is the **clipped surrogate objective**:
 
 $$
 \begin{aligned}
@@ -217,171 +158,59 @@ L^\text{CLIP}(\theta) = \mathbb E_t \big[ \min\big( & \rho_t \hat A_t, \\
 \end{aligned}
 $$
 
-- $\epsilon$: the **clip range**. The course uses 0.2.
+with the **clip range** $\epsilon = 0.2$. The figure plots the term of one action, for $\hat A = 1$ and $\hat A = -1$. On the left, a good action: $L$ rises with $\rho$ until $1 + \epsilon$, and is flat beyond, so there is no gradient to push it further. On the right, a bad action: $L$ rises as $\rho$ falls, until $1 - \epsilon$. The $\min$ keeps the unclipped line where it is lower: an action that became more likely even though it was bad is pulled back with full force.
 
-Once $\rho_t$ has left $[1 - \epsilon, 1 + \epsilon]$ in the direction that the advantage wants, the gradient of that action is zero. There is nothing more to gain by moving it further.
-
-Drag **Clip ε**. The grey band is $[1 - \epsilon, 1 + \epsilon]$. Most dots now stop near it.
-
-Some dots stay outside: the clip only takes away the push, it is not a hard wall. The other actions share the same weights, and they can still move this one.
+The critic learns at the same time, by bringing $V_\phi(s_t)$ closer to $\hat R_t = \hat A_t + V_{\phi_\text{old}}(s_t)$, the return it should have estimated, with its estimate at collection time and the advantage before scaling.
 
 <details>
-<summary>The whole loss</summary>
+<summary>The whole loss, and the settings</summary>
 
-The actor and the critic learn together, from one loss:
+Each round minimizes, by gradient descent with Adam (step size $3 \times 10^{-4}$), 5 epochs over the batch in 4 minibatches:
 
 $$
-\mathcal L = -L^\text{CLIP} + c_1\, \mathbb E\left[ (V_\phi(s_t) - \hat R_t)^2 \right] - c_2\, \mathbb E\left[ \mathcal H[\pi_\theta(\cdot \mid s_t)] \right]
+\mathcal L = -L^\text{CLIP} + 0.5\, \mathbb E\left[ (V_\phi(s_t) - \hat R_t)^2 \right] - 0.003\, \mathbb E\left[ \mathcal H\left[ \pi_\theta(\cdot \mid s_t) \right] \right]
 $$
 
-- $\hat R_t = \hat A_t + V_\phi(s_t)$: the target for the critic.
-- $\mathcal H$: the entropy, a bonus for staying random. The course sets $c_2 = 0$, and $c_1 = 0.5$.
+- $\hat R_t$: the target of the critic, given above.
+- $\mathcal H$: the entropy of the action distribution; the **entropy bonus** keeps $\sigma$ from shrinking too early.
 
-</details>
-
-<details>
-<summary>TRPO, the method before</summary>
-
-TRPO limits each update with a bound on the average KL divergence, a measure of how far two probability distributions are apart. That needs a constrained optimization at every update. PPO gets a similar effect with a clip and plain gradient steps.
+The advantages of each batch are scaled to mean 0 and standard deviation 1 for $L^\text{CLIP}$. The length of the gradient is limited to 1, and each $\sigma_j$ is kept between 0.05 and 1. The critic has two layers of 256 neurons.
 
 </details>
 
 </Section>
 
-<Section step={9}>
+<Section step={8}>
 
-## 9. The whole of PPO
+## 8. Watch it learn
 
-PPO trains **two networks**:
+Training goes in rounds:
 
-- the **actor** $\pi_\theta$, the policy: 4,610 weights.
-- the **critic** $V_\phi$, which only helps to judge the actions: 4,545 weights.
+1. **Play**: 512 ducks in MuJoCo each take 24 steps with the current policy and its random tries. A duck that falls or reaches 10 s starts again from standing.
+2. **Judge**: advantages for these 12,288 steps (sections 5 and 6). The 24 steps rarely hold a whole episode: where a duck is still up at step 24, the rest of its return is replaced by the critic's estimate, as at the 10 s limit.
+3. **Learn**: PPO updates the actor and the critic (section 7), and the batch is thrown away.
 
-$\pi_{\theta_\text{old}}$ is not a third network. It is the probability that the actor gave while collecting, kept with the batch.
+The run had 1500 rounds, 18 million steps: more than four days of walking for one real duck. The simulator stepped the 512 ducks side by side on an 8-core laptop CPU, and the whole run took 18 minutes. Why so many ducks at once matters is a topic of <L to="walk-when-pushed" />.
 
-Training goes in rounds of four steps. The figure first shows the whole round, with numbers. Press **›** to go through it one step at a time:
+The buttons are policies saved during this one run. Each runs here with its random tries, as it did in training. The curve tests every policy saved in the run the same way: how far 32 ducks walked in 10 s, with a fallen duck counted up to its fall. At the command, that is 1.5 m.
 
-1. **Play**: the actor pushes 8 cart-poles for 32 steps each, with actions drawn at random from its probabilities.
-2. **Keep**: these 256 steps form the batch.
-3. **Judge**: the critic's $V(s)$ gives an advantage for each action (section 6).
-4. **Learn**: one loss updates the actor (sections 7 and 8) and the critic, 20 times over the batch.
+- **0**: the untrained network; it falls within about a second.
+- **10**: it stands for a few seconds before the random tries tip it over.
+- **50**: none of the 32 test ducks falls, and they creep forward at a third of the command; a few falls come back around rounds 55 to 75.
+- **100**: it steps forward, still short of the command.
+- **300** and **1500**: it walks at the command, one step every 0.25 s.
 
-Then the batch is thrown away, and the next round starts at 1.
-
-Press **Using it**. Only the actor is left, and it takes the likelier action. The critic was only needed for learning.
-
-<details>
-<summary>Two networks, or one with two heads?</summary>
-
-In Stable-Baselines3, the `MlpPolicy` of PPO gives the actor and the critic their own hidden layers. Both are trained by one loss and one Adam optimizer. With images as input, the two usually share the first layers, which turn the image into features.
-
-</details>
-
-</Section>
-
-<Section step={10}>
-
-## 10. Watch it learn
-
-Each round of section 9: 8 cart-poles play 32 steps each, and PPO learns from these 256 steps 20 times.
-
-Press **Train**. This runs PPO in your browser, with the settings of the course.
-
-Each grey dot is one training episode, with sampled actions. The green line tests the policy as the course does: it always takes the likelier action.
-
-At first the episodes are short. After 20,000 to 30,000 steps, the test lasts all 500. With seed 0, that takes about 25 s.
-
-### Try it
-
-Train again with other **Seeds**. The seed decides the first weights, the random actions and the starts. How much do the runs differ?
+The duck of round 1500 has only ever walked in this simulation: exact sensors, motors that match the model, nobody pushing. <L to="walk-when-pushed" cap /> shows what happens when that changes, and trains a duck that expects it.
 
 <details>
-<summary>The settings, and their names in Stable-Baselines3</summary>
+<summary>Train it yourself</summary>
 
-The course trains with Stable-Baselines3. These are the tuned CartPole values of the RL Baselines3 Zoo.
+The training code is in `scripts/rl` of this site's repository: the environment (`duck_env.py`), PPO (`ppo.py`) and the tools that made the files of this page. It needs Python with `mujoco` and `torch`, and no GPU.
 
-| Symbol | Meaning | Argument | Value |
-| --- | --- | --- | --- |
-| $N$ | cart-poles in parallel | `n_envs` | 8 |
-| $T$ | steps each, per round | `n_steps` | 32 |
-| | steps per gradient step | `batch_size` | 256 |
-| $K$ | passes over each batch | `n_epochs` | 20 |
-| $\gamma$ | discount | `gamma` | 0.98 |
-| $\lambda$ | GAE | `gae_lambda` | 0.8 |
-| $\epsilon$ | clip range | `clip_range` | 0.2 → 0 |
-| $\alpha$ | Adam step size | `learning_rate` | 0.001 → 0 |
-
-"→ 0" means a linear decrease over the 100,000 steps. Each network has two hidden layers of 64 neurons.
-
-</details>
-
-<details>
-<summary>On-policy or off-policy</summary>
-
-PPO is **on-policy**: it learns from data that the current policy collected, uses it a few times, and throws it away. **Off-policy** methods such as Q-learning or SAC can keep old data in a replay buffer, and learn from it again and again.
-
-</details>
-
-</Section>
-
-<Section step={11}>
-
-## 11. Outside the training
-
-PPO has only ever seen one pole. Drag **Pole length**, and compare it with LQR. LQR was also designed for the usual pole only.
-
-### Try it
-
-- Which lengths break which controller? Why, given what each one has seen or was designed for?
-- PPO can also be kicked: add 1 rad/s to $\dot\theta$ in the middle of an episode. What would you expect?
-
-<details>
-<summary>Domain randomization</summary>
-
-Instead of one model, train on many: at every reset, draw a new pole length and mass, for example from ½ to 2 times the usual:
-
-$$
-\max_\theta\ \mathbb E_{p \sim \mathcal U} \left[ J(\pi_\theta; p) \right]
-$$
-
-The policy then has to work for all of them. This is the usual way to make a policy from simulation work on a real robot, whose numbers are never exactly those of the model.
-
-</details>
-
-</Section>
-
-<Section step={12}>
-
-## 12. PPO, LQR or MPC?
-
-Drag **Start** to compare the force of PPO and LQR from the same state.
-
-| | LQR, MPC | PPO |
-| --- | --- | --- |
-| What you supply | $f(x, u)$, its linearization, $Q$, $R$ | a simulator and a reward |
-| Action | any force | here: ±10 N |
-| Result | gain $K$, or a QP at each step | the weights of a network |
-| Cost of a design | one Riccati or QP solve | 100,000 simulated steps |
-
-### Try it
-
-LQR minimizes the cost $\sum_t x_t^T Q\, x_t + F_t^T R\, F_t$. Why is a comparison by this cost unfair to PPO? What would have to change in PPO's reward for it to care?
-
-<details>
-<summary>Online or offline</summary>
-
-Here PPO learns **online**: it keeps collecting new episodes while it learns. **Offline** RL learns only from a fixed set of recorded data. It needs no trial and error during training, but it cannot learn about actions that the data never tried.
-
-</details>
-
-<details>
-<summary>Which method to start with</summary>
-
-- Few discrete actions and a small state: Q-learning. Large observations, such as images: DQN.
-- Robot control with many simulations in parallel, as in Isaac Lab: PPO. When samples are expensive: SAC.
-- Only recorded data: an offline method such as CQL or IQL.
-
-These are starting points, not rules.
+```bash
+pip install -r scripts/rl/requirements.txt
+python scripts/rl/ppo.py --out runs/flat --iters 1500
+```
 
 </details>
 
