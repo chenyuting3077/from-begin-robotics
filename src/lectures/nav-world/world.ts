@@ -22,7 +22,6 @@ export const OUTER: Box[] = [
   { x0: -THICK, y0: 0, z0: 0, x1: 0, y1: ROOM.y1, z1: WALL }, { x0: ROOM.x1, y0: 0, z0: 0, x1: ROOM.x1 + THICK, y1: ROOM.y1, z1: WALL },
 ];
 export const RING: Box[] = BLOCKS.map(b => ({ x0: b.x0, y0: b.y0, z0: 0, x1: b.x1, y1: b.y1, z1: b.top }));
-/** What a map built before today holds: everything but the chair. */
 export const OLD: Box[] = [...OUTER, ...RING, ...TABLE, ...CARTON];
 export const ALL: Box[] = [...OLD, ...CHAIR];
 
@@ -34,6 +33,8 @@ export const LENGTH = 0.62, WIDTH = 0.44, HEIGHT = 0.65;
 export const FOOTPRINT: [number, number][] = [[LENGTH / 2, WIDTH / 2], [LENGTH / 2, -WIDTH / 2], [-LENGTH / 2, -WIDTH / 2], [-LENGTH / 2, WIDTH / 2]];
 export const LASER: [number, number, number] = [0.12, 0, MOUNT];
 export const BAND = { lo: 0.04, hi: HEIGHT };
+/** The one height the LiDAR's flat ring of beams sweeps, and so the only one the saved map holds: the carton, lower, is not on it. */
+export const LAYER = { lo: MOUNT, hi: MOUNT };
 export const A: Pose = [2.5, 1.3, 0], B: Pose = [10.5, 1.3, 0];
 /** Anticlockwise from A with `s` from 0 to 1, as in the LiDAR SLAM course, but swinging out round the chair. */
 export function loop(s: number): Pose {
@@ -49,7 +50,6 @@ export const cell = (x: number, y: number) => floor((y - ORIGIN) / RES) * NX + f
 export const middle = (n: number): [number, number] => [ORIGIN + ((n % NX) + 0.5) * RES, ORIGIN + (floor(n / NX) + 0.5) * RES];
 const EPS = 1e-9;
 
-/** 1 for a cell with something in it between the heights `lo` and `hi`, else 0; by default, what the robot can hit. */
 export function occupancy({ chair = true, lo = BAND.lo, hi = BAND.hi } = {}) {
   const out = new Uint8Array(NX * NY), list = (chair ? ALL : OLD).filter(b => b.z1 > lo && b.z0 < hi);
   const index = (v: number, o: number) => (v - o) / RES;
@@ -66,6 +66,9 @@ export function occupancy({ chair = true, lo = BAND.lo, hi = BAND.hi } = {}) {
   }
   return out;
 }
+
+/** The map saved when it was built, as Map Server loads it: the LiDAR's layer, without the chair. `occupancy()` alone takes what the robot can hit. */
+export const saved = () => occupancy({ chair: false, ...LAYER });
 
 export function cast(x: number, y: number, angle: number, { chair = true, lo = BAND.lo, hi = BAND.hi } = {}) {
   const dx = cos(angle), dy = sin(angle);
@@ -84,8 +87,8 @@ export function cast(x: number, y: number, angle: number, { chair = true, lo = B
   return best;
 }
 
-/** `n` beams a full turn round, each the nearest thing in the band, as the LiDAR's 3D cloud flattened onto the floor gives it. */
-export function scan2d([x, y, h]: Pose, { n = 360, reach = 30, chair = true, lo = BAND.lo, hi = BAND.hi } = {}) {
+/** `n` beams a full turn round at the height of the LiDAR, as the scan Nav2 reads; a lower or wider band flattens more of its 3D cloud. */
+export function scan2d([x, y, h]: Pose, { n = 360, reach = 30, chair = true, lo = LAYER.lo, hi = LAYER.hi } = {}) {
   const ox = x + LASER[0] * cos(h) - LASER[1] * sin(h), oy = y + LASER[0] * sin(h) + LASER[1] * cos(h);
   const angles = Array.from({ length: n }, (_, k) => (2 * Math.PI * k) / n);
   return { angles, ranges: angles.map(a => { const r = cast(ox, oy, h + a, { chair, lo, hi }); return r > reach ? Infinity : r; }) };
@@ -113,11 +116,15 @@ export function cast3(from: P3, azimuth: number, elevation: number, { chair = tr
   return best === Infinity ? null : [from[0] + best * d[0], from[1] + best * d[1], from[2] + best * d[2]];
 }
 
-export const MAP_YAML = { resolution: RES, origin: [ORIGIN, ORIGIN, 0], negate: 0, occupied_thresh: 0.65, free_thresh: 0.25, mode: 'trinary' } as const;
-/** The map as the grey values of its PGM image, top row first: 0 occupied, 254 free. */
-export function pgm(grid: Uint8Array) {
-  const out = new Uint8Array(NX * NY);
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) out[(NY - 1 - j) * NX + i] = grid[j * NX + i] ? 0 : 254;
+// map_saver writes unknown as grey 205, which reads back as 0.196; a free_thresh of 0.25 would make it free
+export const MAP_YAML = { resolution: RES, origin: [ORIGIN, ORIGIN, 0], negate: 0, occupied_thresh: 0.65, free_thresh: 0.196, mode: 'trinary' } as const;
+/** The map as the grey values of its PGM image, top row first: 0 occupied, 254 free, and with `unknown` 205 inside solids, where no beam reaches. */
+export function pgm(grid: Uint8Array, { unknown = false } = {}) {
+  const out = new Uint8Array(NX * NY), full = (i: number, j: number) => i < 0 || j < 0 || i >= NX || j >= NY || grid[j * NX + i] === 1;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const inside = unknown && full(i - 1, j) && full(i + 1, j) && full(i, j - 1) && full(i, j + 1);
+    out[(NY - 1 - j) * NX + i] = !grid[j * NX + i] ? 254 : inside ? 205 : 0;
+  }
   return out;
 }
 
