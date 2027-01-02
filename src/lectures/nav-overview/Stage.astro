@@ -19,9 +19,9 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
   <p class="cap"><b>{t("To get round the chair, something has to find a path.", lang)}</b></p>
 </div>
 <div class="panel snug" id="framesPanel" hidden>
-  <div class="scene3d" id="framesFig" style="aspect-ratio:1.75" role="img" aria-label={t("The frames map, odom and base_link in the corridor, joined by two transforms, map to odom from AMCL and odom to base_link from odometry, and the scan drawn where they put it. With AMCL's correction odom has moved away from A and the scan lies on the walls; by odometry alone, odom stays at A, base_link is off and the scan misses the walls", lang)}><canvas class="ov" id="framesFigOv"></canvas></div>
-  <div class="now"><div class="choice"><button id="framesAmcl" aria-pressed="true">{t("With AMCL", lang)}</button><button id="framesWheels" aria-pressed="false">{t("Odometry alone", lang)}</button></div></div>
-  <p class="cap"><b>{t("Nav2 reads where the robot is from two transforms: map → odom from AMCL, odom → base_link from odometry.", lang)}</b> {t("The odometry error is drawn much larger than a real robot's.", lang)}</p>
+  <div class="scene3d" id="framesFig" style="aspect-ratio:1.75" role="img" aria-label={t("What Nav2 reads, one layer at a time: the saved map on the floor, light grey with black where something was, and no chair; the scan, white points at the LiDAR's height, some of them on the chair; the frames map, odom and base_link, joined by two transforms, map to odom from AMCL and odom to base_link from odometry; then all three together. The scan lies on the map's walls", lang)}><canvas class="ov" id="framesFigOv"></canvas></div>
+  <div class="now"><div class="choice"><button id="framesMap" aria-pressed="true">{t("Map", lang)}</button><button id="framesScan" aria-pressed="false">{t("Scan", lang)}</button><button id="framesOdometry" aria-pressed="false">{t("Odometry", lang)}</button><button id="framesAmcl" aria-pressed="false">{t("AMCL", lang)}</button><button id="framesAll" aria-pressed="false">{t("All", lang)}</button></div></div>
+  <p class="cap"><b>{t("Nav2 reads three kinds of data: the map from Map Server, the scan from the topic scan, and the robot's position from TF.", lang)}</b> {t("The gap between map and odom is drawn much larger than a real robot's.", lang)}</p>
 </div>
 <div class="panel snug" id="planPanel" hidden>
   <div class="scene3d" id="planFig" style="aspect-ratio:2" role="img" aria-label={t("The global costmap on the floor of the corridor, in the colours RViz uses: magenta on the walls and the furniture, cyan where the robot would touch them, then blue to red as the cost rises, and the red path from A to the goal, away from them", lang)}><canvas class="ov" id="planFigOv"></canvas></div>
@@ -66,7 +66,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
   import { $ } from '../../lib/dom';
   import { t } from '../../lib/i18n';
   import { runStage } from '../../lib/stage';
-  import { drawAim, drawDrive, drawFlow, drawFrames, drawGoal, drawGuard, drawLife, drawPlanner, drawRun, drawTree, restartDrive, restartRun, setAim, setCorrected, setGuard, setJam, setLife } from './figure';
+  import { drawAim, drawDrive, drawFlow, drawFrames, drawGoal, drawGuard, drawLife, drawPlanner, drawRun, drawTree, restartDrive, restartRun, setAim, setLayer, setGuard, setJam, setLife } from './figure';
   const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>', PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z"/></svg>';
   let section = 1;
   const paused = new Set<string>();
@@ -75,9 +75,9 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
   });
   const choose = (ids: string[], act: (k: number) => void) => ids.forEach((id, k) => { $(id).onclick = () => { ids.forEach((o, i) => $(o).setAttribute('aria-pressed', String(i === k))); act(k); }; });
   choose(['aimStraight', 'aimPath'], k => setAim(k ? 'path' : 'straight'));
-  choose(['framesAmcl', 'framesWheels'], k => setCorrected(k === 0));
   choose(['guardOn', 'guardOff'], k => setGuard(k === 0));
   choose(['treeBlocked', 'treeParked'], k => setJam(k ? 'parked' : 'blocked'));
+  choose(['framesMap', 'framesScan', 'framesOdometry', 'framesAmcl', 'framesAll'], k => setLayer((['map', 'scan', 'odometry', 'amcl', 'all'] as const)[k]));
   choose(['lifeStart', 'lifeFail'], k => setLife(k ? 'fail' : 'start'));
   const flow = (id: string, draw: (passed: number) => void) => (passed: number) => { drawFlow(section); draw(paused.has(id) ? 0 : passed); };
   const draws: Record<string, (passed: number) => void> = { goalPanel: drawGoal, aimPanel: drawAim, framesPanel: drawFrames, planPanel: drawPlanner, drivePanel: drawDrive, guardPanel: drawGuard, treePanel: drawTree, lifePanel: drawLife, runPanel: drawRun };

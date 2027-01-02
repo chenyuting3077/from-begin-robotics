@@ -165,7 +165,7 @@ Lifecycle Manager（8）先全部 configure，再全部 activate；跑一次（9
 |---|---|---|
 | 1 背景 | 目標是一個位姿、給一次；輪子每 0.05 s 要一組速度；中間的落差由 Nav2 補上 | 上方「目標：位姿 → Nav2 → 輪子：速度」；先點擊拖出 B 的目標箭頭，車上畫 v 與 ω；下方整趟時間軸：菱形一次，速度每 0.05 s |
 | 2 問題 | 直接朝目標開會撞椅子，要先有路徑 | 按鈕切「直接開」「照路徑」 |
-| 3 輸入 | map→odom 來自 AMCL，odom→base_link 來自里程計 | 三個 frame；按鈕切有沒有 AMCL 的修正 |
+| 3 輸入 | 各 server 只讀三種資料：Map Server 的地圖、主題 scan 的掃描、TF 的位置（map→odom 來自 AMCL，odom→base_link 來自里程計） | RViz 式的俯視；按鈕切地圖、掃描、里程計、AMCL、全部，各只顯示一種資料與來源；椅子只在掃描裡 |
 | 4 Planner Server | action 送目標、回傳路徑；路徑經 BT Navigator 交給 Controller Server | costmap 上的路徑；三條 lifeline 的時序圖 |
 | 5 Controller Server | 路徑約每秒一條，速度每秒 20 次；離目標不到 4 m 就沿用舊路徑 | 車沿路徑走，帶 local costmap 方框；整趟的時間軸 |
 | 6 兩關 | Velocity Smoother 限速與加速度；Collision Monitor 直接讀 scan，預測 1.2 s 內會碰到就降速 | 有人走出來；按鈕切開關；速度鏈與進出 Collision Monitor 的速度曲線 |

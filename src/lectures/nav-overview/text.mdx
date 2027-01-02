@@ -43,7 +43,7 @@ Each of these programs is a **node**: a program that exchanges messages with oth
 
 <p class="kicker">3 · Map, TF, scan</p>
 
-## Where the robot's position comes from
+## What Nav2 reads
 
 The servers do not build the map, and they do not work out where the robot is. They read three kinds of data.
 
@@ -56,7 +56,7 @@ Three frames matter: **map**, fixed to the saved map; **odom**, where the robot'
 - **odom → base_link** comes from the robot's **odometry**, which adds up how far each wheel has turned. It is smooth, but its error grows as the robot drives.
 - **map → odom** comes from **AMCL** (Adaptive Monte Carlo Localization), a Nav2 node that compares the scan with the map. It moves odom on the map so that base_link lands where the scan fits the map. It needs a first guess to start from, such as a click in RViz.
 
-Press **Odometry alone**: map → odom stays as it was at the start, with odom at A; base_link ends up where odometry alone says, and the scan drawn from base_link misses the walls. With AMCL, the scan lies on the walls. <L to="localization" cap /> explains why there are two transforms, and how AMCL finds the pose.
+Each button of the figure shows one of them and where it comes from. Press **All**: the scan, drawn from base_link, lies on the map's walls; the chair is not on the map, only in the scan. <L to="localization" cap /> explains why there are two transforms, and how AMCL finds the pose.
 
 </Section>
 

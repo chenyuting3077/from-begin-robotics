@@ -6,7 +6,8 @@ import { inside, label } from '../../lib/figure';
 import { t } from '../../lib/i18n';
 import { boxes, hint, lit, ribbon, view } from '../nvblox/scene';
 import { furnish, robot } from '../nav-world/scene';
-import { A, B, FOOTPRINT, LASER, MOUNT, NX, NY, ORIGIN, RES, occupancy, scan2d, type Box, type P3, type Pose } from '../nav-world/world';
+import { FLOOR_C } from '../nav-world/colors';
+import { A, B, CHAIR, FOOTPRINT, LASER, MOUNT, NX, NY, ORIGIN, RES, occupancy, saved, scan2d, type Box, type P3, type Pose } from '../nav-world/world';
 import { DT, PERSON, RECOVERIES, SIM_STEP, costmap, drive, points, straight, type Doing, type P2, type Step } from './sim';
 import { ACTIVE, AXIS_X, AXIS_Y, AXIS_Z, CART, DANGER, DIM, FOOTPRINT_C, GLOBAL_ALPHA, GOAL, INACTIVE, LOCAL_ALPHA, MESSAGE, NODE, PATH, QUIET, RECOVER, SCAN, SOLID, SPEED, TEXT, UNCONFIGURED, costColor } from './colors';
 
@@ -241,38 +242,62 @@ export function drawAim(passed: number) {
 }
 
 /* section 3 */
-let corrected = true;
 const SEEN_AT = 330;
+export type Layer = 'map' | 'scan' | 'odometry' | 'amcl' | 'all';
+let layer: Layer = 'map';
+export const setLayer = (l: Layer) => { layer = l; };
 const framesScene = once(() => {
-  const { s, bot } = world3d(), ghost = outline(s, FOOTPRINT_C), frames = [triad(s), triad(s), triad(s)], beams = dots3(s, SCAN, 0.16);
-  const links = [ribbon(s, MESSAGE, 2), ribbon(s, MESSAGE, 2)];
-  return { v: view('framesFig', { from: [5.4, -2.6, 11.5], to: [5.4, 1.7, 0], aspect: 2.0, top: 44, room: [[-0.3, -0.3, 0], [10.6, 3.0, 0.6]] }, [s]), bot, ghost, frames, beams, links };
+  const s = lit(), bot = robot(s).g, frames = [triad(s), triad(s), triad(s)], beams = dots3(s, SCAN, 0.15, true);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(NX * RES + 6, NY * RES + 6), flat(FLOOR_C)); ground.position.set(ORIGIN + (NX * RES) / 2, ORIGIN + (NY * RES) / 2, -0.002); s.add(ground);
+  const links = [ribbon(s, MESSAGE, 2), ribbon(s, MESSAGE, 2)], hits = dots3(s, SCAN, 0.3, true), chair = boxes(s, CHAIR, SOLID, 0.3);
+  const spot = loop(s, [[CHAIR_BOX.x0, CHAIR_BOX.y0], [CHAIR_BOX.x1, CHAIR_BOX.y0], [CHAIR_BOX.x1, CHAIR_BOX.y1], [CHAIR_BOX.x0, CHAIR_BOX.y1]], TEXT); spot.position.z = 0.02;
+  return { v: view('framesFig', { from: [5.4, -2.6, 11.5], to: [5.4, 1.7, 0], aspect: 2.0, top: 50, room: [[-0.3, -0.3, 0], [10.6, 3.0, 0.6]] }, [s]), bot, frames, beams, hits, chair, spot, links, map: mapFloor(s, saved()) };
 });
-/** Where the chain puts each frame, and the scan drawn from base_link, with AMCL's correction or without. */
-const chainAt = (amcl: boolean) => {
+/** The saved map on the floor, occupied cells black as in RViz; free cells mid grey rather than RViz's light grey, so that the white scan shows on them. */
+function mapFloor(s: THREE.Scene, occ: Uint8Array) {
+  const c = Object.assign(document.createElement('canvas'), { width: NX, height: NY }), q = c.getContext('2d')!, img = q.createImageData(NX, NY);
+  for (let n = 0; n < NX * NY; n++) img.data.set(occ[n] ? [0, 0, 0, 255] : [140, 144, 148, 255], ((NY - 1 - floor(n / NX)) * NX + (n % NX)) * 4);
+  q.putImageData(img, 0, 0);
+  const map = new THREE.CanvasTexture(c); map.magFilter = map.minFilter = THREE.NearestFilter; map.generateMipmaps = false; map.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(NX * RES, NY * RES), new THREE.MeshBasicMaterial({ map })); mesh.position.set(ORIGIN + (NX * RES) / 2, ORIGIN + (NY * RES) / 2, 0); s.add(mesh);
+  return mesh;
+}
+/** Where the chain puts each frame, and the scan drawn from base_link. */
+const CHAIR_BOX: Box = { x0: min(...CHAIR.map(b => b.x0)), y0: min(...CHAIR.map(b => b.y0)), z0: 0, x1: max(...CHAIR.map(b => b.x1)), y1: max(...CHAIR.map(b => b.y1)), z1: 1 };
+const CHAIN_AT = once(() => {
   const real = TRIP()[SEEN_AT].pose, rel = compose(invert(A), real);
-  // the wheels' count is 4 % long, 40 cm to the side and 7 degrees off by now, much more than a real robot's
+  // the wheels' count is 4 % long, 40 cm to the side and 7 degrees off by now, much more than a real robot's, so that odom stands clear of map
   const odo: Pose = [rel[0] * 1.04, rel[1] + 0.4, rel[2] + 0.12];
-  const odom = amcl ? compose(real, invert(odo)) : A, base = compose(odom, odo), laser = compose(base, [LASER[0], LASER[1], 0]), { ranges, angles } = scan2d(real);
-  const scan = angles.flatMap((a, i) => (ranges[i] < 12 ? [[laser[0] + ranges[i] * cos(laser[2] + a), laser[1] + ranges[i] * sin(laser[2] + a), MOUNT] as P3] : []));
-  return { real, odom, base, scan };
-};
-const CHAINS = [once(() => chainAt(false)), once(() => chainAt(true))];
-export const setCorrected = (on: boolean) => { corrected = on; };
+  const odom = compose(real, invert(odo)), base = compose(odom, odo), laser = compose(base, [LASER[0], LASER[1], 0]), { ranges, angles } = scan2d(real);
+  // drawn on the floor, not at the LiDAR's height, so that from above each point sits on the map cell it hit
+  const scan = angles.flatMap((a, i) => (ranges[i] < 12 ? [[laser[0] + ranges[i] * cos(laser[2] + a), laser[1] + ranges[i] * sin(laser[2] + a), 0.03] as P3] : []));
+  return { real, odom, base, scan, onChair: scan.filter(([x, y]) => insideBox([x, y], CHAIR_BOX, 0.08)) };
+});
+const SOURCE: Record<Layer, string> = { map: 'map: loaded by Map Server', scan: 'scan: from the LiDAR, on the topic scan', odometry: "robot's position (TF): odom → base_link, from odometry", amcl: "robot's position (TF): map → odom, from AMCL", all: "map, scan and the robot's position (TF) together" };
 export function drawFrames() {
-  const c = framesScene(), { real, odom, base, scan } = CHAINS[+corrected]();
-  place(c.bot, real); place(c.ghost, base); c.ghost.visible = !corrected;
-  [[0, 0, 0] as Pose, odom, base].forEach((p, i) => place(c.frames[i], p));
-  c.beams(scan);
-  c.links[0]([[0, 0, 0.05], [odom[0], odom[1], 0.05]]); c.links[1]([[odom[0], odom[1], 0.05], [base[0], base[1], 0.05]]);
+  const all = layer === 'all', c = framesScene(), { real, odom, base, scan, onChair } = CHAIN_AT(), scanned = layer === 'scan' || layer === 'amcl' || all;
+  place(c.bot, real);
+  c.map.visible = layer === 'map' || layer === 'amcl' || all;
+  c.spot.visible = layer === 'map';
+  c.chair.visible = layer === 'scan' || all;
+  c.beams(scanned ? scan : []);
+  c.hits(layer === 'scan' || all ? onChair : []);
+  const shown = [layer === 'amcl' || all, layer === 'amcl' || layer === 'odometry' || all, layer === 'odometry' || all];
+  [[0, 0, 0] as Pose, odom, base].forEach((p, i) => { place(c.frames[i], p); c.frames[i].visible = shown[i]; });
+  c.links[0](shown[0] ? [[0, 0, 0.05], [odom[0], odom[1], 0.05]] : []); c.links[1](shown[2] ? [[odom[0], odom[1], 0.05], [base[0], base[1], 0.05]] : []);
   const { g, w, h, at } = c.v.draw();
-  tag(g, 'map', at([-0.05, -0.25, 0]), MESSAGE, w, h);
-  tag(g, corrected ? 'odom: moved by AMCL' : 'odom, at A', at([odom[0] + 0.2, odom[1] - 0.45, 0]), MESSAGE, w, h);
-  tag(g, corrected ? 'base_link' : 'base_link: where TF puts the robot', at([base[0] - 0.4, base[1] - 0.7, 0]), MESSAGE, w, h);
-  if (!corrected) tag(g, 'where the robot really is', at([real[0] + 0.3, real[1] + 0.5, 1.1]), TEXT, w, h);
-  label(g, corrected ? 'map → odom: from AMCL' : 'map → odom: left as it was at the start', [12, 12], MESSAGE, 'left', w - 24);
-  label(g, 'odom → base_link: from odometry', [12, 31], MESSAGE, 'left', w - 24);
-  label(g, corrected ? 'the scan lies on the walls' : 'the scan misses the walls', [12, h - 14], SCAN, 'left');
+  label(g, SOURCE[layer], [12, 14], layer === 'map' || layer === 'scan' ? TEXT : all ? TEXT : MESSAGE, 'left', w - 24);
+  const under = at([(CHAIR_BOX.x0 + CHAIR_BOX.x1) / 2, (CHAIR_BOX.y0 + CHAIR_BOX.y1) / 2, 0]);
+  const pointTo = (text: string, color: string) => { const p: [number, number] = [under[0] - 30, under[1] - 40]; line(g, [[p[0] + 4, p[1] + 6], [under[0] - 4, under[1] - 4]], color, 1); label(g, text, p, color, 'right'); };
+  if (layer === 'map') { tag(g, 'black: occupied when the map was saved', at([6, 4.3, 0]), TEXT, w, h); pointTo('chair: not on the map', TEXT); }
+  if (layer === 'scan') pointTo('these points are on the chair', SCAN);
+  if (all) pointTo('chair: only in the scan', SCAN);
+  if (shown[0]) tag(g, 'map', at([-0.05, -0.25, 0]), MESSAGE, w, h);
+  if (shown[1]) tag(g, 'odom', at([odom[0] + 0.2, odom[1] - 0.45, 0]), MESSAGE, w, h);
+  if (shown[2]) tag(g, 'base_link', at([base[0] - 0.4, base[1] - 0.7, 0]), MESSAGE, w, h);
+  if (layer === 'odometry') label(g, 'adds up how far each wheel has turned', [12, 32], MESSAGE, 'left', w - 24);
+  if (layer === 'amcl') label(g, 'moves odom so that the scan drawn from base_link fits the map', [12, 32], MESSAGE, 'left', w - 24);
+  if (all) label(g, "the scan lies on the map's walls", [12, h - 14], SCAN, 'left');
   hint(g, w, h + 18);
 }
 

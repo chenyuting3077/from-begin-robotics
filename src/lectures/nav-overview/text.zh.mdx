@@ -13,7 +13,7 @@ import L from '../../components/L.astro';
 
 輪子要的卻是速度：馬達驅動器接收**線速度** (linear velocity) $v$ 與**角速度** (angular velocity) $\omega$。機器人一移動，位姿和前方的情況就改變，速度要重新計算，所以每 0.05 s 送出一組新的 $v$ 與 $\omega$，直到抵達目標。
 
-點擊只給一次位姿，輪子要一組又一組速度，補上落差的程式就是 **Nav2**。不知道 Nav2 裡每個程式做什麼，就無法判斷機器人為什麼停下。本講跟著機器人從 A 到 B 走一趟，看每個程式收到什麼、把結果交給誰。
+點擊只給一次位姿，輪子要一組又一組速度，補上落差的程式就是 **Nav2**。不知道 Nav2 裡每個程式做什麼，就無法判斷機器人為什麼停下。本講跟著機器人從 A 到 B 走一趟，看每個程式收到什麼、把結果交給哪個程式。
 
 </Section>
 
@@ -43,7 +43,7 @@ import L from '../../components/L.astro';
 
 <p class="kicker">3 · 地圖、TF、掃描</p>
 
-## 機器人的位置從哪裡來
+## Nav2 讀取的三種資料
 
 各 server 不建立地圖，也不計算機器人的位置，只讀取三種資料。
 
@@ -56,7 +56,7 @@ import L from '../../components/L.astro';
 - **odom → base_link** 來自**里程計** (odometry)：累加每個輪子的轉動量。里程計變化平順，但誤差隨行駛距離變大。
 - **map → odom** 來自 **AMCL**（自適應蒙地卡羅定位，Adaptive Monte Carlo Localization）。AMCL 是 Nav2 的節點，比對掃描與地圖，移動 odom 在地圖上的位置，讓 base_link 落在掃描與地圖吻合處。AMCL 要有初始猜測值才能開始，例如在 RViz 裡點一下。
 
-按下**只靠里程計**：map → odom 維持出發時的值，odom 留在 A，base_link 落在只靠里程計算出的位置，從 base_link 畫出的掃描對不上牆。有 AMCL 時，掃描落在牆上。為什麼用兩個座標轉換、AMCL 怎麼找出位姿，見<L to="localization" />。
+圖的每個按鈕只顯示一種資料與來源。按下**全部**：從 base_link 畫出的掃描，落在地圖的牆上；椅子不在地圖上，只出現在掃描裡。為什麼用兩個座標轉換、AMCL 怎麼找出位姿，見<L to="localization" />。
 
 </Section>
 
@@ -70,7 +70,7 @@ import L from '../../components/L.astro';
 
 呼叫 Planner Server 不靠主題，而是透過**動作** (action)：一個節點請另一個節點做的一件工作。呼叫方送出的請求稱為 action 的 **goal**；server 做完後送回**結果** (result) 與成敗。需要時間又可能失敗的工作適合用 action。Planner Server 的 action 型別是 `ComputePathToPose`，goal 是目標位姿，結果是路徑。
 
-走廊下方的圖畫出誰呼叫誰：BT Navigator（第 7 節）送出 goal、拿回路徑，再把路徑放進另一個 action `FollowPath` 的 goal，送給 Controller Server。路徑經過 BT Navigator，是為了讓 BT Navigator 決定何時要求新路徑。Planner Server 也把每條路徑發布在主題 `plan` 上給 RViz 顯示；Controller Server 不讀主題 `plan`。
+走廊下方的圖畫出節點之間的呼叫：BT Navigator（第 7 節）送出 goal、拿回路徑，再把路徑放進另一個 action `FollowPath` 的 goal，送給 Controller Server。路徑經過 BT Navigator，是為了讓 BT Navigator 決定何時要求新路徑。Planner Server 也把每條路徑發布在主題 `plan` 上給 RViz 顯示；Controller Server 不讀主題 `plan`。
 
 搜尋方式由**外掛** (plugin) 決定：外掛是 server 依設定中的名稱載入的程式，換外掛，同一個 server 就換一種搜尋方式。成本見<L to="costmap" />，搜尋方法見<L to="planner-server" />。
 
@@ -109,7 +109,7 @@ Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowP
 
 <p class="kicker">7 · BT Navigator</p>
 
-## 由誰決定下一步
+## 決定下一步的程式
 
 前面的 server 都是收到要求才做一件工作，要有程式依正確順序提出要求，並在 server 失敗時決定下一步。在 B 的點擊，以 `NavigateToPose` action 的 goal 送到 **BT Navigator**。BT Navigator 不規劃路徑也不計算速度，而是執行一棵**行為樹**（名稱中的 BT）：由小步驟組成的樹，每個步驟回報執行中、成功或失敗。
 
@@ -123,7 +123,7 @@ Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowP
 
 <p class="kicker">8 · Lifecycle Manager</p>
 
-## 由誰讓各節點上線、依什麼順序
+## 各節點依什麼順序上線
 
 節點的**行程** (process) 在執行，不代表已準備好工作。所以每個 Nav2 節點，包括各 server、Map Server、AMCL 和兩道檢查，都是**生命週期節點** (lifecycle node)：除了行程之外還有一個狀態，由 Lifecycle Manager 通知節點何時轉移。
 
