@@ -43,7 +43,7 @@ $$
 
 ### Catch it
 
-The arrows show the accelerations at this instant. Drag **Tilt**: gravity tips the body further. Now find a **Torque** that brings it back; the line under the figure tells what happens.
+The arrows are the angular acceleration $\ddot{\theta}$ of the body and the acceleration $\ddot{s}$ of the wheels at this instant. Drag **Tilt**: gravity tips the body further. Now find a **Torque** that brings it back.
 
 The motors sit between the body and the wheels. When they turn the wheels forward, they push the body back with an equal and opposite torque. So when the robot falls forward, the wheels must roll forward to push the body back up. The other way round, with no torque, a falling body pushes the wheels back.
 
@@ -99,7 +99,7 @@ The same rule gives $c$: the body really turns around the axle, which is $\ell$ 
 
 In section 2 you dragged a slider to find one torque for one tilt. A controller needs a rule that gives a torque for every state. LQR computes that rule, but only for a **linear** model. Linear means in proportion: with the motors off, twice the tilt gives twice the angular acceleration. On a graph, that is a straight line.
 
-The robot is not like that. Drag **Tilt** to 5° and 10°: the acceleration almost doubles. To 20° and 40°: it grows by only a third. Two effects bend the curve:
+The robot is not like that. Compare the dots at 5° and 10°: the acceleration almost doubles. From 20° to 40°: it grows by only a third. Two effects bend the curve:
 
 - **Gravity**, $\sin\theta$: it pulls on the centre of the body, which is $\ell\sin\theta$ ahead of the wheels. That distance does not grow in proportion to the tilt.
 - **The wheels**, $\cos\theta$: a falling body pushes the wheels back, the pivot moves back with them, and the body falls faster than on fixed wheels. The more the body tilts, the weaker that push.
@@ -172,9 +172,9 @@ $$
 
 A tilt of 12° is only 0.21 rad, so $\theta^2$ is 0.044, while a torque of 2 Nm costs 4. With a small $w$, the tilt hardly counts.
 
-**Tilt weight** has five settings, 0.1, 1, 10, 100 and 1000. It starts at 10, the weight of every later section. Raise it to 1000 and compare with the grey pole, of weight 1: it is upright (within 1°) much sooner, but needs much more torque at the start.
+The buttons under the figure choose $w$: 0.1, 1, 10, 100 or 1000. It starts at 1000. Compare with the grey pole, with $w = 1$: it is upright (within 1°) much sooner, but needs much more torque at the start. Every later section uses $w = 10$.
 
-All four numbers of $K$ are negative. With the minus sign in $u = -Kx$, a forward tilt gives a forward torque, as in section 2: the wheels roll forward to catch the body, and stop ahead of where they started (the blue line). The number for the position is negative too. With the wheels ahead of the start, it gives a forward torque, which tips the body back; once the body leans back, the wheels can back up to the start. That takes several seconds, longer than the 1 s in the figure.
+All four numbers of $K$ are negative (the bars). With the minus sign in $u = -Kx$, a forward tilt gives a forward torque, as in section 2: the wheels roll forward to catch the body, and stop ahead of where they started (the blue line). The number for the position is negative too. With the wheels ahead of the start, it gives a forward torque, which tips the body back; once the body leans back, the wheels can back up to the start. That takes several seconds, longer than the 1 s in the figure.
 
 That is LQR: a **linear** model, a **quadratic** cost (every term is a square), and a **regulator**, which brings the state to zero.
 

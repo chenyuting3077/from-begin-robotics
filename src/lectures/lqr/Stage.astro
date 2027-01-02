@@ -3,22 +3,24 @@ import Slider from '../../components/Slider.astro';
 import { t, type Lang } from '../../lib/i18n';
 import './zh';
 import './lqr.css';
-import { TILT, TILT_SPEED, TORQUE, WHEEL, WHEEL_SPEED } from './colors';
+import { BLUE } from '../../lib/colors';
+import { OTHER, TILT, TILT_SPEED, TORQUE, WHEEL, WHEEL_SPEED } from './colors';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
+const WEIGHTS = [0.1, 1, 10, 100, 1000];
 const LINES = [['wheel position', WHEEL], ['tilt', TILT], ['wheel speed', WHEEL_SPEED], ['tilt speed', TILT_SPEED]];
 ---
 <div class="stack" id="robotPanel">
-  <div class="view scene" id="view"><p id="msg">{t("Loading MuJoCo…", lang)}</p></div>
+  <div class="view scene" id="view"><h3 id="robotTitle">{t("Push the robot, with the controller off or on", lang)}</h3><p id="msg">{t("Loading MuJoCo…", lang)}</p><span class="hint">{t("↻ drag to turn", lang)}</span></div>
   <div class="chart" id="first">
     <div class="now"><button class="push"></button><div class="choice"><button id="off">{t("Controller off", lang)}</button><button id="on">{t("Controller on", lang)}</button></div></div>
   </div>
   <div class="chart" id="test" hidden>
     <p class="recent">{t("The last 6 s", lang)}</p>
     <div class="pair">
-      <figure><figcaption>{t("Tilt", lang)}</figcaption><canvas id="robotTilt" role="img" aria-label={t("Tilt of the robot over the last seconds", lang)}></canvas></figure>
-      <figure><figcaption>{t("Wheel from start (m)", lang)}</figcaption><canvas id="robotWheel" role="img" aria-label={t("How far the wheels are from the start over the last seconds", lang)}></canvas></figure>
-      <figure><figcaption>{t("Wheel torque (Nm)", lang)}</figcaption><canvas id="robotTorque" role="img" aria-label={t("Wheel torque over the last seconds", lang)}></canvas></figure>
+      <figure><figcaption>{t("Tilt θ", lang)}</figcaption><canvas id="robotTilt" role="img" aria-label={t("Tilt of the robot over the last seconds", lang)}></canvas></figure>
+      <figure><figcaption>{t("Wheel from start s (m)", lang)}</figcaption><canvas id="robotWheel" role="img" aria-label={t("How far the wheels are from the start over the last seconds", lang)}></canvas></figure>
+      <figure><figcaption>{t("Wheel torque u (Nm)", lang)}</figcaption><canvas id="robotTorque" role="img" aria-label={t("Wheel torque over the last seconds", lang)}></canvas></figure>
     </div>
     <figure id="lossFig"><figcaption>{t("Torque when the wheels roll forward at 1 m/s (forward is positive)", lang)}</figcaption><canvas id="loss" role="img" aria-label={t("Bars: the speed term of K pushes forward, the damping pulls back 2.9 Nm", lang)}></canvas></figure>
     <div class="now"><p>{t("K from the model", lang)}</p><div class="choice"><button id="plain">{t("No damping", lang)}</button><button id="damped">{t("With damping", lang)}</button></div></div>
@@ -33,22 +35,20 @@ const LINES = [['wheel position', WHEEL], ['tilt', TILT], ['wheel speed', WHEEL_
   <div class="now"><p id="modelNow" aria-live="polite"></p><div class="choice"><button id="asRobot">{t("Robot", lang)}</button><button id="asCart">{t("Cart-pole", lang)}</button></div></div>
 </div>
 <div class="panel" id="linearPanel" hidden>
-  <h3>{t("Angular acceleration of the body, motors off", lang)}<br /><span class="legend" style="--c:#fff"><i></i>{t("robot", lang)}</span><span class="legend dash" style="--c:#4a8fe7"><i></i>{t("linear model", lang)}</span></h3>
+  <h3>{t("Angular acceleration of the body, motors off", lang)}<br /><span class="legend" style={`--c:${TILT}`}><i></i>{t("robot", lang)}</span><span class="legend dash" style={`--c:${BLUE}`}><i></i>{t("linear model", lang)}</span></h3>
   <svg class="flow" id="linearFig" viewBox="0 0 540 380" role="img" aria-label={t("Tilt acceleration against tilt: a curve, and its tangent at upright", lang)}></svg>
-  <Slider id="angle" label={t("Tilt", lang)} min={-60} max={60} value={10} />
-  <div class="now"><p id="linearNow" aria-live="polite"></p></div>
-  <h3>{t("Zero-order hold: each dot measures and sets a torque, held for 10 ms (torque in Nm, recovering from 5°)", lang)}</h3>
+  <h3 class="apart">{t("Zero-order hold: each torque is held for 10 ms", lang)}<br /><span class="legend" style={`--c:${TORQUE}`}><i></i>{t("torque (Nm) while recovering from 5°; a dot is a measurement", lang)}</span></h3>
   <canvas id="holdFig" role="img" aria-label={t("The torque as steps: each value is held for 10 ms", lang)}></canvas>
 </div>
 <div class="panel" id="weightPanel" hidden>
-  <h3>{t("Recovering from a tilt of 12°, at a quarter of the real speed", lang)}<br /><span class="legend" style={`--c:${TILT}`}><i></i>{t("your tilt weight", lang)}</span><span class="legend" style={`--c:${TORQUE}`}><i></i>{t("its torque", lang)}</span><span class="legend" style="--c:#a3a3a3"><i></i>{t("tilt weight 1", lang)}</span><span class="legend" style={`--c:${WHEEL}`}><i></i>{t("where the wheel rolled", lang)}</span></h3>
+  <h3>{t("Recovering from a tilt of 12°, at a quarter of the real speed", lang)}<br /><span class="legend" style={`--c:${TILT}`}><i></i>{t("your tilt weight w", lang)}</span><span class="legend" style={`--c:${TORQUE}`}><i></i>{t("its torque", lang)}</span><span class="legend" style={`--c:${OTHER}`}><i></i>{t("tilt weight 1", lang)}</span><span class="legend" style={`--c:${WHEEL}`}><i></i>{t("where the wheel rolled", lang)}</span></h3>
   <canvas class="cart" id="weightCart" role="img" aria-label={t("Two cart-poles that return to upright, one with your tilt weight and one with weight 1", lang)}></canvas>
   <div class="pair">
-    <figure><figcaption>{t("Tilt", lang)}</figcaption><canvas id="weightTilt" role="img" aria-label={t("Tilt over time", lang)}></canvas></figure>
-    <figure><figcaption>{t("Wheel torque (Nm)", lang)}</figcaption><canvas id="weightTorque" role="img" aria-label={t("Wheel torque over time", lang)}></canvas></figure>
+    <figure><figcaption>{t("Tilt θ", lang)}</figcaption><canvas id="weightTilt" role="img" aria-label={t("Tilt over time", lang)}></canvas></figure>
+    <figure><figcaption>{t("Wheel torque u (Nm)", lang)}</figcaption><canvas id="weightTorque" role="img" aria-label={t("Wheel torque over time", lang)}></canvas></figure>
   </div>
-  <Slider id="weight" label={t("Tilt weight", lang)} min={0} max={4} value={2} />
-  <div class="now"><p id="weightK" aria-live="polite"></p></div>
+  <figure id="gainFig"><figcaption>{t("The four numbers of K for your tilt weight", lang)}</figcaption><canvas id="gainBars" role="img" aria-label={t("Four bars: every number of K is negative", lang)}></canvas></figure>
+  <div class="now"><p id="weightK" aria-live="polite"></p><div class="choice">{WEIGHTS.map(w => <button class="weight" data-weight={w}>{t(`w = ${w}`, lang)}</button>)}</div></div>
 </div>
 <div class="panel" id="aheadPanel" hidden>
   <h3>{t("The cart-pole with the K for this look-ahead time, tilt weight 10", lang)}</h3>

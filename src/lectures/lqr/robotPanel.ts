@@ -85,7 +85,7 @@ export async function createRobotPanel() {
 
   return {
     /** Shows the first experiment, or the test of section 7. */
-    open(test: boolean) { testing = test; choose(); restart(); },
+    open(test: boolean) { testing = test; $('robotTitle').textContent = t(test ? 'The whole robot, with the K from either model' : 'Push the robot, with the controller off or on'); choose(); restart(); },
     draw(passed: number) {
       for (owed = Math.min(0.1, owed + passed); owed >= TIMESTEP; owed -= TIMESTEP) {
         sim.step();
