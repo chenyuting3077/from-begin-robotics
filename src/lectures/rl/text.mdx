@@ -5,7 +5,7 @@ import Section from '../../components/Section.astro';
 
 ## 1. The goal
 
-<L to="walking" cap /> and <L to="reference-motion" /> planned a walk for the duck from models: a point mass that stands for the body, footsteps chosen ahead, and an angle for every joint. The walk is only as good as those models, and a real duck never matches its model exactly: its motors are weaker or stronger than the data sheet, its feet slip, its battery makes it heavier.
+<L to="walking" cap /> and <L to="reference-motion" /> planned a walk for the duck from models: a point mass that stands for the body, footsteps chosen ahead, and an angle for every joint; <L to="walk-with-mpc" /> made the duck walk that way on its own motors. The walk is only as good as those models, and a real duck never matches its model exactly: its motors are weaker or stronger than the data sheet, its feet slip, its battery makes it heavier.
 
 This lecture drops the plan. The duck gets its sensors, its motors and a score that says how well it walks, and it finds a gait by trying, millions of times. That is **reinforcement learning** (RL). It still tries inside a simulator, MuJoCo; what it no longer needs is a simplified model of walking, or anyone telling it where to put its feet.
 
