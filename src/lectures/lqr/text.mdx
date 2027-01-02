@@ -9,7 +9,7 @@ import Section from '../../components/Section.astro';
 
 Press **Controller on**, and push again. The wheels drive under the body, and the body comes back up.
 
-Every 10 ms the controller measures the tilt of the body and the position of the wheels, then chooses a torque for the wheel motors. Using a measurement to choose the next command is **feedback**. The PD controller of <L to="model-and-pd" /> was feedback too, but it had two gains, which we could tune by hand. This one watches both the body and the wheels, with more numbers to tune, so the computer works them out.
+Every 10 ms the controller measures the tilt of the body, the position of the wheels and their speeds, then chooses a torque for the wheel motors. Using a measurement to choose the next command is **feedback**. The PD controller of <L to="model-and-pd" /> was feedback too, but it had two gains, which we could tune by hand. This one watches both the body and the wheels, with more numbers to tune, so the computer works them out.
 
 This lecture computes the feedback with a **linear quadratic regulator (LQR)**:
 
@@ -164,7 +164,7 @@ $$
 R = \begin{bmatrix} 1 \end{bmatrix} \; \text{torque}
 $$
 
-Only the ratios between the weights matter: doubling all of them doubles the cost of every $K$, and the best one stays the best. So $R$ and the other three numbers of $Q$ are all 1, and we tune only the tilt weight $w$. Written out, one step costs
+Only the ratios between the weights matter: doubling all of them doubles the cost of every $K$, and the best one stays the best. So we can fix $R = 1$. The other three numbers of $Q$ are also 1 to keep it simple, and this lecture tunes only the tilt weight $w$. Written out, one step costs
 
 $$
 s^2 + w\,\theta^2 + \dot{s}^2 + \dot{\theta}^2 + u^2
@@ -184,27 +184,29 @@ That is LQR: a **linear** model, a **quadratic** cost (every term is a square), 
 
 ## 5. From Q and R to K
 
-The sum in $J$ never ends, so we first pretend that only a few steps are left, and then add more. The more steps, the closer the answer to the endless one; once more steps no longer change it, it is the endless answer.
+Section 4 put the problem as: among all $u = -Kx$, find the $K$ with the lowest $J$. This section asks a wider question: with no form fixed for the torque, how much torque at each step gives the lowest total cost? The answer still comes out as $u = -Kx$, so looking only at linear rules in section 4 missed nothing better.
 
-The torque you choose now affects every later cost, so we must know the later cost before we can choose. After the last step there is no cost left, so we start there and work backward. At each step we keep the **cost-to-go**: the lowest cost still left to pay, from this step to the end. Step 3 shows that it can always be written as
+The torque now affects every later cost, so we must know the later cost before we can choose the torque now. But $J$ adds up endless steps, with no last step to start from. So first pretend that only a few steps are left: after the last step there is no cost, so start with one step left, and each time leave one more step. The more steps are left, the closer we get to the endless $J$. At each step we keep the **cost-to-go**: the lowest cost still left to pay, from this step to the end. It can always be written as
 
 $$
 \text{cost-to-go} = x^T P x
 $$
 
-$P$ is a symmetric 4 × 4 matrix. It plays the role of $Q$, but counts all the steps that are left.
+$P$ is a symmetric 4 × 4 matrix. Like $Q$, it sits between $x^T$ and $x$, but it counts all the steps that are left. Each extra step left updates $P$ once. Step 1 shows the form holds with one step left, and step 3 that it still holds with one more, so it holds however many are left.
 
-1. At the last step, a torque no longer reaches any later state. It only adds $R u^2$, so the best torque is $u = 0$. Only $x^T Q x$ is left: $P = Q$.
-2. One step earlier, add the cost of this step to the cost-to-go of the next. The next state is $A_d x + B_d u$, and $u$ is a single number, so sort the sum by powers of $u$:
+1. With one step left, a torque no longer reaches any later state. It only adds $R u^2$, so the best torque is $u = 0$. The cost-to-go is $x^T Q x$: $P = Q$.
+2. Leave one more step: the cost of this step, plus the cost-to-go of the next. The next state is $A_d x + B_d u$, where $B_d$ is 4 × 1 (section 3) and $u$ is a single number, so sort by powers of $u$. The expansion holds $u\, B_d^T P A_d\, x$ and $x^T A_d^T P B_d\, u$. Both are single numbers, a number equals its own transpose, and $P$ is symmetric, so the two are equal and add up to $2u\, B_d^T P A_d\, x$:
 
 $$
 \begin{aligned}
-&x^T Q x + R u^2 + (A_d x + B_d u)^T P\, (A_d x + B_d u) \\
-&= (R + B_d^T P B_d)\, u^2 + 2 u\, B_d^T P A_d\, x + x^T (Q + A_d^T P A_d)\, x
+&x^T Q x + R u^2 \\
+&\quad + (A_d x + B_d u)^T P\, (A_d x + B_d u) \\
+&= (R + B_d^T P B_d)\, u^2 + 2 u\, B_d^T P A_d\, x \\
+&\quad + x^T (Q + A_d^T P A_d)\, x
 \end{aligned}
 $$
 
-$R > 0$, and $B_d^T P B_d$ is a cost-to-go, never negative, so the number in front of $u^2$ is positive. The parabola opens upward, and its lowest point is where the derivative is zero:
+$R > 0$, and $B_d^T P B_d$ is the cost-to-go of the state $B_d$, a sum of squares, never negative. So the number in front of $u^2$ is positive. The parabola opens upward, and its lowest point is where the derivative with respect to $u$ is zero:
 
 $$
 2 (R + B_d^T P B_d)\, u + 2 B_d^T P A_d\, x = 0
@@ -216,19 +218,33 @@ $$
 K = \frac{B_d^T P A_d}{R + B_d^T P B_d}
 $$
 
-3. Put $u = -Kx$ back into the sum. The next state is $(A_d - B_d K)\, x$, every term becomes $x^T(\cdots)x$, and the matrix in the middle is the $P$ of this step (the $P$ on the right is the next step's):
+The bottom is a single number and the top is 1 × 4, so $K$ is four numbers, the same form as in section 4.
+
+3. Put $u = -Kx$ back into the sum: $R u^2 = x^T K^T R K x$, and the next state is $(A_d - B_d K)\, x$, so every term is $x^T(\cdots)x$. The matrix in the middle is the $P$ with this step added. The arrow means that the value on the right replaces $P$; the $P$ on the right is the one before this step:
 
 $$
-P \leftarrow Q + K^T R K + (A_d - B_d K)^T P\, (A_d - B_d K)
+\begin{aligned}
+P \leftarrow\ &Q + K^T R K \\
+&\quad + (A_d - B_d K)^T P\, (A_d - B_d K)
+\end{aligned}
 $$
 
-The last term expands to $A_d^T P A_d - A_d^T P B_d K - K^T B_d^T P A_d + K^T B_d^T P B_d K$. The three terms that start with $K^T$ add up to $K^T\big((R + B_d^T P B_d) K - B_d^T P A_d\big)$, which is zero by the formula for $K$ in step 2. What is left:
+The last term expands to
+
+$$
+\begin{aligned}
+&A_d^T P A_d - A_d^T P B_d K \\
+&\quad - K^T B_d^T P A_d + K^T B_d^T P B_d K
+\end{aligned}
+$$
+
+The two of these that start with $K^T$, together with $K^T R K$, add up to $K^T\big((R + B_d^T P B_d) K - B_d^T P A_d\big)$, which is zero by the formula for $K$ in step 2. What is left:
 
 $$
 P \leftarrow Q + A_d^T P A_d - A_d^T P B_d K
 $$
 
-4. Repeat 2 and 3 until $P$ stops changing, then compute $K$ from that $P$.
+4. Repeat 2 and 3 until $P$ stops changing, then compute $K$ from that $P$. The code stops when no number of $P$ changes by more than $10^{-9}$ in one repeat; for this model that takes about 1100 repeats. $K$ is within 1% of its final value after 350.
 
 When $P$ stops changing, both sides hold the same $P$:
 
@@ -236,16 +252,18 @@ $$
 P = Q + A_d^T P A_d - A_d^T P B_d K
 $$
 
-This is the **Riccati equation**. With endless steps left, every step still has endless steps ahead, so $K$ is the same at every step. We compute it once, before the robot starts.
+This is the **Riccati equation**. With endless steps left, one more step still leaves endless steps, so $K$ is the same at every step. We compute it once, before the robot starts; after that, every 10 ms takes only one $u = -Kx$.
 
 ### How far to look ahead
 
-Each repeat looks one step further ahead, which is 10 ms. The cart-pole in the figure uses, at every step, the $K$ for this look-ahead; the white line marks the current look-ahead. Drag **Look-ahead time**:
+The steps left are the steps this one looks ahead into the future: each extra step looks 10 ms further. The $K$ for a look-ahead of 0.01 s is the first $K$ that step 2 computes. The bottom half of the figure has this **look-ahead time** across, not the time of the run, spaced as the slider so that the start is stretched. The four lines are the four numbers of $K$, each divided by its final value, so 100% is the LQR gain. The grey dashed line marks the chosen look-ahead. The cart-pole at the top starts at the start line with a tilt of 5°, uses this $K$ at every step, and plays for 4 s each time. Drag **Look-ahead time**:
 
-- **Under 0.08 s**, the torque is too weak to hold the tilt. The robot falls at once. A few steps are too few for a torque to change the tilt, so paying for torque does not pay off.
-- **From 0.08 s to 0.45 s**, it catches the tilt, but drives away faster and faster, and falls in the end. In this range the number for the wheel position has the opposite sign of the final $K$ (the blue line below 0%); it turns at 0.44 s.
-- **From 0.45 s**, it comes back, but $K$ still changes.
-- **Over 4 s**, $K$ no longer changes.
+- **Under 0.08 s**, the torque is too weak to hold the tilt. The tilt grows from the start, and it soon falls. A few steps are too few for a torque to change the tilt, so paying for torque does not pay off.
+- **From 0.08 s to 0.43 s**, it catches the tilt, but drives away faster and faster, and falls in the end. Mostly that takes longer than the 4 s of the animation; within 4 s you only see the wheels roll further and further. In this range the numbers for wheel position and wheel speed (blue and purple) are below 0%, the opposite sign of the final $K$: once the wheels have rolled forward from the start, these two terms give a backward torque, which tips the body forward (the reaction of section 2), so the wheels must chase further and faster. The speed term turns at about 0.3 s, the position term only at 0.44 s.
+- **From 0.44 s**, it comes back, but $K$ still changes.
+- **From 3.5 s**, $K$ is within 1% of its final value.
+
+The text below the figure, which says whether it falls, does not come from the run. It is worked out from $K$ directly, with the method of the next section.
 
 </Section>
 
@@ -253,23 +271,41 @@ Each repeat looks one step further ahead, which is 10 ms. The cart-pole in the f
 
 ## 6. The poles tell if it is stable
 
-Section 5 ran the cart-pole to see if a $K$ brings it back. We can tell without running it. With feedback, one step is
+The cart-pole of section 5 has to run to show whether a $K$ falls. This section tells without running it, from $A_d$, $B_d$ and $K$ alone. Section 7 will also use it to check the old $K$ on a new model.
+
+With feedback, one step is
 
 $$
 x_{k+1} = (A_d - B_d K)\, x_k
 $$
 
-Every step multiplies by the same matrix. The matrix mixes the four numbers of the state, but it has four special directions: an error along an eigenvector $v$ only stretches or shrinks, $(A_d - B_d K)\,v = \lambda v$, and after $k$ steps it is $\lambda^k v$. Split the error into components along these four directions, and each step multiplies each component by a number. These numbers are the eigenvalues of the matrix, called **poles**. The word has nothing to do with the pole on the cart.
+Every step multiplies by the same 4 × 4 matrix, which mixes the four numbers of the state. But this matrix usually has four special directions, called **eigenvectors**: a state along an eigenvector $v$ only stretches or shrinks when multiplied by the matrix, and becomes a number $\lambda$ times $v$. That number is an **eigenvalue**:
 
-- **Size above 1**: the component grows, so the error grows. The model falls.
-- **Size below 1**: the component shrinks.
+$$
+(A_d - B_d K)\, v = \lambda v
+$$
 
-A pole can be a complex number. Then it comes in a pair, and its component swings back and forth as it grows or shrinks; the size of the complex number is how much. The figure draws the four poles on the complex plane, with the imaginary part stretched 20 times. The circle is the **unit circle**, of radius 1: a pole inside it (green) makes its component shrink. The model returns only if all four are inside. The pole with the largest size is the last to die out; we call it the **largest pole**.
+So after $k$ steps it is $\lambda^k v$. Split the state (the four errors of section 4) into **components** along these four directions, and each step multiplies each component by its own $\lambda$. These four $\lambda$ are called **poles**. The word has nothing to do with the pole on the cart.
 
-- **Motors off** ($K = 0$, so the matrix is $A_d$): the largest pole is 1.10, outside the circle. Once it is falling, the tilt grows about 2.7 times every 0.10 s. Two poles are exactly 1: without torque, the wheels keep their position and their speed. The last one, about 0.91, dies out by itself.
-- **Feedback** (the $K$ of weight 10 from section 4): all four are inside. The largest are a complex pair of size 0.99. That looks close to 1, but there are 100 steps in a second, and 0.99 multiplied 100 times is about a third.
+- **Size above 1**: the component grows. As long as the starting state is not zero in that direction, the error grows, and the model falls.
+- **Size exactly 1**: the component never dies out, so the model does not get back to zero.
+- **Size below 1**: the component shrinks and dies out.
 
-The four components die out at different rates, and their directions are not at right angles, so together the error can grow first: the wheels must drive away before they can come back. The poles only promise the long run.
+A pole can be a complex number. The matrix holds only real numbers, so complex poles come in pairs, each the conjugate of the other. Their components swing back and forth as they grow or shrink: the size of the complex number is how much they grow or shrink, and its angle is how fast they swing.
+
+The figure draws the four poles on the complex plane. The circle is the **unit circle**, of radius 1: a pole inside it (green) makes its component shrink, one outside (orange) makes it grow. The model returns only if all four are inside. The poles crowd near 1, so the figure shows only real parts from 0.66 to 1.16, where the unit circle looks almost straight (the whole circle is at the bottom right). The imaginary parts are tiny, so they are drawn 15 times taller; the ticks give the real values. The pole with the largest size is the last to die out; we call it the **largest pole**, and the figure colours it. The others are white.
+
+- **Motors off** ($K = 0$, so the matrix is $A_d$):
+  - The largest pole is 1.103, outside the circle. The falling component grows 1.103 times each step, about 2.7 times in 0.1 s (10 steps).
+  - Two poles are exactly 1, for the position and speed of the wheels: without torque, nothing brings the wheels back to the start. They stay where they stop; rolling at a steady speed, the position error keeps adding up. These two poles have only one special direction between them, the exception to "usually four": the state does not split into four components, so here the error still grows with time.
+  - The last one, 0.91, dies out by itself.
+- **Feedback** (the $K$ of sections 4 and 5, tilt weight 10): the cart-pole at the top uses the same $K$, starting at a tilt of 5°. all four are inside. The largest are a complex pair of size 0.99. That looks close to 1, but there are 100 steps in a second, and 0.99 multiplied 100 times is about a third. The other two, 0.96 and 0.72, die out faster.
+
+Back to section 5: with a look-ahead under 0.44 s the largest pole is above 1 (1.07 for a look-ahead of one step, the first $K$ that step 2 of section 5 computes), so it falls sooner or later. From 0.44 s it drops below 1, just when the position term turns and starts pulling the wheels back to the start.
+
+A $K$ that looks only a few steps ahead is not sure to be stable, but the endless $K$ always brings the model back. If a $K$ made the model fall, the error would keep growing, and the cost over endless steps would be endless. The torque of this model can bring all four numbers back to zero, so some $K$ have a finite cost, and the cheapest $K$ cannot make the model fall. Looking only a few steps ahead, a fall that comes later is not counted. So for the endless $K$, the poles are not there to confirm that it does not fall: they show how fast the model returns, and whether the $K$ still works on another model.
+
+The poles only promise that the error gets back to zero, not that it shrinks all the way. The starting state can be two large components that cancel. When one dies out faster, the other shows, and the error seems to grow. For example, coming back from a tilt, the wheels must first drive away from the start to catch the body (where the wheel rolled, in the figure of section 4), and only then come back.
 
 </Section>
 
@@ -277,29 +313,29 @@ The four components die out at different rates, and their directions are not at 
 
 ## 7. On the whole robot
 
-The $K$ of section 6 (weight 10) is the best feedback for the cart-pole, and the largest pole of 0.99 says that the cart-pole returns. But choose **No damping** and press **Push**: the whole robot still falls.
+Section 2 made the robot a cart-pole, and sections 4 to 6 all computed on that model: the $K$ of weight 10 gives a largest pole of 0.99, and the model returns upright. Now put the same $K$ back on the whole robot. This is the full model simulated in MuJoCo. Another controller holds the legs in the pose of <L to="optimization" />; the LQR controller measures $s$, $\theta$ and their speeds from the simulation every 10 ms, and chooses the total torque of both wheels. The buttons below the figure choose **the model used to compute $K$**; the simulated robot stays the same. Choose **No damping** (the $K$ of sections 4 to 6) and press **Push**: the default 20 N makes the robot fall.
 
-The cart-pole leaves something out. The wheel joints have **damping**: a torque in proportion to the speed that holds the wheels back. The coefficient is 0.1 Nm·s/rad for each wheel. Damping depends only on the speed, so compare it with the speed term of $K$, at 1 m/s:
+The main cause is that the cart-pole leaves out the **damping** of the wheel joints: a torque in proportion to how fast a wheel turns relative to the body, holding the wheel back. The model file gives each wheel 0.1 Nm·s/rad. Damping depends only on speed, so compare it with the term of $K$ that is also multiplied by a speed. Take the wheels rolling forward at 1 m/s with the body not turning; the wheel radius is 0.07 m:
 
-- A wheel turns at 1 m/s ÷ 0.07 m ≈ 14 rad/s, so the **damping torque** of the two wheels is $2 \times 0.1 \times 14 \approx 2.9$ Nm.
-- The third number of $K$ (wheel speed) is −1.49 Nm·s/m. With $u = -Kx$, this term gives 1.5 Nm at 1 m/s.
+- The third number of $K$ (wheel speed) is −1.49&nbsp;Nm·s/m. With $u = -Kx$, this term gives 1.5 Nm forward.
+- A wheel turns at 1 ÷ 0.07 ≈ 14 rad/s, so the **damping torque** of the two wheels is $2 \times 0.1 \times 14 \approx 2.9$ Nm, backward.
 
-The damping torque is larger than this term (the two bars at the bottom right). The wheels get less torque than the model expects, they speed up too slowly, and the tilt keeps growing.
+They point opposite ways, and together give 1.4 Nm backward (the bars). The model expects the wheels to be pushed forward, but they are pulled back. The wheels fall behind the tilting body, and the tilt keeps growing. The cart-pole also leaves out the armature of the wheel joints (the inertia of the motor rotor). To find which one matters, remove each in the simulation: removing only the armature, the robot still falls; setting only the damping to zero, it stands.
 
-The poles show it too:
+Put the damping into the cart-pole: in the equations of motion of section 2, replace $u$ by $u$ minus the damping torque, and compute $A_d$ and $B_d$ again. For example, the number from wheel speed to the next wheel speed goes from 1 to 0.82: upright and without torque, only 0.82 of the wheel speed is left after 10 ms. The reaction of the damping also lands on the body: the number from wheel speed to the next tilt speed goes from 0 to 0.72, so when the wheels roll forward, the body is dragged into falling forward. Then check with the poles of section 6:
 
-- Model without damping, original $K$: 0.99.
-- Model with damping, original $K$: 1.006, above 1. The error grows about 1.8 times every second.
+- Model without damping, original $K$: 0.99, below 1.
+- Model with damping, original $K$: 1.0062, above 1. The error grows about 1.9 times every second.
 - Model with damping, $K$ computed again with the same $Q$ and $R$: 0.997, below 1.
 
-0.997 is closer to 1 than 0.99, but the two come from different models and cannot be compared. What counts is being below 1 on the model with damping. Choose **With damping** and push again: the robot stays up. This is the controller of section 1.
+0.997 is closer to 1 than 0.99, but the two come from different models and cannot be compared. What counts is being below 1 on the model with damping. The new $K$ has a speed term of −6.04: 6.0 Nm forward beats the 2.9 Nm of damping backward, and together they give 3.2 Nm forward. Choose **With damping** and the bars change; the largest pole below them is always that of the chosen $K$ on the model with damping. Push again, and the robot stays up. This is the controller of section 1.
 
-Without damping in the model, the robot stays up only with a tilt weight of 1000, and then more torque hides the error of the model. So the fix is to correct the model, not to tune the weights. "Optimal" means the best for **this model** and **this cost**. A largest pole below 1 only promises that the model returns. The robot still has to be tested.
+With the model without damping, a tilt weight of 1000 also keeps the whole robot up, but not because it became stable: on the model with damping this $K$ still has a largest pole of 1.0006. It grows only slowly, and the friction of the joints and tires (explained below) holds it. Remove both kinds of friction in the simulation, and after a push it swings more and more, and falls after about 20 to 27 s. So the fix is to correct the model, not to tune the weights. "Optimal" means the best for **this model** and **this cost**. A largest pole below 1 only promises that the model returns. The robot still has to be tested.
 
 ### What is still missing
 
-- The robot stops about 0.25 m from where it started. Dry friction in the joints and the rolling friction of the tires are still not in the model. Near the start, the position term of $K$ gives too little torque to overcome them.
-- Drag **Force** to 50 N (a push of 0.1 s) and the robot still stands. At 70 N it falls. The model is only accurate near upright, and the motors have a limit of 7.4 Nm; which one fails first, we have not measured.
+- The robot does not get back to the start, but goes back and forth. Dry friction in the joints and the rolling friction of the tires are still not in the model. Neither depends on speed: the torque must pass a certain size before the wheels turn. When the wheels stop about 0.28 m from the start (the wheel position chart), the position term of $K$ gives only about 0.25 Nm, too little to move them. The wheels stay stuck while the body slowly turns toward the other side, at less than 1° a second; at a tilt of about 3° the wheels suddenly let go, roll past the start, and get stuck about 0.28 m on the other side. Without the dry friction of the joints, the back and forth stops.
+- **Force** pushes the body forward for 0.1 s. Drag it to 50 N and the robot still stands. At 60 N it falls. The model is only accurate near upright, and the motors have a limit of 7.4 Nm; which one fails first, we have not measured.
 
 This controller holds one pose. To walk, a robot must keep changing which foot carries it. That is <L to="walking" />.
 

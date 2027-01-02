@@ -52,9 +52,10 @@ export function modelFigure() {
     // the three symbols of the text: the tilt from upright, where the wheels roll, the torque on them
     if (robot) p.line(O, top, { stroke: TILT, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' });
     if (abs(degrees) >= 1) {
-      const arc = spread(0, tilt, 16).map((a): Point => [O[0] + 110 * sin(a), O[1] - 110 * cos(a)]), mid = tilt / 2 + (tilt > 0 ? 1 : -1) * 0.12;
+      const arc = spread(0, tilt, 16).map((a): Point => [O[0] + 110 * sin(a), O[1] - 110 * cos(a)]), side = tilt > 0 ? -1 : 1;
       p.polyline(arc, { stroke: TILT, 'stroke-width': 1.5 });
-      p.add('text', { x: O[0] + 112 * sin(mid), y: O[1] - 112 * cos(mid) + 6, 'text-anchor': 'middle', style: `fill:${TILT};font-style:italic;font-size:20px` }, 'θ');
+      // on the far side of the upright line from the body, so that the body never covers it
+      p.add('text', { x: O[0] + side * 8, y: O[1] - 104, 'text-anchor': side > 0 ? 'start' : 'end', style: `fill:${TILT};font-style:italic;font-size:20px` }, 'θ');
     }
     const rim = O[0] + SCALE * RADIUS + 10;
     arrow(p, [rim, ground - 8], [rim + 44, ground - 8], WHEEL, 1.5);
@@ -156,10 +157,18 @@ function replay(seconds: number, speed = 1) {
 /** `metres` is the width of the view. It follows a cart that drives away; marks every 0.1 m show the motion. */
 function drawCart(id: string, state: number[], metres: number, ghost?: number[], trail?: number[][]) {
   const { g, w, h } = canvas(id), k = min(w / metres, (h - 50) / (LENGTH + RADIUS)), y = h - 18 - k * RADIUS, ground = y + k * RADIUS;
-  const edge = (0.3 * w) / k, centre = state[0] - max(-edge, min(edge, state[0])), at = (m: number) => w / 2 + k * (m - centre);
+  // the camera follows so that the wheel and the tip of the pole both stay in view
+  const [s, tilt] = state, tip = s + LENGTH * sin(tilt), ball = 11 / k, edge = (0.42 * w) / k;
+  const lo = min(s - RADIUS, tip - ball), hi = max(s + RADIUS, tip + ball);
+  const centre = hi > edge ? hi - edge : lo < -edge ? lo + edge : 0, at = (m: number) => w / 2 + k * (m - centre);
   g.lineWidth = 1; g.strokeStyle = '#444'; segment(g, [0, ground], [w, ground]);
   for (let m = Math.ceil((centre - w / k / 2) * 10); m < (centre + w / k / 2) * 10; m++) segment(g, [at(m / 10), ground], [at(m / 10), ground + 6]);
   g.setLineDash([3, 5]); segment(g, [at(0), ground], [at(0), 12]); g.setLineDash([]);
+  g.fillStyle = '#888'; g.font = font(12); g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(t('start'), at(0) + 4, 12);
+  // once the start has left the view, say how far away it is
+  const away = abs(s).toFixed(1);
+  if (at(0) < 0) g.fillText(t(`← start ${away} m`), 6, 12);
+  if (at(0) > w) { g.textAlign = 'right'; g.fillText(t(`start ${away} m →`), w - 6, 12); }
   const cart = (x: number[], color: string) => drawCartPole(g, [at(x[0]), y], k, x, color);
   if (trail) {
     // where the wheel has rolled so far, just above the ground, with its furthest point
@@ -220,24 +229,26 @@ export function horizonFigure() {
     player.use(all[max(0, n - 1)], 5 * DEGREE);
     const growth = max(...poles(all[max(0, n - 1)]).map(([re, im]) => Math.hypot(re, im)));
     $('aheadv').textContent = `${(max(1, n) * DT).toFixed(2)} s`;
-    $('aheadNow').textContent = t(n < 8 ? 'The torque is too weak: it falls at once.' : growth > 1 ? 'It catches the tilt, but drives away faster and faster, then falls.' : n < 400 ? 'It recovers, but K still changes.' : 'K has settled. This is the LQR gain.');
+    $('aheadNow').textContent = t(n < 8 ? 'The torque is too weak: it soon falls.' : growth > 1 ? 'It catches the tilt, but drives away faster and faster, and will fall.' : n < 350 ? 'It recovers, but K still changes.' : 'K has settled. This is the LQR gain.');
   };
   input('ahead').oninput = () => { show(); player.again(); };
   show();
   return (passed: number) => {
     player.advance(passed);
     drawCart('aheadCart', player.states[player.now], 0.9);
-    const { g, w, h } = canvas('aheadFig'), box: Box = { l: 52, r: w - 12, t: 10, b: h - 44 }, X = (i: number) => box.l + ((box.r - box.l) * i) / SHOWN, Y = (v: number) => box.b - ((box.b - box.t) * (v + 0.1)) / 1.2;
-    axes(g, box, [0, 1, 2, 3, 4, 5, 6].map(t => [X(t / DT), `${t} s`]), [0, 0.5, 1].map(v => [Y(v), `${v * 100}%`]));
-    g.textAlign = 'center'; g.fillText(t('look-ahead time'), (box.l + box.r) / 2, h - 14);
+    const { g, w, h } = canvas('aheadFig'), box: Box = { l: 52, r: w - 12, t: 10, b: h - 44 }, X = (i: number) => box.l + (box.r - box.l) * Math.sqrt(i / SHOWN), Y = (v: number) => box.b - ((box.b - box.t) * (v + 0.1)) / 1.2;
+    axes(g, box, [0, 0.1, 0.44, 1, 2, 4, 6].map(t => [X(t / DT), `${t} s`]), [0, 0.5, 1].map(v => [Y(v), `${v * 100}%`]));
+    g.textAlign = 'center'; g.fillText(t('look-ahead time (spaced as the slider)'), (box.l + box.r) / 2, h - 14);
     final.forEach((end, i) => path(g, { color: COLORS[i] }, all.slice(0, SHOWN).map((K, k): Point => [X(k + 1), Y(K[i] / end)])));
-    g.strokeStyle = WHITE; g.lineWidth = 2; segment(g, [X(max(1, n)), box.t], [X(max(1, n)), box.b]);
+    g.strokeStyle = OTHER; g.lineWidth = 2; g.setLineDash([6, 4]); segment(g, [X(max(1, n)), box.t], [X(max(1, n)), box.b]); g.setLineDash([]);
+    g.font = font(13); g.fillStyle = OTHER; g.textBaseline = 'top'; g.textAlign = X(max(1, n)) > box.r - 90 ? 'right' : 'left';
+    g.fillText(t('look-ahead'), X(max(1, n)) + (g.textAlign === 'right' ? -6 : 6), box.t);
   };
 }
 
 /** Section 6: the cart-pole with the motors off or with feedback, and its four poles on the complex plane, near 1 where they all lie. */
 export function poleFigure() {
-  const LOW = 0.66, HIGH = 1.16, STRETCH = 20, player = replay(1, 0.25);
+  const LOW = 0.66, HIGH = 1.16, STRETCH = 15, player = replay(1, 0.25);
   let shown: [number, number][] = [];
   const show = (on: boolean) => {
     const used = on ? plainGain : [0, 0, 0, 0];
@@ -245,6 +256,7 @@ export function poleFigure() {
     shown = poles(used);
     $('polesOff').setAttribute('aria-pressed', String(!on));
     $('polesOn').setAttribute('aria-pressed', String(on));
+    $('poleTitle').textContent = t(on ? 'Starting from a tilt of 5°, tilt weight 10, at a quarter of the real speed' : 'Starting from a tilt of 5°, motors off, at a quarter of the real speed');
     $('polesNow').textContent = t(on ? 'All four inside the circle: the model returns.' : 'One pole outside the circle: the model falls.');
   };
   $('polesOff').onclick = () => show(false);
@@ -263,27 +275,29 @@ export function poleFigure() {
     // the imaginary axis, stretched, at the left edge
     g.strokeStyle = '#444'; segment(g, [X(LOW + 0.01), 30], [X(LOW + 0.01), h]);
     g.font = font(12); g.fillStyle = '#888'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    for (const v of [-0.004, 0.004]) { segment(g, [X(LOW + 0.01) - 3, Y(v)], [X(LOW + 0.01) + 3, Y(v)]); g.fillText(`${v > 0 ? '+' : '−'}0.004i`, X(LOW + 0.01) + 6, Y(v)); }
-    g.fillText(t('imaginary part ×20'), X(LOW + 0.01) + 6, Y(-0.004) + 18);
+    for (const v of [-0.005, 0.005]) { segment(g, [X(LOW + 0.01) - 3, Y(v)], [X(LOW + 0.01) + 3, Y(v)]); g.fillText(`${v > 0 ? '+' : '−'}0.005i`, X(LOW + 0.01) + 6, Y(v)); }
+    g.fillText(t('imaginary part, drawn 15× taller'), X(LOW + 0.01) + 6, Y(-0.005) + 18);
     g.strokeStyle = '#444'; g.lineWidth = 1; segment(g, [0, cy], [w, cy]);
     path(g, { color: WHITE }, arc, 1.5);
     g.font = font(14); g.fillStyle = WHITE; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(t('unit circle'), X(1) + 6, 38);
     g.font = font(13); g.fillStyle = '#888'; g.textAlign = 'center'; g.textBaseline = 'top';
-    for (const v of [0.7, 0.8, 0.9, 1, 1.1]) { segment(g, [X(v), cy - 4], [X(v), cy + 4]); g.fillText(v.toFixed(1), X(v) + (v === 1 ? 12 : 0), cy + 8); }
+    for (const v of [0.7, 0.8, 0.9, 1, 1.1]) { segment(g, [X(v), cy - 4], [X(v), cy + 4]); g.textAlign = v === 1 ? 'left' : 'center'; g.fillText(v.toFixed(1), X(v) + (v === 1 ? 5 : 0), cy + 8); }
     g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(t('real part'), w - 4, cy - 4);
     const sizes = shown.map(([re, im]) => Math.hypot(re, im)), top = max(...sizes);
     shown.forEach(([re, im], i) => {
       const largest = sizes[i] >= top - 1e-6;
       g.fillStyle = largest ? (top > 1 ? GROWS : SHRINKS) : WHITE;
-      disc(g, [X(re), Y(im)], largest ? 8 : 6);
+      g.strokeStyle = '#111'; g.lineWidth = 2; disc(g, [X(re), Y(im)], largest ? 8 : 6, true);
     });
-    const [re] = shown[sizes.indexOf(top)];
-    g.fillStyle = top > 1 ? GROWS : SHRINKS; g.font = font(18, '700'); g.textAlign = 'center'; g.textBaseline = 'bottom';
-    g.fillText(t(`largest pole ${top.toFixed(2)}`), min(w - 90, max(90, X(re))), cy - 22);
+    // kept on one side of the unit circle, so that its line never crosses the label
+    const name = t(`largest pole ${top.toFixed(top > 1 ? 3 : 2)}`), room = top > 1 ? w - X(1) - 16 : X(1) - 60;
+    g.font = font(18, '700'); g.font = font(min(18, Math.floor((18 * room) / g.measureText(name).width)), '700');
+    g.fillStyle = top > 1 ? GROWS : SHRINKS; g.textAlign = top > 1 ? 'left' : 'right'; g.textBaseline = 'bottom';
+    g.fillText(name, X(1) + (top > 1 ? 12 : -12), cy - 22);
     // two poles that sit on top of each other are named, so that four can be counted
     g.font = font(14); g.textBaseline = 'top'; g.fillStyle = WHITE;
     shown.forEach(([r, i], a) => shown.slice(a + 1).forEach(([s, j]) => {
-      if (Math.hypot(X(r) - X(s), Y(i) - Y(j)) < 12) g.fillText(t('two poles'), min(w - 50, X(r)), cy + 30);
+      if (Math.hypot(X(r) - X(s), Y(i) - Y(j)) < 12) { g.textAlign = 'right'; g.fillText(t('two poles'), X(r) - 12, cy + 30); }
     }));
     g.restore();
     // the whole unit circle, small, with the part shown above marked
