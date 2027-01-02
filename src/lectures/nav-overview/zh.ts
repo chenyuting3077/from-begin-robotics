@@ -35,7 +35,7 @@ addZh({
   "The default behavior tree in short: Navigate, made of ComputePathToPose and FollowPath; an arrow shows that if Navigate fails, the next recovery runs: clear costmaps, spin 90 degrees, wait 5 s, back up 30 cm, each with a small picture; another arrow leads back to Navigate": "預設行為樹的簡圖：導航由 ComputePathToPose 和 FollowPath 組成；一個箭頭表示導航失敗時，執行下一個脫困動作：清除 costmap、原地旋轉 90 度、等待 5 s、後退 30 cm，各配一個小圖示；另一個箭頭回到導航",
   "Way blocked": "路被擋住",
   "Pallet on the goal": "棧板壓在目標上",
-  "BT Navigator plans nothing itself: it asks the servers, and when one fails, it picks what to try next.": "BT Navigator 不規劃任何東西，只請各 server 做事；某個 server 失敗時，再決定下一步試什麼。",
+  "BT Navigator plans nothing itself: it asks the servers, and when one fails, it picks what to try next.": "BT Navigator 不規劃路徑，只請各 server 做事；某個 server 失敗時，再決定下一步試什麼。",
   "A table of nine Nav2 nodes and the states unconfigured, inactive and active. Starting up, each node is configured in the order of the list, then each is activated. Each active node sends a heartbeat. When planner_server crashes, after 4 s without its heartbeat every node is deactivated and cleaned up, the last first": "九個 Nav2 節點和 unconfigured、inactive、active 三個狀態的表。啟動時，依清單順序 configure 每個節點，再依序 activate。每個 active 的節點都送出心跳訊號。planner_server 當機後，4 s 沒有 planner_server 的心跳訊號，所有節點從最後一個開始逐一 deactivate，再逐一 cleanup",
   "Start up": "啟動",
   "A server crashes": "一個 server 當機",
