@@ -6,9 +6,9 @@ export const BODY = WHITE;
 export const PUSH = BLUE;
 /** Where the floor really pushes: the centre of pressure measured from the contact forces. */
 export const FLOOR = YELLOW;
-/** A sole on the floor. */
+/** A sole on the floor; dashed, a foothold of the plan. */
 export const FOOT = GREEN;
 /** A fall. */
 export const OUTSIDE = ORANGE;
-/** A foot in the air, a planned foothold, and the case we compare against. */
+/** A foot in the air, and the case we compare against. */
 export const OTHER = GREY;

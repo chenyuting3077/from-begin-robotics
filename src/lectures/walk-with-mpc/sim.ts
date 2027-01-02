@@ -8,9 +8,6 @@ export const mujoco = () => (engine ??= loadMujoco());
 /** Seconds of a fall shown before the walk starts again. */
 const AFTER_FALL = 1.2;
 
-let paused = false;
-addEventListener('click', e => { if ((e.target as HTMLElement).matches('.panel canvas.pause')) paused = !paused; });
-
 /** A walk with `options` that `advance` moves on by `speed` times the time passed, starting again after `length` seconds, or soon after a fall unless `hold`. The first `skip` seconds are run as fast as the computer can. */
 export function runner(mj: MainModule, options: Options, { speed = 1, length = Infinity, hold = false, skip = 0 } = {}) {
   let walk = createWalk(mj, options), fellAt = 0, owed = 0;
@@ -20,7 +17,6 @@ export function runner(mj: MainModule, options: Options, { speed = 1, length = I
     restart,
     /** Moves the walk on; at most 30 ms of computer time per call, so a slow computer plays slower instead of freezing. */
     advance(passed: number) {
-      if (paused) return;
       owed = walk.time < skip ? Infinity : Math.min(owed + passed * speed, 0.1);
       const step = walk.duck.model.opt.timestep, start = performance.now();
       while (owed >= step && performance.now() - start < 30) {

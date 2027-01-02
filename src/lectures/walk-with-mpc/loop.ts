@@ -64,6 +64,10 @@ export function createWalk(mj: MainModule, { gait = DUCK_GAIT, anchor: moveFeet 
     duck, standError, schedule: s, place, log,
     get time() { return duck.time; },
     get plan() { return plan; },
+    /** Where MPC starts from: its own prediction, moved with the footholds. */
+    get start(): Point { return [model[0], model[1]]; },
+    /** How far the footholds have moved from where the footsteps first put them. */
+    get shift(): Point { return anchor; },
     get fell() { return fell; },
     get ikError() { return ikError; },
     cost,
@@ -105,7 +109,7 @@ export function createWalk(mj: MainModule, { gait = DUCK_GAIT, anchor: moveFeet 
       duck.step(asked);
       cost.physics += clock() - t0;
       ticks++;
-      const { at } = duck.com(), { on, other } = duck.contacts(), tilt = duck.tilt();
+      const { at } = duck.com(), { on } = duck.contacts(), tilt = duck.tilt();
       if (ticks % 5 === 0) {
         const knee = duck.JOINTS.indexOf('right_knee');
         log.push({
@@ -114,7 +118,7 @@ export function createWalk(mj: MainModule, { gait = DUCK_GAIT, anchor: moveFeet 
           knee: [asked[knee], duck.data.qpos[duck.qadr[knee]], duck.data.actuator_force[knee]],
         });
       }
-      if (tilt > Math.PI / 6 || other || at[2] < 0.65 * gait.height) fell = duck.time.toFixed(2);
+      if (tilt > Math.PI / 6 || at[2] < 0.65 * gait.height) fell = duck.time.toFixed(2);
     },
   };
 }

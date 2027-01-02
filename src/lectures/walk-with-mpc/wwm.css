@@ -4,14 +4,16 @@
 .view .hint{position:absolute;right:14px;bottom:10px;font-size:13px;color:var(--mute);z-index:1;pointer-events:none}
 .view .msg{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;color:var(--mute)}
 #goalView,#gaitView,#allView{min-height:260px}
-.flow.loop{flex:none;width:100%;max-height:200px}
+.flow.loop{flex:none;width:100%;max-height:220px}
 .flow.loop text.name{font-weight:700}
 .flow.loop rect{fill:#1c1c1c;stroke:#555}
-.flow.loop text{font-size:15px;text-anchor:middle;fill:#fff}
-.flow.loop text.rate{font-size:12px;fill:var(--mute)}
+.flow.loop text{font-size:16px;text-anchor:middle;fill:#fff}
+.flow.loop text.rate{font-size:13px;fill:var(--mute)}
 .flow.loop .badge{fill:var(--g);stroke:none}
 .flow.loop .badgeText{font-size:13px;font-weight:700;fill:#000}
 .flow.loop path{fill:none;stroke:#fff;stroke-width:2;marker-end:url(#loopHead)}
 #pushLane{min-height:260px}
 #ikPlanned,#ikMeasured{min-height:150px}
 #feedTop{min-height:220px}
+.panel p.keys{margin:0;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+#gaitKnee{min-height:130px}

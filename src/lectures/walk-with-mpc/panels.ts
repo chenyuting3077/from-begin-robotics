@@ -1,7 +1,7 @@
 /** The figures of the six sections, each running its walks in MuJoCo as the reader watches. */
 import type { MainModule } from '@mujoco/mujoco';
 import { canvas, disc, font, path, segment } from '../../lib/canvas';
-import { $, input } from '../../lib/dom';
+import { $ } from '../../lib/dom';
 import { label, named } from '../../lib/figure';
 import { signed } from '../../lib/format';
 import { t as tr } from '../../lib/i18n';
@@ -64,19 +64,33 @@ export function gaitFigure(mj: MainModule) {
     if (runs[1].walk.time < 0.05 && runs[0].walk.time > 1) runs[0].restart();
     if (runs[0].walk.time < 0.05 && runs[1].walk.time > 1) runs[1].restart();
     ready?.draw();
+    knee('gaitKnee', runs);
     $('gaitNow').textContent = runs.map((r, i) => `${tr(i ? 'This lecture' : `Lecture ${FIVE}`)}: ${r.walk.fell ? tr(`fell at ${r.walk.fell} s`) : tr(`walking, ${r.walk.time.toFixed(1)} s`)}`).join(' · ');
   };
 }
 
+/** The right knee of both walks over the last 1.5 s: the angle IK asks for, dashed, and the angle the motor reaches. */
+function knee(id: string, runs: Run[]) {
+  const { g, w, h } = canvas(id), box = { l: 48, r: w - 14, t: 14, b: h - 30 }, span = 1.5, lo = 40, hi = 100;
+  const X = (t: number, end: number) => box.r - ((box.r - box.l) * (end - t)) / span, Y = (d: number) => box.b - ((box.b - box.t) * (d - lo)) / (hi - lo);
+  g.lineWidth = 1; g.strokeStyle = '#262626'; g.fillStyle = '#a3a3a3'; g.font = font(12); g.textAlign = 'right'; g.textBaseline = 'middle';
+  [40, 60, 80, 100].forEach(d => { segment(g, [box.l, Y(d)], [box.r, Y(d)]); g.fillText(`${d}°`, box.l - 8, Y(d)); });
+  g.fillText(tr('right knee, the last 1.5 s'), box.r, box.b + 18);
+  runs.forEach((r, i) => {
+    const log = r.walk.log, end = log.at(-1)?.t ?? 0, shown = log.filter(q => q.t > end - span), color = i ? BODY : OTHER;
+    [0, 1].forEach(j => path(g, { color, implicit: j === 0 }, shown.map(q => [X(q.t, end), Y(max(lo, min(hi, q.knee[j] * 180 / PI)))] as Pt), j ? 2.5 : 2));
+  });
+}
+
 /** A sole from above: its middle, its heading, filled when on the floor. */
-function sole(g: Ctx, X: (v: number) => number, Y: (v: number) => number, k: number, [x, y]: Point, yaw: number, style: 'on' | 'air' | 'print' | 'plan') {
+function sole(g: Ctx, X: (v: number) => number, Y: (v: number) => number, k: number, [x, y]: Point, yaw: number, style: 'on' | 'air' | 'print' | 'plan' | 'old') {
   g.save(); g.translate(X(x), Y(y)); g.rotate(-yaw);
   const s = (X(1) - X(0)), w = s * SOLE.length, h = s * SOLE.width;
   g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 3);
   if (style === 'on') { g.fillStyle = FOOT; g.fill(); }
   else if (style === 'air') { g.strokeStyle = OTHER; g.lineWidth = 1.5; g.stroke(); }
   else if (style === 'print') { g.strokeStyle = 'rgba(118,185,0,.5)'; g.lineWidth = 1; g.stroke(); }
-  else { g.strokeStyle = OTHER; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]); }
+  else { g.strokeStyle = style === 'plan' ? FOOT : OTHER; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]); }
   // a tick at the toe shows the heading
   if (style === 'on' || style === 'air') { g.strokeStyle = style === 'on' ? '#111' : OTHER; g.lineWidth = 2; segment(g, [w / 2 - 6, 0], [w / 2 + 2, 0]); }
   g.restore();
@@ -109,7 +123,7 @@ function top(id: string, r: Run, prints: [Point, number][], { plan = false, note
   }
   label(g, `t = ${r.walk.time.toFixed(2)} s`, [10, 14], OTHER, 'left');
   if (note) label(g, note, [10, h - 12], OTHER, 'left');
-  return { g, w, h, X, Y };
+  return { g, w, h, X, Y, last };
 }
 
 /** Records where each sole lands, for the footprints. */
@@ -136,7 +150,7 @@ export function ikFigure(mj: MainModule) {
     if (runs[1].walk.time < 0.03 && runs[0].walk.time > 1) runs[0].restart();
     ['ikPlanned', 'ikMeasured'].forEach((id, i) => {
       const r = runs[i], d = r.walk.duck, R = d.data.xmat, heading = Math.atan2(R[9 + 3], R[9]) * 180 / PI;
-      top(id, r, prints[i](), { note: `heading of the trunk ${signed(Math.round(heading) || 0)}°` });
+      top(id, r, prints[i](), { plan: true, note: `heading of the trunk ${signed(Math.round(heading) || 0)}°` });
     });
   };
 }
@@ -144,15 +158,26 @@ export function ikFigure(mj: MainModule) {
 /** The side-to-side position against time, for the last `span` seconds of a log. */
 function lane(id: string, log: Sample[], span: number) {
   const { g, w, h } = canvas(id), box = { l: 48, r: w - 14, t: 56, b: h - 34 }, end = log.at(-1)?.t ?? 0, from = end - span;
-  const lo = -0.14, hi = 0.14, X = (t: number) => box.l + ((box.r - box.l) * (t - from)) / span, Y = (y: number) => box.b - ((box.b - box.t) * (y - lo)) / (hi - lo);
+  const lo = -0.12, hi = 0.12, X = (t: number) => box.l + ((box.r - box.l) * (t - from)) / span, Y = (y: number) => box.b - ((box.b - box.t) * (y - lo)) / (hi - lo);
   g.lineWidth = 1; g.strokeStyle = '#262626'; g.fillStyle = '#a3a3a3'; g.font = font(12); g.textAlign = 'right'; g.textBaseline = 'middle';
   [-0.1, -0.05, 0, 0.05, 0.1].forEach(y => { segment(g, [box.l, Y(y)], [box.r, Y(y)]); g.fillText(signed(100 * y), box.l - 8, Y(y)); });
   g.save(); g.translate(12, (box.t + box.b) / 2); g.rotate(-PI / 2); g.textAlign = 'center'; g.fillText(tr('← right   side (cm)   left →'), 0, 0); g.restore();
   g.textAlign = 'right'; g.fillText(tr('the last 1.2 s; now is the right edge'), box.r, box.b + 20);
   const shown = log.filter(s => s.t >= from);
-  // the soles on the floor, as measured: one band per sole, as wide as the sole
+  // the soles on the floor, as measured: one band per stay on the floor, as wide as the sole
   g.fillStyle = 'rgba(118,185,0,.28)';
-  shown.forEach((s, i) => { const x0 = X(s.t), x1 = X(shown[i + 1]?.t ?? s.t); s.on.forEach((on, k) => { if (on) g.fillRect(x0, Y(s.soles[k][1] + SOLE.width / 2), x1 - x0 + 0.5, Y(s.soles[k][1] - SOLE.width / 2) - Y(s.soles[k][1] + SOLE.width / 2)); }); });
+  [0, 1].forEach(k => {
+    let run: Sample[] = [];
+    const band = () => { if (run.length > 1) { g.beginPath(); run.forEach(q => g.lineTo(X(q.t), Y(q.soles[k][1] + SOLE.width / 2))); [...run].reverse().forEach(q => g.lineTo(X(q.t), Y(q.soles[k][1] - SOLE.width / 2))); g.fill(); } run = []; };
+    shown.forEach(q => { if (q.on[k]) run.push(q); else band(); });
+    band();
+  });
+  // the strip of each planned foothold where MPC may put p
+  const strips = new Map<string, [number, number, number]>();
+  shown.forEach(q => q.feet.forEach(f => { const key = f.map(v => v.toFixed(3)).join(), had = strips.get(key); strips.set(key, [had ? had[0] : q.t, q.t, f[1]]); }));
+  g.strokeStyle = FOOT; g.lineWidth = 1.2; g.setLineDash([4, 3]);
+  strips.forEach(([t0, t1, y]) => g.strokeRect(X(t0), Y(y + DUCK_GAIT.foot.width / 2), X(t1) - X(t0), Y(y - DUCK_GAIT.foot.width / 2) - Y(y + DUCK_GAIT.foot.width / 2)));
+  g.setLineDash([]);
   const line = (f: (s: Sample) => number, color: string, dashed = false, width = 2) => path(g, { color, implicit: dashed }, shown.filter(s => isFinite(f(s))).map(s => [X(s.t), Y(max(lo, min(hi, f(s))))] as Pt), width);
   line(s => s.zmp[1], PUSH, false, 2.5);
   line(s => s.cop[1], FLOOR, false, 2);
@@ -178,7 +203,7 @@ export function pushFigure(mj: MainModule) {
   return (passed: number) => {
     run.advance(passed);
     const { g, box } = lane('pushLane', run.walk.log, 1.2);
-    laneKey(g, box.l + 4, 12, [['planned', 'p', PUSH, false], ['centre of pressure', '', FLOOR, false]]);
+    laneKey(g, box.l + 4, 12, [['planned ZMP', 'p', PUSH, false], ['CoP', '', FLOOR, false]]);
     laneKey(g, box.l + 4, 34, [['planned', 'c', BODY, true], ['measured', 'c', BODY, false]]);
   };
 }
@@ -194,9 +219,27 @@ export function feedFigure(mj: MainModule) {
   return (passed: number) => {
     const r = runs[pick];
     r.advance(passed);
-    const p = prints[pick]();
-    top('feedTop', r, p, { plan: true });
+    const { g, X, Y, last } = top('feedTop', r, prints[pick](), { plan: true }), w = r.walk, [dx, dy] = w.shift;
+    if (!last) return;
+    // where the footholds would be had they never moved, and the shift d to where they are
+    if (pick === 0 && Math.hypot(dx, dy) > 0.005) last.feet.forEach(f => {
+      sole(g, X, Y, 0, [f[0] - dx, f[1] - dy], 0, 'old');
+      arrow(g, [X(f[0] - dx), Y(f[1] - dy)], [X(f[0]), Y(f[1])], FOOT);
+      named(g, '', 'd', [X(f[0] - dx / 2), Y(f[1] - dy / 2) - (X(SOLE.width) - X(0)) / 2 - 12], FOOT);
+    });
+    const st: Pt = [X(w.start[0]), Y(w.start[1])];
+    g.strokeStyle = BODY; g.lineWidth = 2; g.beginPath(); g.arc(st[0], st[1], 7, 0, 2 * PI); g.stroke();
+    label(g, `d = ${signed(Math.round(dx * 100) || 0)} cm`, [10, 34], FOOT, 'left');
   };
+}
+
+/** An arrow from `a` to `b`. */
+function arrow(g: Ctx, a: Pt, b: Pt, color: string) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  const head = () => { g.beginPath(); g.moveTo(...b); g.lineTo(b[0] - 9 * u[0] - 5 * u[1], b[1] - 9 * u[1] + 5 * u[0]); g.lineTo(b[0] - 9 * u[0] + 5 * u[1], b[1] - 9 * u[1] - 5 * u[0]); g.closePath(); };
+  // outlined in black, since the head ends on a green sole
+  g.strokeStyle = '#000'; g.lineWidth = 5; segment(g, a, b); head(); g.stroke();
+  g.strokeStyle = g.fillStyle = color; g.lineWidth = 2; segment(g, a, b); head(); g.fill();
 }
 
 /** Section 6: the whole loop, with what each part costs the computer, and a shove. */
@@ -204,14 +247,15 @@ export function allFigure(mj: MainModule) {
   const run = runner(mj, {});
   let ready: Awaited<ReturnType<typeof ducks>> | undefined;
   ducks('allView', [run]).then(s => { ready = s; $('allMsg').remove(); });
-  $('shove').addEventListener('click', () => run.walk.shove(+input('strength').value / 10));
-  const show = () => { $('strengthv').textContent = `${(+input('strength').value / 10).toFixed(1)} N`; };
-  input('strength').addEventListener('input', show); show();
+  let said = '', until = 0;
+  ([['shove2', 2], ['shove6', 6]] as const).forEach(([id, n]) => $(id).addEventListener('click', () => { run.walk.shove(n); said = tr(`shoved with ${n} N for 0.1 s`); until = run.walk.time + 1.5; }));
   return (passed: number) => {
     run.advance(passed);
     ready?.draw();
     const w = run.walk, { mpc, ik, physics } = w.cost, s = max(w.time, 1e-3), total = (mpc + ik + physics) / 1000;
-    $('allNow').textContent = w.time < 1 ? '' : tr(`Per simulated second: MPC ${(mpc / s).toFixed(0)} ms, IK ${(ik / s).toFixed(0)} ms, physics ${(physics / s).toFixed(0)} ms, so ${(s / max(total, 1e-6)).toFixed(1)} times faster than real time`);
+    const cost = w.time < 1 ? '' : tr(`Computer time per simulated second: MPC ${(mpc / s).toFixed(0)} ms, IK ${(ik / s).toFixed(0)} ms, physics ${(physics / s).toFixed(0)} ms; the computer could run ${(s / max(total, 1e-6)).toFixed(1)} times real time`);
+    if (w.time > until || w.time < 0.1) said = '';
+    $('allNow').textContent = w.fell ? tr(`fell at ${w.fell} s`) : said || cost;
   };
 }
 

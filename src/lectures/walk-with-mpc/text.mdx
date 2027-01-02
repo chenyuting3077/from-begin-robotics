@@ -5,39 +5,51 @@ import Section from '../../components/Section.astro';
 
 ## 1. The goal
 
-<L to="mpc" cap /> controlled a point: MPC chose the zero moment point (ZMP) $p$, and the linear inverted pendulum moved the body. The Open Duck is not a point. It has 14 joints, each turned by a **position motor**, the PD of <L to="model-and-pd" /> built into the servo, which is given an angle and has a torque limit. Its soles touch the floor at a few contact points, and nothing holds them there. This lecture connects the pieces of <L to="walking" />, <L to="reference-motion" /> and <L to="mpc" /> into one loop, and the duck walks with it on its own motors.
+<L to="mpc" cap /> controlled a point: model predictive control (MPC) chose the zero moment point (ZMP) $p$, and the linear inverted pendulum moved the body. It ended with a promise: put this controller on the Open Duck, turning $p$ into joint motions and measuring the body. This lecture keeps the first half. The second half, in the form of <L to="mpc" />, makes the robot fall; section 5 shows what is measured instead.
+
+The Open Duck Mini V2 is not a point. It has 14 joints (the two antennas are left out), each turned by a **position motor**: the proportional-derivative (PD) control of <L to="model-and-pd" /> built into the servo, which is given an angle and has a torque limit of 3.23 Nm. Its soles touch the ground at a few contact points, and only friction holds them there. This lecture connects the pieces of <L to="walking" />, <L to="reference-motion" /> and <L to="mpc" /> into one loop, and the duck walks with it on its own motors.
 
 The loop, in the lower figure:
 
-1. **Footsteps**: where and when each foot lands, as in <L to="walking" />.
-2. **MPC**: every 20 ms, the MPC of <L to="mpc" /> plans the path of the centre of mass $c$ for the next 0.5 s.
-3. **IK**: every 10 ms, the inverse kinematics of <L to="reference-motion" /> turns that path and the paths of the feet into 14 joint angles.
+1. **Footsteps**: where and when each foot lands, as in <L to="walking" />. The place where a foot is planned to land is its **foothold**.
+2. **MPC**: every 20 ms, the MPC of <L to="mpc" /> plans $p$ and the path of the centre of mass $c$ for the next 0.5 s. The loop uses the path of $c$, not $p$: the robot cannot be told where the ground pushes (section 4).
+3. **IK**: every 10 ms, the inverse kinematics (IK) of <L to="reference-motion" /> reads the planned $c$ for that moment and the paths of the feet, and turns them into 14 joint angles. Between two MPC plans, IK keeps reading the same plan further along.
 4. **Position motors**: every 2 ms, each motor drives its joint toward its angle.
 5. **MuJoCo**: every 2 ms, the physics moves the robot, with contact and friction.
-6. **Measure the feet**: where each foot really is on the floor goes back to the footsteps and to IK.
+6. **Measure the feet**: where each foot really is on the ground goes back to the footsteps and to IK.
 
-The upper figure is this loop, running in your browser: MuJoCo, IK and MPC are all computed as you watch, nothing is recorded. Each green number is the section that explains the block.
+The upper figure is this loop, running in your browser: MuJoCo, IK and MPC are all computed as you watch, nothing is recorded.
 
-The pieces were built for a point, and four things change on the robot. The gait of <L to="walking" /> must be slower (section 2). IK must know where the foot on the floor really is (section 3). MPC's ZMP is no longer a command (section 4). And the measurement that keeps the robot walking is where its feet land, not where its body is (section 5). Section 6 runs the whole loop and shoves it.
+The pieces were built for a point, and four things change on the robot:
+
+1. The gait of <L to="walking" /> falls; this lecture uses another one (section 2).
+2. IK must know where the foot on the ground really is (section 3).
+3. MPC's ZMP is no longer a command; MPC's path of $c$ is (section 4).
+4. The measurement that keeps the robot walking is where its feet land, not where its body is (section 5).
+
+Section 6 runs the whole loop and shoves it.
 
 </Section>
 
 <Section step={2}>
 
-## 2. A gait the motors can follow
+## 2. A gait that walks
 
-The gait of <L to="walking" /> was planned for a point: each foot carries alone for 0.17 s, both feet carry for 0.034 s, and the free foot rises 4 cm. On the duck, with the same loop, it falls within about 1.3 s. The gait of this lecture walks at almost the same speed, 0.1 m/s:
+A few words for the gait. The foot that carries the robot is the **stance foot**; the other one, moving to its next foothold, is the **swing foot**. In **single support** one foot carries the robot, for a time $T_s$; in **double support** both do, for $T_d$. Each step moves the foothold forward by the **step length** $L$, and the swing foot rises by the **lift** $H$. The planned speed is $L/(T_s + T_d)$.
 
-- the free foot rises 2 cm instead of 4 cm
-- each foot carries alone for 0.2 s, and both for 0.08 s
-- the feet are 18 cm apart instead of 16 cm, and each step is 3 cm instead of 2 cm
+The gait of <L to="walking" /> was planned for a point: $T_s$ = 0.17 s, $T_d$ = 0.034 s, $H$ = 4 cm, $L$ = 2 cm, feet 16 cm apart, so 0.098 m/s. On the duck, with the same loop, it falls within about 1.3 s. The gait of this lecture plans 0.107 m/s, almost the same:
 
-We ran all 16 ways of mixing the old and the new values of the four changes, for 30 s each. Every mix with the 4 cm rise falls within 2.2 s. With the 2 cm rise and the old timing, the robot does not fall at once, but it walks in place: each foot lands about 3.5 cm behind its foothold, a whole step, so the plan never gets ahead. With the new timing, 3 cm steps and feet 16 cm apart, the robot turns and falls after about 7 s. Only the mix of all four new values walks steadily.
+- $H$ = 2 cm instead of 4 cm
+- $T_s$ = 0.2 s and $T_d$ = 0.08 s
+- feet 18 cm apart instead of 16 cm
+- $L$ = 3 cm instead of 2 cm
 
-Neither failure comes from the torque limit: with the limit raised from 3.23 Nm to 100 Nm, the gait of <L to="walking" /> still falls, and the old timing still walks in place. What causes them, we have not measured. Two guesses:
+We ran all 16 ways of mixing the old and the new values of these four changes, for 30 s each. Every mix with $H$ = 4 cm falls within 2.2 s. With $H$ = 2 cm and everything else as in <L to="walking" />, the robot does not fall at once, but it walks in place: the swing knee bends only about half as far as IK asks (21° instead of 39°), the foot lands about 3.5 cm behind its foothold, more than a whole 2 cm step, and since the footholds move to where the feet land (section 5), the plan never gets ahead. The new timing with $L$ = 2 cm also walks in place, for a reason we have not measured. The new timing with $L$ = 3 cm and feet 16 cm apart turns and falls after about 7 s. Only the mix of all four new values walks steadily: 0.096 m/s over 60 s.
 
-- The legs are 0.83 kg of the robot's 2.06 kg, but the pendulum of <L to="walking" /> has all the mass in one point at a fixed height. Lifting a leg 4 cm moves a large part of the mass that the model does not know about. To check, make the legs lighter in the model, solve the standing pose again, and see whether the 4 cm rise then walks.
-- The motors lag their targets: the measured knee angle follows the one IK asks for about 40 to 50 ms later, a quarter of 0.17 s. With the old timing the swing knee also moves only about half as far as IK asks. To check, plan the swing from the measured foot and see whether the landing error shrinks.
+The torque limit is not the cause: with the limit raised from 3.23 Nm to 100 Nm, the gait of <L to="walking" /> still falls, and the old timing with $H$ = 2 cm still walks in place. What causes the failures, we have not measured. Two guesses:
+
+- The knees lag. The lower figure shows the right knee: the angle it reaches follows the angle IK asks for about 40 ms later, close to the time constant of the motor, its damping over its stiffness, 3/60 s = 50 ms. With $T_s$ = 0.17 s, that is a quarter of the swing. Against this guess: with the stiffness raised from 60 to 200 Nm/rad, which shortens the lag, the gait of <L to="walking" /> still falls. To check, send IK's angles to the motors 40 ms early and see whether the old gait walks.
+- The pendulum misses what the legs do. IK knows where the whole robot's centre of mass is, but the pendulum that MPC plans with keeps it at a fixed height and has no angular momentum. A leg lifted 4 cm and swung fast adds both. To check, compute with MuJoCo's inverse dynamics (`mj_inverse`, the forces that a given motion needs) where the ground must push for the planned motion of the whole robot, and compare it with the pendulum's $p$ for both gaits.
 
 </Section>
 
@@ -47,30 +59,30 @@ Neither failure comes from the torque limit: with the limit raised from 3.23 Nm 
 
 IK turns the plan into joint angles. <L to="reference-motion" cap /> did this ahead of time, for a plan that never changes, and recorded the result as the reference motion. Here MPC plans again every 20 ms, so IK runs in the loop, every 10 ms, with the goals of <L to="reference-motion" />:
 
-- **Feet**: each foot at its place on the footstep plan or on its swing path, with the sole flat and pointing forward
+- **Feet**: each foot at its foothold or on its swing path, with the sole flat and pointing forward
 - **Centre of mass**: on the path that MPC planned, at a height of 0.2 m
-- **Trunk**: upright
+- **Trunk**: upright and facing forward
 - **Head**: all four joints at zero
 
-With $e_i$ the error and $J_i$ the Jacobian of goal $i$, and $w_i$ its weight, one step of IK is the damped least squares of <L to="reference-motion" />:
+With $e_i$ the error, $J_i$ the Jacobian and $w_i$ the weight of goal $i$, one iteration of IK is the damped least squares of <L to="reference-motion" />, with the rows of each goal scaled by its weight:
 
 $$
-\Big(\sum_i w_i J_i^T J_i + \lambda^2 I\Big)\, \Delta q = \sum_i w_i J_i^T e_i
+\Big(\sum_i w_i^2 J_i^T J_i + \lambda^2 I\Big)\, \Delta q = \sum_i w_i^2 J_i^T e_i
 $$
 
-What is new is $q$. It holds the 14 joint angles and also the **floating base**: the position and the orientation of the trunk in the world, 6 more numbers that no motor sets. IK needs them, because the goals are places in the world. But only the 14 joint angles are sent to the motors; where the trunk then ends up depends on where the feet are on the floor.
+What is new is $q$. It holds the 14 joint angles and also the **floating base**: the position and the orientation of the trunk in the world. It is 7 numbers in MuJoCo (a position and a quaternion) but only 6 in $\Delta q$, a move and a turn. No motor sets the base. IK needs it, because the goals are places in the world. But only the 14 joint angles are sent to the motors; where the trunk then ends up depends on where the feet are on the ground.
 
-So IK must start from the robot as it is. Each step starts from the measured pose, base included, and the foot on the floor gets its measured place and heading as its goal, not the foothold of the plan. The figure compares the two:
+So IK must start from the robot as it is. Each call starts from the measured pose, base included, and the stance foot gets its measured place and heading as its goal, not its foothold. The figure compares the two:
 
-- **Told the foothold of the plan**: the foot never lands exactly on its foothold. IK moves the floating base to put the foot on the foothold, and sends the joint angles for that. On the real robot the foot cannot move, so those angles drag and twist it over the floor. Over the first 6 s, the foot on the floor slides by 15 mm and turns by 12° in each step, on average; the trunk turns, and the robot falls.
-- **Told where the foot really is**: IK leaves that foot alone and moves the rest of the robot. The foot on the floor slides by 4 mm and turns by 3° in each step, and the robot walks straight.
+- **Told the foothold**: the stance foot never stands exactly on its foothold. IK moves the floating base to put the foot there, and sends the joint angles for that. In MuJoCo the foot does not go to the foothold, since friction holds it, so those angles drag and twist it over the ground. Over the first 6 s, the stance foot slides by 15 mm and turns by 12° in each step, on average. The heading of the trunk, the direction it faces, turns away from forward, and the robot falls after about 6 s.
+- **Told where the foot really is**: IK leaves that foot alone and moves the rest of the robot. The stance foot slides by 4.5 mm and turns by 3° in each step, and the robot walks straight.
 
 The base pose comes from MuJoCo here. A real robot must estimate it, from its inertial measurement unit and its joint angles.
 
 <details>
 <summary>The IK on this page</summary>
 
-The weights are those of the original course: 30 for the position of each foot and of the centre of mass, 2 for the turn of each sole, 3 for the trunk, 2 for the head joints, with the damping $\lambda = 0.02$. The turn of each sole about the forward axis, its roll, gets only 0.2, because the leg has no joint that rolls the foot: with both soles held flat, the body could not move sideways while both feet are down. Each step is limited to 0.1 rad per joint, and each call does at most 12 steps, starting from the measured pose. The Jacobians come from MuJoCo (`mj_jacSite`, `mj_jacSubtreeCom`, `mj_jacBody`).
+The weights are those of the original course: 30 for the position of each foot and of the centre of mass, 2 for the turn of each sole, 3 for the trunk, 2 for the head joints, with the damping $\lambda = 0.02$. The turn of each sole about the forward axis, its roll, gets 0.2, as in the original course; with 2 instead, the robot falls after 13.6 s. Each iteration moves each joint and each coordinate of the base by at most 0.1 (rad or m), and each call does at most 12 iterations. The Jacobians come from MuJoCo (`mj_jacSite`, `mj_jacSubtreeCom`, `mj_jacBody`). IK reads the plan 20 ms ahead of the moment it runs for, one MPC period; section 4 measures the lag of the body against this target.
 
 </details>
 
@@ -80,19 +92,21 @@ The weights are those of the original course: 30 for the position of each foot a
 
 ## 4. The ZMP is a plan, not a command
 
-In <L to="mpc" />, $p$ was the input: MPC chose it, and the model moved the body. The duck cannot set $p$. Its motors set angles, and where the floor pushes follows from how the robot moves. So the loop sends MPC's plan of the body instead: IK puts the centre of mass on the path $c$ that MPC planned, and the motors make the body follow it.
+In <L to="mpc" />, $p$ was the input: MPC chose it, and the model moved the body. The duck cannot set $p$. Its motors set angles, and where the ground pushes follows from how the robot moves. So the loop sends MPC's plan of the body instead: IK puts the centre of mass on the path $c$ that MPC planned, and the motors make the body follow it.
 
-Where the floor really pushes is the **centre of pressure** (CoP) of <L to="walking" />, which is the ZMP on flat ground. MuJoCo gives the force $f_i$ that presses each contact point $r_i$ into the floor, so the CoP can be measured as their weighted average:
+Where the ground really pushes is the **centre of pressure** (CoP) of <L to="walking" />, which is the ZMP on flat ground. MuJoCo gives the force $f_i$ that presses each contact point, at the place $a_i$, into the ground, so the CoP can be measured as their weighted average:
 
 $$
-p_{\text{CoP}} = \frac{\sum_i f_i\, r_i}{\sum_i f_i}
+p_{\text{CoP}} = \frac{\sum_i f_i\, a_i}{\sum_i f_i}
 $$
 
-The figure follows the walk side to side, once it has settled. The measured $c$ follows the planned path about 0.12 s late, and swings a little wider. The planned ZMP lies on the inner part of the foot on the floor, where MPC's constraints allow it. The measured CoP does not follow it: while one foot carries, it sits at the outer edge of that foot, about 4 cm away.
+The figure follows the walk side to side, once it has settled. The measured $c$ follows the target that IK is given about 0.12 s late, and swings wider: from 4.1 cm right to 2.6 cm left, where the plan swings from 3.3 cm right to 1.7 cm left. The planned ZMP lies at the inner edge of the strip of each foothold where MPC may put it (dashed green). MPC weighs how far $c$ strays from its reference against how far $p$ moves, and with the weights of <L to="mpc" /> a small sway wins; a small sway needs $p$ close to the middle between the feet, so $p$ stops at the inner edge. When the plan moves on to the next foothold, $p$ jumps there, even if the real foot has not landed yet.
 
-So the walk works without the planned ZMP. The body follows its path because the motors are stiff, and the floor pushes wherever that motion needs, as long as that is inside the sole. At the outer edge, the CoP is as far out as the sole allows; further out, the foot would roll onto its edge. MPC's constraints still matter: they make MPC choose a path of $c$ that a push inside the feet can carry in the model. On the robot that push lands elsewhere, and there is little margin left.
+The measured CoP does not follow the planned ZMP. In single support it sits at the outer edge of the stance foot, about 4 cm away, because the sole tilts onto that edge: in 82% of the single support samples, only the two outer corners of the sole touch the ground, and the sole is tilted by 6.7° on average. The pendulum says why the push is so far out: $p = c - \ddot{c}/\omega^2$, with $\omega^2 = g/h$. A body that swings wider than planned turns around with a larger $\ddot{c}$, which needs $p$ further out. Computed from the measured $c$, this gives 7 to 9 cm from the middle of the robot, beyond the planned 6 cm and close to the measured 10 cm.
 
-Why the floor pushes at the outer edge, we have not established. The body is late: when the plan already moves it toward the next foot, the real body is still moving outward, and turning it around takes a push further out. Our guess is that the lateness comes from the motors, which lag by 40 to 50 ms at the knee (section 2). Sending IK the planned $c$ 60 ms ahead moved the average CoP only 0.4 cm inward, so the motors are not the whole story. To check further, compute the CoP that the planned motion needs with the whole robot, with MuJoCo's inverse dynamics, and compare it with the pendulum's.
+So the walk works without the planned ZMP. The body follows its path, late, and the ground pushes wherever that motion needs, as long as that is inside the sole. At the outer edge there is no margin left: the sole already stands on that edge. MPC's constraints still matter: they make MPC choose a path of $c$ that a push inside the feet can carry, in the model.
+
+Why the body swings wider and later than planned, we have not established. Our guess is the motors, which lag by about 40 ms at the knee (section 2). Sending IK the planned $c$ 60 ms earlier moved the average CoP from 1.3 cm to 0.9 cm outward of the middle of the sole; 120 ms earlier made the robot fall, unless the feet were also sent 40 ms earlier. So the lag explains part of it. To check the rest, compare the CoP that the planned motion of the whole robot needs, computed with `mj_inverse`, with the measured one.
 
 </Section>
 
@@ -100,22 +114,28 @@ Why the floor pushes at the outer edge, we have not established. The body is lat
 
 ## 5. Measure the feet, not the body
 
-<L to="mpc" cap /> measured the body every 20 ms and made a new plan from it, because the body never follows a plan exactly. On the duck this fails. Press **Measured body**: each plan starts from the measured position and speed of the centre of mass, and the robot falls within 2 s. Starting from the measured position alone, with the planned speed, it falls a little later.
+No plan is followed exactly, so something must correct the errors. <L to="mpc" cap /> measured the body every 20 ms and made a new plan from it. On the duck this fails. Press **Measured body**: each plan starts from the measured position and speed of the centre of mass, and the robot falls within 2 s. Starting from the measured position alone, with the planned speed, it falls after about 2.1 s.
 
-Here MPC starts each plan from its own prediction: the state that the last plan predicted for now. What it measures is the feet. When a foot lands, the foothold of the plan moves to where that foot really is, and so do all later footholds and the planned body:
+Here two things correct the errors instead. The motors hold the body on its planned path. And MPC starts each plan from its own prediction, the state that the last plan predicted for now, while what it measures is the feet. When single support begins, the foothold of the stance foot moves to where that foot really is, and so do all later footholds and the state MPC starts from:
 
 $$
-d = s_k - \bar{s}_k, \qquad \bar{s}_j \leftarrow \bar{s}_j + d \;\; (j \ge k), \qquad c \leftarrow c + d
+\begin{aligned}
+d &= s_k - \bar{s}_k \\
+\bar{s}_j &\leftarrow \bar{s}_j + d \quad (j \ge k) \\
+\hat{c} &\leftarrow \hat{c} + d
+\end{aligned}
 $$
 
-- $s_k$: the middle of the sole that lands, measured, for the footstep $k$
-- $\bar{s}_j$: the foothold of footstep $j$ on the plan
+- $s_k$: the middle of the sole of footstep $k$, measured
+- $\bar{s}_j$: the foothold of footstep $j$
 - $d$: how far the foot landed from its foothold, forward and side to side
-- $c$: the position in the state that MPC starts from
+- $\hat{c}$: the position in the state MPC starts from (the hollow circle in the figure)
 
-The next plan then starts with the new footholds, and the rest of the plan follows: MPC still plans again every 20 ms, but what changes its plans is where the feet land. Press **Fixed footholds**: the footholds stay where <L to="walking" /> put them, the feet soon miss them, and the robot falls within 1.5 s.
+The start moves with the footholds because MPC plans the body between the footholds: if the footholds moved and the start did not, the first target would jump by $d$. The next plan starts with the new footholds, and the rest follows: MPC still plans again every 20 ms, but what changes its plans is where the feet land. In the figure, the arrows show the shift added up over all steps: after 10 s the footholds are 16 cm behind where the footsteps first put them (grey). The robot walks 0.096 m/s instead of the planned 0.107 m/s, and the footholds move back to stay under its feet.
 
-Why the measured body fails, we have only observed in part. Side to side, the measured position of $c$ differs from the state MPC starts from by 2 cm (root mean square), but the measured speed differs by 23 cm/s, more than the planned sway speed itself, 19 cm/s. Our guess: the motors are stiff and hold the body on the planned path. A plan that starts where the body is puts its first target there, so the motors stop pulling the body back to the path, and the error is never corrected. To check, shove the robot and compare, in both versions, the target sent to IK with the measured $c$.
+Press **Fixed footholds**: the footholds stay where <L to="walking" /> put them. The first steps land several centimetres short, the plan keeps putting $p$ on footholds where no foot stands, and the robot falls within 1.5 s.
+
+Why the measured body fails, we have only observed in part. Side to side, the measured position of $c$ differs from $\hat{c}$ by 2 cm (root mean square), but the measured speed differs by 23 cm/s, more than the planned sway speed itself, 19 cm/s. Our guess: a plan that starts where the body is puts its first target there, so the motors stop pulling the body back to the path, and the error is never corrected. To check, start MPC from the measured position with a low-pass filtered speed, as the original course does, or from a blend of its prediction and the measured state, and see where the walk stops working.
 
 </Section>
 
@@ -123,23 +143,25 @@ Why the measured body fails, we have only observed in part. Side to side, the me
 
 ## 6. The whole loop
 
-All the pieces run together in the figure: footsteps, MPC, IK, motors, MuJoCo, and the measured feet. Below the figure, the page measures the time your computer spends on each part for every simulated second. The loop runs faster than real time in the browser, so the robot walks live.
+All the pieces run together in the figure: footsteps, MPC, IK, motors, MuJoCo, and the measured feet. Below the figure, the page measures the time your computer spends on each part for every simulated second. On our computer, the browser could run the loop about 10 times faster than real time, so the robot walks live.
 
-Press **Shove to the left** to push the trunk for 0.1 s. A small shove changes the sway for a step or two, and the robot walks on. A large one makes it fall. Where it falls depends on when the shove comes: in our tests at four moments a tenth of a second apart, a push of 2 N for 0.1 s was caught at least three times out of four, and one of 6 N knocked the robot over in at least half of them. The loop does not move the footsteps to catch a shove, and it measures the body only through its feet.
+The buttons push the trunk to the left for 0.1 s. A push of 2 N for 0.1 s gives the 2.06 kg robot about 10 cm/s; one of 6 N, about 29 cm/s. That is the range in which the point of <L to="mpc" /> was caught or fell, 9 to 27 cm/s. We shoved at four moments, a tenth of a second apart: up to 4 N to the left was caught all four times, 6 N only twice. To the right the robot is weaker: 2 N was caught three times out of four. A shove moves the body off the planned path, and only the motors pull it back; the footsteps do not move to catch it.
 
-So the duck walks with the plan of <L to="walking" />, the MPC of <L to="mpc" /> and the IK of <L to="reference-motion" />, with three changes that the point did not need: a slower gait, IK that starts from the measured feet, and footholds that move to where the feet land. It also depends on things a real robot does not have: an exact model, and a base pose and foot positions that the simulator gives without error. <L to="rl" cap /> learns to walk without a model, and <L to="walk-when-pushed" /> compares that learned walk with this one when the robot is pushed.
+So the duck walks with the footsteps of <L to="walking" />, the MPC of <L to="mpc" /> and the IK of <L to="reference-motion" />, with changes that the point did not need: another gait, IK that starts from the measured feet, MPC's path of $c$ sent instead of $p$, and footholds that move to where the feet land. It also depends on what a real robot does not have: IK's model of the robot, its links and masses, is the simulated robot itself, and the simulator gives the base pose and the foot positions without error. Three things are missing: measuring the body in a way that helps, for which a real robot needs a state estimator; moving the footsteps to catch a larger shove, which this course does not cover; and a model that matches the real robot. <L to="rl" cap /> learns to walk without a model, and <L to="walk-when-pushed" /> compares that learned walk with this one when the robot is pushed.
 
 <details>
 <summary>The loop on this page</summary>
 
 Every 2 ms, one step of the loop:
 
-1. When a new footstep begins, move the footholds to where the landed foot is (section 5), and remember where the foot that lifts starts its swing.
-2. Every 20 ms, solve the QP of <L to="mpc" /> from MPC's own predicted state, with the moved footholds; keep the planned path of $c$, and its second state as the next start.
-3. Every 10 ms, read the planned $c$ for now, the feet on their swing paths, and the measured feet on the floor, and run IK from the measured pose (section 3).
+1. When single support begins, move the footholds and MPC's start by $d$ (section 5), and remember where the swing foot starts its swing.
+2. Every 20 ms, solve the quadratic program (QP) of <L to="mpc" /> from MPC's own predicted state, with the moved footholds; keep the planned path of $c$, and its second state as the next start.
+3. Every 10 ms, read the planned $c$, the swing foot on its path, and the measured stance foot, and run IK from the measured pose (section 3).
 4. Send the 14 angles to the motors, at most 12 rad/s of change, and step MuJoCo by 2 ms.
 
-The model of the robot is the Open Duck Mini v2 of its original repository, with the meshes replaced by a box under each sole, and with the motors, joint friction, time step and floor friction of the original course. The robot has fallen when the trunk tilts more than 30°, anything but a sole touches the floor, or the centre of mass drops below 65% of its height.
+The model of the robot is the Open Duck Mini V2 of its original repository, with the meshes replaced by a box under each sole, and with the motors (stiffness $k_p$ = 60 Nm/rad), joint friction, time step and ground friction of the original course. The robot has fallen when the trunk tilts more than 30°, or the centre of mass drops below 65% of its height.
+
+Where this loop differs from the original course: MPC looks 0.5 s ahead instead of 1 s and starts from its own prediction instead of the measured body; the trunk is held upright instead of tilted by 3°; the original's small correction of the target of $c$ by the ZMP error is left out; and the QP is solved by the solver of <L to="mpc" /> instead of OSQP.
 
 </details>
 

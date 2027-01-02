@@ -11,5 +11,12 @@ let mj: MainModule | undefined;
 mujoco().then(m => { mj = m; });
 const draw: Record<string, (passed: number) => void> = {};
 // each figure starts its walks when the reader first comes to it
-for (const id of Object.keys(figures)) draw[id] = passed => { if (mj) (draw[id] = figures[id](mj))(passed); };
+for (const id of Object.keys(figures)) {
+  let run: ((passed: number) => void) | undefined;
+  draw[id] = passed => { if (mj && !document.getElementById(id)!.dataset.paused) (run ??= figures[id](mj))(passed); };
+}
+addEventListener('click', e => {
+  const panel = (e.target as HTMLElement).closest('.panel') as HTMLElement | null;
+  if (panel && (e.target as HTMLElement).matches('canvas.pause')) panel.dataset.paused = panel.dataset.paused ? '' : '1';
+});
 runStage(Object.keys(figures), draw, () => {});
