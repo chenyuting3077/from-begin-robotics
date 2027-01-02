@@ -1,0 +1,13 @@
+---
+import { link } from '../../../lib/link';
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/reference-motion/Stage.astro';
+import Text from '../../../lectures/reference-motion/text.zh.mdx';
+---
+<Lecture title="參考動作：從規劃到關節" lang="zh" other="/mujoco/reference-motion/" lead="規劃說了腳要去哪裡，馬達要的卻是角度。本講替行走的每個時刻求出這些角度。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講改編自 <a href="https://github.com/morrisx28">morrisx28</a> 的 <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo 課程</a><a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/lecture6">第 6 講</a>，兩個關節的腿、加上阻尼的一步與錄製格式取自該課程。原課程用 <a href="https://github.com/Rhoban/placo">Placo</a> 解整台機器人；本頁的圖每條腿用三角形求解，並在一條腿上示範 Placo 的加權目標。機器人是 Antoine Pirrone 與貢獻者的 <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini</a>（<a href={link('/open-duck-mini/LICENSE')}>Apache-2.0</a>），為本頁做了<a href={link('/open-duck-mini/README.md')}>簡化</a>。文字、圖與程式碼都是我們自己寫的。本頁與這些專案無關。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>
