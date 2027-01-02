@@ -9,6 +9,8 @@ const src = opt('--src'), out = opt('--out');
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const problems = [];
 const report = (kind, text) => problems.push(`${kind}: ${text}`);
+// older lectures predate these rules, so they warn instead of failing
+const warnings = [], warn = (kind, text) => warnings.push(`${kind}: ${text}`);
 const reported = new Set(), once = (kind, text) => { if (!reported.has(kind + text)) { reported.add(kind + text); report(kind, text); } };
 
 // Words the glossary's 避免 tables reject; entries qualified like 數據（指 data） need context and are left to review.
@@ -30,6 +32,8 @@ if (src) {
     // numbers come from the order in src/lib/lectures.ts, so inserting a lecture renumbers every mention
     for (const m of line.replace(/\$[^$\n]*\$/g, 'M').matchAll(/[Ll]ectures? \d+|第 ?\d+ ?講/g)) report('lecture number typed by hand, use <L to="slug" />', `${at} ${m[0]}`);
     for (const w of bannedIn(s)) report('word the glossary avoids', `${at} ${w}`);
+    for (const m of s.matchAll(/§ \d/g)) report('space after §', `${at} ${m[0]}`);
+    if (src.endsWith('.zh.mdx')) for (const m of s.matchAll(/它|這|那(?!麼)|(?<![因如])此(?!外)|自己|本身|我們|東西/g)) warn('pronoun, name the noun', `${at} …${s.slice(Math.max(0, m.index - 6), m.index + 6)}…`);
     for (const m of s.matchAll(new RegExp(`${CJK}[A-Za-z0-9]|[A-Za-z0-9]${CJK}`, 'g'))) report('no space between Chinese and Latin', `${at} …${s.slice(Math.max(0, m.index - 6), m.index + 8)}…`);
     for (const m of s.matchAll(new RegExp(`${CJK}[,;:!?]|[,;:!?]${CJK}`, 'g'))) report('half-width punctuation in Chinese', `${at} …${s.slice(Math.max(0, m.index - 6), m.index + 8)}…`);
     for (const m of s.matchAll(/[，。；：、（）「」！？] | [，。；：、（）「」！？]/g)) report('space next to full-width punctuation', `${at} …${s.slice(Math.max(0, m.index - 6), m.index + 8)}…`);
@@ -105,6 +109,7 @@ await browser.close();
 
 for (const m of missing) report('untranslated', m);
 for (const e of errors) report('page error', e);
+if (warnings.length) console.log(`warnings (not failing):\n${warnings.join('\n')}`);
 console.log(problems.length ? problems.join('\n') : 'all checks passed');
 if (out) console.log(`screenshots in ${out}`);
 process.exit(problems.length ? 1 : 0);
