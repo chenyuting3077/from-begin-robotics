@@ -72,7 +72,8 @@ export function createView(box: HTMLElement, from: [number, number, number], to:
       r.render(scene, camera);
       for (const { e, object } of tags) {
         at.copy(object.position).project(camera);
-        e.style.transform = `translate(${((at.x + 1) / 2) * w - e.offsetWidth / 2}px,${((1 - at.y) / 2) * h - 30}px)`;
+        const x = Math.min(Math.max(((at.x + 1) / 2) * w - e.offsetWidth / 2, 6), w - e.offsetWidth - 6);
+        e.style.transform = `translate(${x}px,${((1 - at.y) / 2) * h - 30}px)`;
       }
     },
   };

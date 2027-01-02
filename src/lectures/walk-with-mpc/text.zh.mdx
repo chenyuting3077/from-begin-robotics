@@ -3,74 +3,86 @@ import Section from '../../components/Section.astro';
 
 <Section step={1}>
 
-## 1. The goal
+## 1. 目標
 
-<L to="mpc" cap /> controlled a point: MPC chose the zero moment point (ZMP) $p$, and the linear inverted pendulum moved the body. The Open Duck is not a point. It has 14 joints, each turned by a **position motor**, the PD of <L to="model-and-pd" /> built into the servo, which is given an angle and has a torque limit. Its soles touch the floor at a few contact points, and nothing holds them there. This lecture connects the pieces of <L to="walking" />, <L to="reference-motion" /> and <L to="mpc" /> into one loop, and the duck walks with it on its own motors.
+<L to="mpc" cap />控制的是一個點：模型預測控制 (model predictive control, MPC) 選擇零力矩點 (zero moment point, ZMP) $p$，再由線性倒單擺 (linear inverted pendulum) 移動身體。那一講最後預告：把這個控制器放到 Open Duck 上，把 $p$ 轉成關節的運動，並量測身體。本講做到前半。後半若照<L to="mpc" />的做法，機器人會倒下；第 5 節說明改量測什麼。
 
-The loop, in the lower figure:
+Open Duck Mini V2 不是一個點。機器人有 14 個關節（不算兩根天線），每個關節由一顆**位置控制馬達 (position motor)** 轉動：伺服馬達內建<L to="model-and-pd" />的比例微分控制 (proportional-derivative control)，簡稱 PD 控制，輸入是角度，力矩上限 3.23 Nm。腳底只在幾個接觸點 (contact point) 碰到地面，只靠摩擦力固定。本講把<L to="walking" />、<L to="reference-motion" />與<L to="mpc" />的各部分接成一個迴路，讓鴨子用自己的馬達走路。
 
-1. **Footsteps**: where and when each foot lands, as in <L to="walking" />.
-2. **MPC**: every 20 ms, the MPC of <L to="mpc" /> plans the path of the centre of mass $c$ for the next 0.5 s.
-3. **IK**: every 10 ms, the inverse kinematics of <L to="reference-motion" /> turns that path and the paths of the feet into 14 joint angles.
-4. **Position motors**: every 2 ms, each motor drives its joint toward its angle.
-5. **MuJoCo**: every 2 ms, the physics moves the robot, with contact and friction.
-6. **Measure the feet**: where each foot really is on the floor goes back to the footsteps and to IK.
+下方的圖是這個迴路：
 
-The upper figure is this loop, running in your browser: MuJoCo, IK and MPC are all computed as you watch, nothing is recorded. Each green number is the section that explains the block.
+1. **腳步**：每隻腳何時、在哪裡落地，如同<L to="walking" />。腳預定落下的位置稱為**落腳點 (foothold)**。
+2. **MPC**：每 20 ms，<L to="mpc" />的 MPC 規劃接下來 0.5 s 的 $p$ 與質心 $c$ 的路徑。迴路用的是 $c$ 的路徑，不是 $p$：機器人無法直接指定地面在哪裡推（第 4 節）。
+3. **IK**：每 10 ms，<L to="reference-motion" />的逆向運動學 (inverse kinematics, IK) 讀取比現在晚 20 ms 的規劃 $c$ 與雙腳的路徑，轉成 14 個關節角度。兩次 MPC 規劃之間，IK 沿著同一份計畫繼續往後讀。
+4. **位置控制馬達**：每 2 ms，每顆馬達把關節帶向指定的角度。
+5. **MuJoCo**：每 2 ms，物理模擬依接觸與摩擦移動機器人。
+6. **量測雙腳**：每隻腳的實際位置，回傳給腳步與 IK。
 
-The pieces were built for a point, and four things change on the robot. The gait of <L to="walking" /> must be slower (section 2). IK must know where the foot on the floor really is (section 3). MPC's ZMP is no longer a command (section 4). And the measurement that keeps the robot walking is where its feet land, not where its body is (section 5). Section 6 runs the whole loop and shoves it.
+上方的圖就是這個迴路，在瀏覽器中執行：MuJoCo、IK 與 MPC 都在觀看的當下計算，沒有預先錄好的部分。
+
+這些部分原本是為點設計的，放到機器人上有四處要改：
+
+1. <L to="walking" />的步態 (gait) 會倒下；本講改用另一種步態（第 2 節）。
+2. IK 必須知道著地的腳實際在哪裡（第 3 節）。
+3. MPC 的 ZMP 不再是指令，MPC 的 $c$ 路徑才是（第 4 節）。
+4. 讓機器人走下去的量測，是腳落在哪裡，而不是身體在哪裡（第 5 節）。
+
+第 6 節執行完整的迴路，並推機器人一把。
 
 </Section>
 
 <Section step={2}>
 
-## 2. A gait the motors can follow
+## 2. 走得下去的步態
 
-The gait of <L to="walking" /> was planned for a point: each foot carries alone for 0.17 s, both feet carry for 0.034 s, and the free foot rises 4 cm. On the duck, with the same loop, it falls within about 1.3 s. The gait of this lecture walks at almost the same speed, 0.1 m/s:
+先說明幾個描述步態的詞。承載機器人的腳是**支撐腳 (stance foot)**；另一隻腳正移向下一個落腳點，是**擺動腳 (swing foot)**。**單腳支撐 (single support)** 時由一隻腳承載機器人，持續 $T_s$；**雙腳支撐 (double support)** 時兩隻腳一起承載，持續 $T_d$。每一步把落腳點往前移**步長 (step length)** $L$，擺動腳抬起**抬腳高度** $H$。規劃的速度是 $L/(T_s + T_d)$。
 
-- the free foot rises 2 cm instead of 4 cm
-- each foot carries alone for 0.2 s, and both for 0.08 s
-- the feet are 18 cm apart instead of 16 cm, and each step is 3 cm instead of 2 cm
+<L to="walking" cap />的步態是為點規劃的：$T_s$ = 0.17 s、$T_d$ = 0.034 s、$H$ = 4 cm、$L$ = 2 cm，兩腳相距 16 cm，所以是 0.098 m/s。用同樣的迴路放到鴨子上，大約 1.3 s 內就倒下。本講的步態規劃 0.107 m/s，速度幾乎相同：
 
-We ran all 16 ways of mixing the old and the new values of the four changes, for 30 s each. Every mix with the 4 cm rise falls within 2.2 s. With the 2 cm rise and the old timing, the robot does not fall at once, but it walks in place: each foot lands about 3.5 cm behind its foothold, a whole step, so the plan never gets ahead. With the new timing, 3 cm steps and feet 16 cm apart, the robot turns and falls after about 7 s. Only the mix of all four new values walks steadily.
+- $H$ = 2 cm，原本是 4 cm
+- $T_s$ = 0.2 s、$T_d$ = 0.08 s
+- 兩腳相距 18 cm，原本是 16 cm
+- $L$ = 3 cm，原本是 2 cm
 
-Neither failure comes from the torque limit: with the limit raised from 3.23 Nm to 100 Nm, the gait of <L to="walking" /> still falls, and the old timing still walks in place. What causes them, we have not measured. Two guesses:
+這四項改動的新舊值共有 16 種組合，每種各跑 30 s。只要 $H$ = 4 cm，都在 2.2 s 內倒下。$H$ = 2 cm、配上舊的時間參數（$T_s$、$T_d$）時，機器人不會馬上倒下，但只在原地踏步。用舊時間參數時，擺動腳的膝關節只轉過 IK 要求範圍的一半左右（39° 中的 21°），力矩也達到 3.23 Nm 的上限。其中 $L$ = 3 cm 的那次，每隻腳都落在落腳點後方約 3.5 cm，超過整整一步；而落腳點會移到腳所在的位置（第 5 節），所以計畫始終無法往前。新的時間參數配合 $L$ = 2 cm 也會原地踏步，原因我們沒有量測。新時間參數配合 $L$ = 3 cm、兩腳相距 16 cm 時，機器人約 7 s 後轉向並倒下。只有四項都用新值的組合能穩定行走：60 s 內平均 0.096 m/s。
 
-- The legs are 0.83 kg of the robot's 2.06 kg, but the pendulum of <L to="walking" /> has all the mass in one point at a fixed height. Lifting a leg 4 cm moves a large part of the mass that the model does not know about. To check, make the legs lighter in the model, solve the standing pose again, and see whether the 4 cm rise then walks.
-- The motors lag their targets: the measured knee angle follows the one IK asks for about 40 to 50 ms later, a quarter of 0.17 s. With the old timing the swing knee also moves only about half as far as IK asks. To check, plan the swing from the measured foot and see whether the landing error shrinks.
+原因不在力矩上限：把上限從 3.23 Nm 提高到 100 Nm，<L to="walking" />的步態仍會倒下，舊時間參數配合 $H$ = 2 cm 仍會原地踏步。失敗的原因我們沒有量測，有兩個推測：
+
+- 膝關節落後。下方的圖是右膝：實際達到的角度比 IK 要求的角度晚約 40 ms，接近馬達的時間常數 (time constant)，也就是阻尼除以剛性，3/60 s = 50 ms。$T_s$ = 0.17 s 時，這段落後占擺動時間 $T_s$ 的四分之一。反對這個推測的證據：把剛性從 60 提高到 200 Nm/rad，時間常數變為 15 ms（這時膝關節的落後我們沒有量測），<L to="walking" />的步態仍會倒下。驗證方法：把 IK 的角度提早 40 ms 送給馬達，看舊步態能不能走。
+- 倒單擺沒有涵蓋腿的動作。IK 知道整個機器人的質心在哪裡，但 MPC 規劃用的倒單擺把質心維持在固定高度，也沒有角動量 (angular momentum)。把腿抬高 4 cm 並快速擺動，會同時改變質心高度並產生角動量。驗證方法：用 MuJoCo 的逆向動力學 (inverse dynamics)（`mj_inverse`，算出一段給定的運動需要多少力），算出整個機器人照計畫運動時地面必須在哪裡推，再和兩種步態下倒單擺的 $p$ 比較。
 
 </Section>
 
 <Section step={3}>
 
-## 3. From the path of $c$ to joint angles
+## 3. 從 $c$ 的路徑到關節角度
 
-IK turns the plan into joint angles. <L to="reference-motion" cap /> did this ahead of time, for a plan that never changes, and recorded the result as the reference motion. Here MPC plans again every 20 ms, so IK runs in the loop, every 10 ms, with the goals of <L to="reference-motion" />:
+IK 把計畫轉成關節角度。<L to="reference-motion" cap />事先做這件事，計畫固定不變，結果錄成參考動作。這裡 MPC 每 20 ms 重新規劃，所以 IK 放在迴路裡，每 10 ms 執行一次，目標和<L to="reference-motion" />相同：
 
-- **Feet**: each foot at its place on the footstep plan or on its swing path, with the sole flat and pointing forward
-- **Centre of mass**: on the path that MPC planned, at a height of 0.2 m
-- **Trunk**: upright
-- **Head**: all four joints at zero
+- **雙腳**：每隻腳在落腳點上或擺動路徑上，腳底放平、朝前
+- **質心**：在 MPC 規劃的路徑上，高度 0.2 m
+- **軀幹**：直立、面向前方
+- **頭部**：四個關節都在零度
 
-With $e_i$ the error and $J_i$ the Jacobian of goal $i$, and $w_i$ its weight, one step of IK is the damped least squares of <L to="reference-motion" />:
+目標 $i$ 的誤差為 $e_i$、Jacobian 矩陣為 $J_i$、權重為 $w_i$。IK 的一次迭代就是<L to="reference-motion" />的阻尼最小平方法 (damped least squares)，每個目標的列乘上該目標的權重：
 
 $$
-\Big(\sum_i w_i J_i^T J_i + \lambda^2 I\Big)\, \Delta q = \sum_i w_i J_i^T e_i
+\Big(\sum_i w_i^2 J_i^T J_i + \lambda^2 I\Big)\, \Delta q = \sum_i w_i^2 J_i^T e_i
 $$
 
-What is new is $q$. It holds the 14 joint angles and also the **floating base**: the position and the orientation of the trunk in the world, 6 more numbers that no motor sets. IK needs them, because the goals are places in the world. But only the 14 joint angles are sent to the motors; where the trunk then ends up depends on where the feet are on the floor.
+新的是 $q$。$q$ 包含 14 個關節角度，也包含**浮動基座 (floating base)**：軀幹在世界中的位置與姿態。浮動基座在 MuJoCo 裡是 7 個數（位置與四元數），在 $\Delta q$ 裡只有 6 個，即一個平移與一個旋轉。沒有馬達控制基座。IK 需要基座，因為目標都是世界中的位置。但送給馬達的只有 14 個關節角度；軀幹最後落在哪裡，取決於雙腳在地面上的位置。
 
-So IK must start from the robot as it is. Each step starts from the measured pose, base included, and the foot on the floor gets its measured place and heading as its goal, not the foothold of the plan. The figure compares the two:
+所以 IK 必須從機器人的實際狀態出發。每次呼叫都從量測到的姿勢（含基座）開始，支撐腳的目標是量測到的位置與朝向 (heading)，而不是落腳點。圖中比較兩種做法：
 
-- **Told the foothold of the plan**: the foot never lands exactly on its foothold. IK moves the floating base to put the foot on the foothold, and sends the joint angles for that. On the real robot the foot cannot move, so those angles drag and twist it over the floor. Over the first 6 s, the foot on the floor slides by 15 mm and turns by 12° in each step, on average; the trunk turns, and the robot falls.
-- **Told where the foot really is**: IK leaves that foot alone and moves the rest of the robot. The foot on the floor slides by 4 mm and turns by 3° in each step, and the robot walks straight.
+- **給落腳點**：支撐腳從來不會正好站在落腳點上。IK 移動浮動基座，讓腳到落腳點，再依此送出關節角度。在 MuJoCo 裡，摩擦力固定住腳，腳不會移到落腳點，這些角度就在地面上拖動、扭轉腳。前 6 s 內，支撐腳每一步平均滑動 15 mm、轉動 12°。軀幹的朝向，也就是軀幹面對的方向，逐漸偏離前方，機器人約 6 s 後倒下。
+- **給腳的實際位置**：IK 不動這隻腳，改移動機器人的其餘部分。支撐腳每一步滑動 4.5 mm、轉動 3°，機器人走成直線。
 
-The base pose comes from MuJoCo here. A real robot must estimate it, from its inertial measurement unit and its joint angles.
+這裡的基座位姿取自 MuJoCo。真實的機器人必須從慣性測量單元 (inertial measurement unit) 與關節角度估計基座位姿。
 
 <details>
-<summary>The IK on this page</summary>
+<summary>本頁的 IK</summary>
 
-The weights are those of the original course: 30 for the position of each foot and of the centre of mass, 2 for the turn of each sole, 3 for the trunk, 2 for the head joints, with the damping $\lambda = 0.02$. The turn of each sole about the forward axis, its roll, gets only 0.2, because the leg has no joint that rolls the foot: with both soles held flat, the body could not move sideways while both feet are down. Each step is limited to 0.1 rad per joint, and each call does at most 12 steps, starting from the measured pose. The Jacobians come from MuJoCo (`mj_jacSite`, `mj_jacSubtreeCom`, `mj_jacBody`).
+權重沿用原課程：每隻腳與質心的位置各 30，每個腳底的旋轉 2，軀幹 3，頭部關節 2，阻尼 $\lambda = 0.02$。腳底繞前後軸的旋轉，也就是滾轉 (roll)，權重 0.2，和原課程相同；改成 2 時，機器人 13.6 s 後倒下。每次迭代中，每個關節與基座的每個座標最多移動 0.1（rad 或 m），每次呼叫最多 12 次迭代。Jacobian 矩陣由 MuJoCo 計算（`mj_jacSite`、`mj_jacSubtreeCom`、`mj_jacBody`）。IK 讀取的計畫時刻比執行時刻晚 20 ms，也就是一個 MPC 週期；第 4 節量測身體相對於這個目標的落後。
 
 </details>
 
@@ -78,68 +90,82 @@ The weights are those of the original course: 30 for the position of each foot a
 
 <Section step={4}>
 
-## 4. The ZMP is a plan, not a command
+## 4. ZMP 是計畫，不是指令
 
-In <L to="mpc" />, $p$ was the input: MPC chose it, and the model moved the body. The duck cannot set $p$. Its motors set angles, and where the floor pushes follows from how the robot moves. So the loop sends MPC's plan of the body instead: IK puts the centre of mass on the path $c$ that MPC planned, and the motors make the body follow it.
+在<L to="mpc" />裡，$p$ 是輸入：MPC 選定 $p$，模型再移動身體。鴨子無法指定 $p$。馬達指定的是角度，地面在哪裡推，取決於機器人怎麼動。所以迴路改送 MPC 規劃的身體運動：IK 把質心放在 MPC 規劃的路徑 $c$ 上，馬達讓身體跟著這條路徑。
 
-Where the floor really pushes is the **centre of pressure** (CoP) of <L to="walking" />, which is the ZMP on flat ground. MuJoCo gives the force $f_i$ that presses each contact point $r_i$ into the floor, so the CoP can be measured as their weighted average:
+地面實際推的點是<L to="walking" />的**壓力中心 (centre of pressure, CoP)**，在平地上就是 ZMP。MuJoCo 給出每個接觸點壓向地面的力 $f_i$ 與接觸點的位置 $a_i$，所以 CoP 可以用加權平均量出：
 
 $$
-p_{\text{CoP}} = \frac{\sum_i f_i\, r_i}{\sum_i f_i}
+p_{\text{CoP}} = \frac{\sum_i f_i\, a_i}{\sum_i f_i}
 $$
 
-The figure follows the walk side to side. The measured $c$ stays within about 2 cm of the planned path. The planned ZMP lies on the inner part of the foot on the floor, where MPC's constraints allow it. The measured CoP does not follow it: while one foot carries, it sits at the outer edge of that foot, about 4 cm away.
+圖中是步行穩定後，身體在左右方向的運動。量測到的 $c$ 比 IK 收到的目標晚約 0.12 s，擺幅也較大：從右 4.1 cm 到左 2.6 cm，規劃的則是從右 3.3 cm 到左 1.7 cm。規劃的 ZMP 位在每個落腳點上 MPC 可以放置 ZMP 的長條範圍（綠色虛線）的內緣。原因是 MPC 成本函數中的速度項（<L to="mpc" />的權重為 1）：速度項讓擺動保持緩慢，擺幅因此較小，而小擺幅需要 $p$ 在內側。在<L to="mpc" />的點模型上把速度權重設為 0，$p$ 就移到外緣，擺幅從 ±2.3 cm 增為 ±3.7 cm。計畫換到下一個落腳點時，$p$ 就跳過去，即使實際的腳還沒落地。
 
-So the walk works without the planned ZMP. The body follows its path because the motors are stiff, and the floor pushes wherever that path needs, as long as that is inside the sole. At the outer edge, the CoP is as far out as the sole allows; further out, the foot would roll onto its edge. MPC's constraints still matter: they make MPC choose a path of $c$ that a push inside the feet can carry in the model. On the robot that push lands elsewhere, and there is little margin left.
+量測到的 CoP 沒有跟著規劃的 ZMP。支撐腳落地後（最晚在單腳支撐開始後 66 ms 落地，見第 5 節），CoP 位在這隻腳的外緣，腳底也傾斜到外緣上：這段期間的樣本中，99% 只有腳底外側的兩個角碰到地面，腳底平均向側邊傾斜約 11°。以支撐腳中心為原點、向外為正，8 到 30 s 間的中位數是：規劃的 ZMP −1.8 cm，量測到的 CoP +2.0 cm。
 
-Why the floor pushes at the outer edge, we have not measured. The measured $c$ swings a little wider than planned, which needs a push further out. Our guess is that the motor lag and the mass of the legs of section 2 cause it. To check, compute the CoP that the planned motion needs with the whole robot, with MuJoCo's inverse dynamics, and compare it with the pendulum's.
+倒單擺解釋了這段差距的一半左右：$p = c - \ddot{c}/\omega^2$，其中 $\omega^2 = g/h$。身體擺得比規劃的大，折返時 $\ddot{c}$ 也較大，$p$ 就必須更靠外。用量測到的 $c$ 算出的 $p$，中位數是 −0.2 cm，也就是 3.8 cm 中的 1.6 cm。其餘部分我們沒有量測；倒單擺沒有計入腿的角動量，也沒有計入 $c$ 的垂直運動。
+
+所以步行不靠規劃的 ZMP 也行得通。身體跟著路徑走，只是較晚、擺幅較大，而地面為這個運動推的位置仍在腳底內，就在外緣。到了外緣就沒有裕度了：腳底已經立在外緣上。MPC 的約束仍然重要：約束讓 MPC 選出的 $c$ 路徑，在模型中可以由地面在腳底範圍內的推承載。
+
+身體為什麼擺得比規劃的大、比規劃的晚，以及 CoP 其餘那段外移從何而來，我們還沒有確定。推測是馬達，膝關節落後約 40 ms（第 2 節）。把規劃的 $c$ 提早 60 ms 送給 IK，平均 CoP 從腳底中線外側 1.3 cm 移到 0.9 cm；提早 120 ms 時機器人會倒下，除非雙腳也提早 40 ms 送出。所以落後只解釋了一部分。驗證其餘部分的方法：用 `mj_inverse` 算出整個機器人依量測到的運動所需的 CoP，再和量測到的 CoP 比較。把 IK 中腳底滾轉的權重從 0.2 提高到 2，CoP 仍在外側，所以不是 IK 刻意讓腳滾轉。
 
 </Section>
 
 <Section step={5}>
 
-## 5. Measure the feet, not the body
+## 5. 量測雙腳，而不是身體
 
-<L to="mpc" cap /> measured the body every 20 ms and made a new plan from it, because the body never follows a plan exactly. On the duck this fails. Press **MPC from the measured body**: each plan starts from the measured position and speed of the centre of mass, and the robot falls within 2 s. Starting from the measured position alone, with the planned speed, it falls a little later.
+沒有計畫能完全照著走，所以必須有東西修正誤差。<L to="mpc" cap />每 20 ms 量測身體，再據此重新規劃。這個做法在鴨子上行不通。按**量測身體**：每個計畫都從量測到的質心位置與速度出發，機器人 2 s 內倒下。只用量測到的位置、速度用規劃的值，機器人約 2.1 s 後倒下。
 
-Here MPC starts each plan from its own prediction: the state that the last plan predicted for now. What it measures is the feet. When a foot lands, the foothold of the plan moves to where that foot really is, and so do all later footholds and the planned body:
+這裡改由兩件事修正誤差。馬達把身體維持在規劃的路徑上。MPC 從自己的預測出發規劃，也就是上一個計畫對此刻狀態的預測；量測的對象則換成雙腳。單腳支撐開始時，支撐腳的落腳點移到這隻腳量測到的位置，之後所有的落腳點與 MPC 的起始狀態也一起移動：
 
 $$
-d = s_k - \bar{s}_k, \qquad \bar{s}_j \leftarrow \bar{s}_j + d \;\; (j \ge k), \qquad c \leftarrow c + d
+\begin{aligned}
+d &= s_k - \bar{s}_k \\
+\bar{s}_j &\leftarrow \bar{s}_j + d \quad (j \ge k) \\
+\hat{c} &\leftarrow \hat{c} + d
+\end{aligned}
 $$
 
-- $s_k$: the middle of the sole that lands, measured, for the footstep $k$
-- $\bar{s}_j$: the foothold of footstep $j$ on the plan
-- $d$: how far the foot landed from its foothold, forward and side to side
-- $c$: the position in the state that MPC starts from
+- $s_k$：單腳支撐開始時量測的第 $k$ 步腳底中心
+- $\bar{s}_j$：第 $j$ 步的落腳點
+- $d$：這隻腳離落腳點多遠，包含前後與左右
+- $\hat{c}$：MPC 起始狀態中的位置（圖中的空心圓）
 
-The next plan then starts with the new footholds, and the rest of the plan follows: MPC still plans again every 20 ms, but what changes its plans is where the feet land. Press **Footholds fixed**: the footholds stay where <L to="walking" /> put them, the feet soon miss them, and the robot falls within 1.5 s.
+身體落後於規劃，所以這個時刻支撐腳還沒完全落地：腳仍在地面上方約 1.5 cm，66 ms 內落地（100 步的中位數是 46 ms）。這段時間內，腳在前後與左右方向最多移動 1.3 mm，所以 $d$ 接近腳落地的位置。改在腳著地時量測會比較精確；我們沒有試過。
 
-Why the measured body fails, we have only observed in part. Side to side, the measured position of $c$ differs from the state MPC starts from by 2 cm (root mean square), but the measured speed differs by 23 cm/s, more than the planned sway speed itself, 19 cm/s. Our guess: the motors are stiff and hold the body on the planned path. A plan that starts where the body is puts its first target there, so the motors stop pulling the body back to the path, and the error is never corrected. To check, shove the robot and compare, in both versions, the target sent to IK with the measured $c$.
+起點跟著落腳點移動，因為 MPC 是在落腳點之間規劃身體的運動：如果落腳點移動而起點不動，第一個目標就會跳動 $d$。下一個計畫就用新的落腳點開始。所以 MPC 仍然每 20 ms 重新規劃，但改變計畫的是腳落在哪裡。圖中的箭頭是所有步數累加的位移：10 s 後，落腳點位在最初規劃位置（灰色）後方 16 cm。機器人以 0.096 m/s 行走，規劃的是 0.107 m/s，落腳點往後移，保持在腳的下方。
+
+按**固定落腳點**：落腳點留在<L to="walking" />規劃的位置。最初幾步落在落腳點後方數公分，計畫持續把 $p$ 放在沒有腳站著的落腳點上，機器人 1.5 s 內倒下。
+
+量測身體為什麼會失敗，我們只觀察到一部分。左右方向上，量測到的 $c$ 位置和 $\hat{c}$ 相差 2 cm（均方根 (root mean square)），量測到的速度卻相差 23 cm/s，比規劃的左右擺動速度 19 cm/s 還大。推測：計畫從身體所在的位置出發，第一個目標就在那裡，馬達不再把身體拉回路徑，誤差也就一直沒有修正。驗證方法：像原課程一樣，讓 MPC 從量測到的位置與經低通濾波的速度出發，或從預測與量測狀態的混合出發，逐步加重量測的比重，看加到多少步行才會失敗。
 
 </Section>
 
 <Section step={6}>
 
-## 6. The whole loop
+## 6. 完整的迴路
 
-All the pieces run together in the figure: footsteps, MPC, IK, motors, MuJoCo, and the measured feet. Below the figure, the page measures the time your computer spends on each part for every simulated second. The loop runs faster than real time in the browser, so the robot walks live.
+圖中所有部分一起執行：腳步、MPC、IK、馬達、MuJoCo，以及量測到的雙腳。圖的下方，本頁量測每一秒模擬時間中，電腦在每個部分花費的時間。在我們的電腦上，瀏覽器執行迴路約比實際時間快 10 倍，所以機器人是即時行走的。
 
-Press **Shove to the left** to push the trunk for 0.1 s. A small shove changes the sway for a step or two, and the robot walks on. A large one makes it fall. Where it falls depends on when the shove comes: in our tests at four moments a tenth of a second apart, a push of 2 N for 0.1 s was caught at least three times out of four, and one of 6 N knocked the robot over in at least half of them. The loop does not move the footsteps to catch a shove, and it measures the body only through its feet.
+按鈕把軀幹往左推 0.1 s。2 N 推 0.1 s，讓 2.06 kg 的機器人得到約 10 cm/s 的速度；6 N 則約 29 cm/s。這正是<L to="mpc" />中點模型從接住一推到倒下的速度範圍，9 到 27 cm/s。我們在四個相隔十分之一秒的時刻推機器人：往左最多 4 N，四次都接住；6 N 只接住兩次。往右機器人較弱：2 N 四次中接住三次。一推讓身體偏離規劃的路徑，而拉回身體的只有馬達；腳步不會為了接住身體而移動。
 
-So the duck walks with the plan of <L to="walking" />, the MPC of <L to="mpc" /> and the IK of <L to="reference-motion" />, with three changes that the point did not need: a slower gait, IK that starts from the measured feet, and footholds that move to where the feet land. It also depends on things a real robot does not have: an exact model, and a base pose and foot positions that the simulator gives without error. <L to="rl" cap /> learns to walk without a model, and <L to="walk-when-pushed" /> compares that learned walk with this one when the robot is pushed.
+所以鴨子用<L to="walking" />的腳步、<L to="mpc" />的 MPC 與<L to="reference-motion" />的 IK 行走，並做了幾項點模型不需要的改動：換一種步態、IK 從量測到的雙腳出發、送出 MPC 的 $c$ 路徑而不是 $p$，以及讓落腳點移到腳落下的位置。這套做法也依賴真實機器人沒有的東西：IK 使用的機器人模型，包括連桿與質量，就是模擬的機器人本身；模擬器給出的基座位姿與腳的位置也沒有誤差。還缺三件事：有幫助的身體量測方式，真實的機器人需要狀態估計器 (state estimator)；移動腳步來接住更大的一推，本課程不涵蓋；以及和真實機器人相符的模型。<L to="rl" cap />不用模型就學會走路，<L to="walk-when-pushed" />在機器人受推時比較學來的步行與本講的步行。
 
 <details>
-<summary>The loop on this page</summary>
+<summary>本頁的迴路</summary>
 
-Every 2 ms, one step of the loop:
+每 2 ms 執行迴路的一步：
 
-1. When a new footstep begins, move the footholds to where the landed foot is (section 5), and remember where the foot that lifts starts its swing.
-2. Every 20 ms, solve the QP of <L to="mpc" /> from MPC's own predicted state, with the moved footholds; keep the planned path of $c$, and its second state as the next start.
-3. Every 10 ms, read the planned $c$ for now, the feet on their swing paths, and the measured feet on the floor, and run IK from the measured pose (section 3).
-4. Send the 14 angles to the motors, at most 12 rad/s of change, and step MuJoCo by 2 ms.
+1. 單腳支撐開始時，把落腳點與 MPC 的起點移動當下量測的 $d$（第 5 節），並記下擺動腳開始擺動的位置。
+2. 每 20 ms，用移動後的落腳點，從 MPC 自己預測的狀態出發，求解<L to="mpc" />的二次規劃 (quadratic program, QP) 問題；保留規劃的 $c$ 路徑，並把路徑的第二個狀態當作下一次的起點。
+3. 每 10 ms，讀取規劃的 $c$、擺動路徑上的擺動腳與量測到的支撐腳，從量測到的姿勢執行 IK（第 3 節）。
+4. 把 14 個角度送給馬達，變化率最多 12 rad/s，再讓 MuJoCo 前進 2 ms。
 
-The model of the robot is the Open Duck Mini v2 of its original repository, with the meshes replaced by a box under each sole, and with the motors, joint friction, time step and floor friction of the original course. The robot has fallen when the trunk tilts more than 30°, anything but a sole touches the floor, or the centre of mass drops below 65% of its height.
+機器人模型是原始專案的 Open Duck Mini V2，把網格模型 (mesh) 換成每個腳底下的一個方塊，馬達（剛性 $k_p$ = 60 Nm/rad）、關節摩擦、時間步長與地面摩擦都沿用原課程。軀幹傾斜超過 30°，或質心降到原高度的 65% 以下，就算機器人倒下。
+
+這個迴路和原課程不同的地方：MPC 往前看 0.5 s 而不是 1 s，並從自己的預測出發，而不是從量測到的身體；軀幹保持直立，而不是傾斜 3°；原課程依 ZMP 誤差對 $c$ 的目標所做的小幅修正，這裡省略；QP 由<L to="mpc" />的求解器求解，而不是 OSQP。
 
 </details>
 

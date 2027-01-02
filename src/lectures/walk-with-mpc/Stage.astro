@@ -52,7 +52,7 @@ const BLOCKS: [number, number, string, string, string, string][] = [
   <div class="now"><p>{t('MPC sets the path of c. The motors make the body follow it, and the centre of pressure goes wherever that path needs.', lang)}</p></div>
 </div>
 <div class="panel" id="feedPanel" hidden>
-  <h3>{t('The footholds move by d to where the foot landed; MPC starts from its own prediction, moved with them', lang)}<br /><small>{t('From above, at half the real speed; click to pause.', lang)}</small><br /><Fragment set:html={legend('foothold of the plan', FOOT, true) + legend('foothold never moved', OTHER, true) + legend('sole on the ground', FOOT) + legend('measured c', BODY) + legend('start of MPC', BODY, true) + legend('fall', OUTSIDE)} /></h3>
+  <h3>{t('The footholds move by d to where the foot is; MPC starts from its own prediction, moved with them', lang)}<br /><small>{t('From above, at half the real speed; click to pause.', lang)}</small><br /><Fragment set:html={legend('foothold of the plan', FOOT, true) + legend('foothold never moved', OTHER, true) + legend('sole on the ground', FOOT) + legend('measured c', BODY) + legend('start of MPC', BODY, true) + legend('fall', OUTSIDE)} /></h3>
   <canvas class="fill pause" id="feedTop" role="img" aria-label={t('From above: the footholds of the plan and the real soles', lang)}></canvas>
   <div class="now"><p>{t('Follow the feet walks. Footholds fixed in the world fall within 1.5 s; MPC started from the measured body falls within 2 s.', lang)}</p><div class="choice"><button id="feedFollow">{t('Follow the feet', lang)}</button><button id="feedFixed">{t('Fixed footholds', lang)}</button><button id="feedMeasured">{t('Measured body', lang)}</button></div></div>
 </div>
