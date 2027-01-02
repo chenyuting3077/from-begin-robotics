@@ -16,16 +16,25 @@ export function anglesFor([x, z]: Point, behind: boolean): Angles | null {
   return [atan2(x, -z) - knee / 2, knee];
 }
 
+/** The columns of the Jacobian: how the foot moves per radian of the hip, and of the knee. */
 export function columns([q1, q2]: Angles): [hip: Point, knee: Point] {
   const shank: Point = [L2 * cos(q1 + q2), L2 * sin(q1 + q2)];
   return [[L1 * cos(q1) + shank[0], L1 * sin(q1) + shank[1]], shank];
 }
 
-/** The turn that brings the foot closer to `target`, where `damping` (m) makes large turns expensive. */
+/** The joint step toward `target`: solves (JᵀJ + λ²I) Δq = Jᵀe, where `damping` is λ in metres; λ = 0 solves J Δq = e. */
 export function turnToward(q: Angles, target: Point, damping: number): Angles {
   const [a, b] = columns(q), foot = footAt(q), e = [target[0] - foot[0], target[1] - foot[1]];
   const A = a[0] ** 2 + a[1] ** 2 + damping ** 2, B = a[0] * b[0] + a[1] * b[1], C = b[0] ** 2 + b[1] ** 2 + damping ** 2;
   const r = a[0] * e[0] + a[1] * e[1], s = b[0] * e[0] + b[1] * e[1], d = A * C - B * B;
+  return [(C * r - B * s) / d, (A * s - B * r) / d];
+}
+
+/** The step of two goals at once: the foot at `target` (error in mm), and the knee at `rest` (error in degrees) with weight `w`. */
+export function weightedStep(q: Angles, target: Point, rest: number, w: number): Angles {
+  const MM = 1000, DEG = 180 / Math.PI, [a, b] = columns(q), foot = footAt(q), e = [MM * (target[0] - foot[0]), MM * (target[1] - foot[1])], k = MM * MM;
+  const A = k * (a[0] ** 2 + a[1] ** 2), B = k * (a[0] * b[0] + a[1] * b[1]), C = k * (b[0] ** 2 + b[1] ** 2) + w * DEG * DEG;
+  const r = MM * (a[0] * e[0] + a[1] * e[1]), s = MM * (b[0] * e[0] + b[1] * e[1]) + w * DEG * DEG * (rest - q[1]), d = A * C - B * B;
   return [(C * r - B * s) / d, (A * s - B * r) / d];
 }
 

@@ -1,42 +1,49 @@
-import Section from '../../components/Section.astro';
 import L from '../../components/L.astro';
+import Section from '../../components/Section.astro';
 
 <Section step={1}>
 
 ## 1. The goal
 
-<L to="walking" cap /> planned the walk: where the body is, and where the feet are, at every moment.
+<L to="walking" cap /> planned the walk: where the body and the feet of the Open Duck Mini are at every moment. But each motor of the robot turns one joint, and none of them moves a foot directly. The PD control of <L to="model-and-pd" /> drives each joint toward a target angle, so the plan must first become joint angles, like those on the right leg in the figure. Each leg has five joints; the figure labels the three that swing the leg forward and back, with angles measured as in section 3 (the ankle in section 8).
 
-But no motor of the robot moves a foot. A motor turns one joint. So the plan must become angles, like those in the figure:
+The result is the **reference motion**: for moments 0.02 s apart, the joint angles and joint velocities and the pose of the body. A controller reads it while the robot walks, so it is computed once, ahead of time, and saved.
 
-1. See the foot from the body.
-2. Find the angles that put the foot there.
-3. Do this for every moment, and save it.
+The flowchart under the figure is the method of this lecture; each block carries the section that explains it:
+
+1. See the foot from the body, because the joints move the foot relative to the body (section 2).
+2. Find the joint angles that put the foot where the plan wants it: first for one leg with a formula, then step by step, and then with the feet, the centre of mass, the trunk and the head as goals at once (sections 3 to 8).
+3. Repeat for every moment, and check the angles against the range each joint can turn, because the plan does not know that range (section 9).
+4. Compute the velocities, and save one **sample** per moment (sections 10 and 11).
 
 </Section>
 
 <Section step={2}>
 
-## 2. See the foot from the body
+## 2. The foot seen from the body
 
-The plan says where things are in the room. But the joints only move the foot relative to the body. So first subtract the place of the body:
+The plan measures everything in the room, in the **world frame** $W$. The joints of a leg, however, can only move the foot relative to the body. The figure shows the same walk twice. Seen from the room (top), the foot on the ground stands still and the body moves on. Seen from the body (bottom), the body stays in place and the same foot slides backward, then swings forward through the air. So even the leg on the ground changes its angles at every moment, and both legs must be solved.
+
+The bottom view is the **body frame** $B$: its origin is a fixed point on the trunk, and it moves with the trunk; $x$ points forward, $y$ left and $z$ up. In the top view:
+
+- $b^W$: the origin of the body frame, measured in the world frame, in m
+- $p^W$: the foot, measured in the world frame, in m; the foot means its ankle joint, where the leg ends
+
+The arrow from the body to the foot, $p^B$, closes the triangle: $b^W + p^B = p^W$. As long as the body faces along room $x$ and stays upright, its axes are those of the room, and
 
 $$
-p^{B}_{\text{foot}} = p^{W}_{\text{foot}} - p^{W}_{\text{body}}
+p^B = p^W - b^W
 $$
 
-- $W$: measured in the room, the **world frame**
-- $B$: measured from the body, the **body frame**
-
-Compare the two views. In the room, the foot on the ground stands still, and the body moves. Seen from the body, the same foot slides backward.
+The hip sits at a fixed place $h^B$ on the trunk, so the foot seen from the hip is $p^B - h^B$. Sections 3 to 8 work with this position. ($b$ and $p$ here are not the centre of mass and the push of <L to="walking" />.)
 
 <details>
 <summary>When the body turns</summary>
 
-"Ahead" then also changes its direction. The matrix $R$ holds the directions of the body, and $R^T$ undoes the turn:
+If the body turns, its forward direction is no longer the forward direction of the room, and the difference must be written along the axes of the body. The rotation matrix $R$ has the three axes of the body, measured in the world frame, as its columns. Its columns are perpendicular unit vectors, so $R^T R = I$, and $R^T$ turns a vector from the world frame into the body frame:
 
 $$
-p^{B}_{\text{foot}} = R^T\,(p^{W}_{\text{foot}} - p^{W}_{\text{body}})
+p^B = R^T (p^W - b^W)
 $$
 
 </details>
@@ -47,46 +54,34 @@ $$
 
 ## 3. From the angles to the foot
 
-Look at one leg from the side. Drag **Hip** and **Knee**: the foot moves.
+Section 2 gave the place where the foot must be, seen from the hip. To find the angles that put it there, sections 5 to 7 keep asking the opposite question: for given angles, where is the foot? Look at the right leg from the side. The hip and the knee both turn about the sideways axis, so they move the foot forward and up in one plane; sideways is the job of the hip roll (section 8). Two joints are left:
 
-How far ahead of the hip is the foot? Go from the hip to the knee (blue arrow), then from the knee to the foot (orange arrow):
+- $q_1$: the hip angle (the hip pitch of the figures), how far the thigh leans forward from straight down, in rad
+- $q_2$: the knee angle, how far the shank turns forward from the line of the thigh (dashed), in rad. The knees of this robot point backward, like those of a bird, so $q_2 > 0$ when it walks.
+- $l_1$, $l_2$: the lengths of the thigh and the shank, both 7.87 cm on this robot
+- $p = \begin{bmatrix} x & z \end{bmatrix}^T$: the foot seen from the hip; $x$ forward and $z$ up, in m
 
-$$
-x = \textcolor{#4a8fe7}{l_1 \sin q_1} + \textcolor{#e0662f}{l_2 \sin(q_1 + q_2)}
-$$
-
-- $x$: how far the foot is ahead of the hip
-- $l_1$, $l_2$: the lengths of the thigh and the shank
-- $q_1$: how far the thigh leans from straight down
-- $q_2$: how far the knee bends the shank away from the line of the thigh
-
-The sine turns a length and its lean into an arrow. A part that hangs straight down gives no arrow.
-
-Why $q_1 + q_2$? Set **Knee** to 0. The leg is one straight line, so the shank leans by $q_1$ too. Now bend the knee: the shank leans $q_2$ more.
-
-Going from the angles to the foot is called **forward kinematics**.
-
-<details>
-<summary>How far up</summary>
-
-The same two angles, with the cosine. The minus is there because the leg hangs down:
+The figure shows angles in degrees and lengths in cm. A part of length $l$ that leans by an angle $\varphi$ from straight down reaches $l\sin(\varphi)$ forward and $l\cos(\varphi)$ down; down is negative $z$. The thigh leans by $q_1$. The shank leans by $q_1$ relative to straight down plus $q_2$ relative to the thigh, so by $q_1 + q_2$. The foot is the thigh vector plus the shank vector:
 
 $$
-z = -l_1 \cos q_1 - l_2 \cos(q_1 + q_2)
+\begin{aligned}
+x &= l_1 \sin(q_1) + l_2 \sin(q_1 + q_2) \\
+z &= -l_1 \cos(q_1) - l_2 \cos(q_1 + q_2)
+\end{aligned}
 $$
 
-</details>
+Drag **Hip** and **Knee**. The arrows below the leg are the two parts of $x$, the arrows beside it the two parts of $z$: purple for the thigh, pink for the shank. Computing the foot from the angles is **forward kinematics**. We write it $p(q)$, with $q = \begin{bmatrix} q_1 & q_2 \end{bmatrix}^T$.
 
 <details>
 <summary>The angles in the course</summary>
 
-The course measures the same angles from a line to the right, not from straight down. So its sines and cosines change places:
+The notebook of the course measures $q_1$ from a horizontal line pointing forward, not from straight down, so its $q_1$ is ours minus 90°, and its $q_2$ is ours. Its sines and cosines therefore change places:
 
 $$
-p = \begin{bmatrix} l_1 \cos q_1 + l_2 \cos(q_1 + q_2) \\ l_1 \sin q_1 + l_2 \sin(q_1 + q_2) \end{bmatrix}
+p = \begin{bmatrix} l_1 \cos(q_1) + l_2 \cos(q_1 + q_2) \\ l_1 \sin(q_1) + l_2 \sin(q_1 + q_2) \end{bmatrix}
 $$
 
-The first line is how far right, the second how far up. Do not mix the two versions.
+Its leg is a teaching example with parts of 11 cm, not the leg of this robot.
 
 </details>
 
@@ -96,51 +91,77 @@ The first line is how far right, the second how far up. Do not mix the two versi
 
 ## 4. From the foot to the angles
 
-We need the opposite: we know where the foot must be, and look for the angles. This is **inverse kinematics**. Move the foot and watch the angles:
+The plan gives the target $p_\text{target}$, the foot seen from the hip as section 2 computes it, and we need the angles: forward kinematics backwards. This is **inverse kinematics**. For a leg with two joints, a triangle answers it. Hip, knee and foot form a triangle with sides $l_1$, $l_2$ and $d = \lVert p_\text{target} \rVert$, the distance from the hip to the target (dashed). The shank turns by $q_2$ away from the line of the thigh, so the angle inside the triangle at the knee is $\pi - \lvert q_2 \rvert$. The law of cosines gives
 
-- **Two answers**: usually the knee can be behind or in front.
-- **No answer**: the foot is too far away.
+$$
+\begin{aligned}
+d^2 &= l_1^2 + l_2^2 - 2 l_1 l_2 \cos(\pi - \lvert q_2 \rvert) \\
+&= l_1^2 + l_2^2 + 2 l_1 l_2 \cos(q_2)
+\end{aligned}
+$$
 
-This robot walks with its knees behind. Its hip turns 70° backward, but only 30° forward.
+so
+
+$$
+\cos(q_2) = \frac{d^2 - l_1^2 - l_2^2}{2 l_1 l_2}, \qquad q_2 = \pm\arccos\!\left(\frac{d^2 - l_1^2 - l_2^2}{2 l_1 l_2}\right)
+$$
+
+Move the target with the sliders and watch the two legs; the dashed arc is as far as the leg reaches:
+
+- **Two answers**: $q_2$ and $-q_2$ have the same cosine. A positive $q_2$ puts the knee behind the line from the hip to the foot, a negative one in front. The bright leg is the one chosen with the buttons, the dark leg the other answer.
+- **No answer**: when $d > l_1 + l_2$, then $d^2 > (l_1 + l_2)^2$, the right side is larger than 1, and no angle has that cosine: the leg is too short, and the figure stretches it (brown) toward the target. (The right side is also below −1 when $d < \lvert l_1 - l_2 \rvert$; with $l_1 = l_2$ that is only $d = 0$.)
+
+Not every answer is possible for the robot. Measured as in section 3, its hip turns from −70° to +30°, its knee and its ankle from −90° to +90°; the readout names every limit that an answer crosses. The robot walks with its knees behind, so we take $q_2 = +\arccos(\cdot)$. Each answer also needs a hip angle $q_1$ (below).
+
+The triangle only exists for a leg with two joints. Section 5 finds the angles without it.
+
+<details>
+<summary>The hip angle</summary>
+
+$\operatorname{atan2}(a, b)$ is the angle of the point $(b, a)$ from the positive first axis, correct in every quadrant. The line from the hip to the foot therefore leans by $\operatorname{atan2}(x, -z)$ from straight down: $-z$ points down, $x$ forward. The thigh leans back from that line by the angle $\alpha$ of the triangle at the hip, so $q_1 = \operatorname{atan2}(x, -z) - \alpha$. Measured along the thigh, the foot is $l_1 + l_2 \cos(q_2)$ from the hip, and $l_2 \sin(q_2)$ across the thigh, so
+
+$$
+\alpha = \operatorname{atan2}\big(l_2 \sin(q_2),\, l_1 + l_2 \cos(q_2)\big)
+$$
+
+With $q_2 < 0$, $\alpha$ is negative, and the same formula holds. With $l_1 = l_2$ the triangle is isosceles: its two equal angles share the $\pi - (\pi - \lvert q_2 \rvert) = \lvert q_2 \rvert$ left over by the angle at the knee, so $\alpha = q_2 / 2$. URDF files of the robot measure the hip about the opposite axis; there the right hip turns from −30° to +70°.
+
+</details>
 
 </Section>
 
 <Section step={5}>
 
-## 5. Find the angles in small steps
+## 5. Newton’s method for the angles
 
-A short formula solves this for two joints. But the whole robot has ten leg joints, and must also keep its body level. So the computer searches, step by step:
+The triangle works for one leg with two joints. A leg of this robot has five: the hip turns about three axes, then come the knee and the ankle. And the whole robot must put both feet, its centre of mass and its trunk where the plan wants them at once, with the same joints (section 8). There is no triangle for that. So the computer finds the angles step by step, with the same idea as the linearization of <L to="lqr" />: near the current angles, replace $p(q)$ by a straight line.
 
-1. Look at the error $e$, from the foot to the target.
-2. Look where each joint would move the foot: the green arrows.
-3. Turn both joints a little, so that the foot moves along $e$.
+When the joints turn by a small $\Delta q$, the foot moves by about $J\Delta q$:
 
-Press **Take a step** until the foot arrives. Each step solves
+$$
+p(q + \Delta q) \approx p(q) + J\,\Delta q
+$$
+
+$J = \partial p / \partial q$ is the **Jacobian** of forward kinematics, a 2 × 2 matrix here. Its first column, $\partial p / \partial q_1$, is how the foot moves per radian of the hip; its second column, $\partial p / \partial q_2$, per radian of the knee. They are the two yellow arrows. Differentiating the equations of section 3, for example $\partial z / \partial q_1 = l_1 \sin(q_1) + l_2 \sin(q_1 + q_2)$ because the derivative of $-\cos$ is $\sin$, gives, with $s_1 = \sin(q_1)$, $c_1 = \cos(q_1)$, $s_{12} = \sin(q_1 + q_2)$ and $c_{12} = \cos(q_1 + q_2)$:
+
+$$
+J = \begin{bmatrix}
+l_1 c_1 + l_2 c_{12} & l_2 c_{12} \\
+l_1 s_1 + l_2 s_{12} & l_2 s_{12}
+\end{bmatrix}
+$$
+
+The **error** $e = p_\text{target} - p(q)$ is the orange arrow from the foot to the target. We want the foot to land on the target, $p(q + \Delta q) = p_\text{target}$. With the straight line, that is
 
 $$
 J\,\Delta q = e
 $$
 
-- $\Delta q$: how far each joint turns in this step
-- $J$: the **Jacobian**. Each column is one green arrow.
+In words: mix the two yellow arrows, $\Delta q_1$ times the first plus $\Delta q_2$ times the second, so that they add up to the orange one; a negative $\Delta q_i$ turns its arrow around. Here $J$ is square and can be inverted, so $\Delta q = J^{-1} e$; section 8 handles more goals than joints. Turn the joints by $\Delta q$, and repeat from the new angles until $\lVert e \rVert$ is below 0.5 mm. This is Newton’s method of <L to="optimization" />, applied to the equation $p(q) - p_\text{target} = 0$.
 
-The arrows change when the leg moves. That is why the steps are small: at most 0.25 rad, about 14°.
+Press **Take a step**. The first step misses, because $J$ changes as the leg moves and the straight line is only right near the current angles. The closer the foot gets, the better the straight line fits: the error goes from 6.2 cm to 2.1 cm, 0.2 cm, and then below 0.1 mm.
 
-Now start with the knee **in front**. The search finds the other answer, because it only moves on from where it starts.
-
-<details>
-<summary>Where J comes from</summary>
-
-$$
-J = \frac{\partial p}{\partial q}
-$$
-
-- First column: how the foot moves when only $q_1$ changes
-- Second column: how it moves when only $q_2$ changes
-
-So take the formulas of section 3, and differentiate them by each angle.
-
-</details>
+Now choose **Start: knee in front** and step again. The foot reaches the same target, with the other answer of section 4. As in <L to="optimization" />, Newton’s method is local: it finds the answer that the start leads to, not all of them. Solving moment after moment, the solver of the course keeps its angles from one moment to the next, so each search starts with the knees behind.
 
 </Section>
 
@@ -148,16 +169,16 @@ So take the formulas of section 3, and differentiate them by each angle.
 
 ## 6. When a step does not help
 
-Sometimes the plan asks for a place that the leg cannot reach, not even when it is straight. The search does not know this, and keeps trying.
+Sometimes the plan asks for a place the leg cannot reach. Here the target is 17.5 cm from the hip, more than $l_1 + l_2 = 15.7$ cm: section 4 has no answer. Newton’s method does not know that. As long as the leg is not fully straight, its straight line of section 5 has a solution of $J\Delta q = e$, so it keeps asking for a turn that would get there.
 
-Press **Take a step** twice. The second time, the full step turns the knee too far, and the foot ends up further away. Two rules help:
+The **full step** is that solution $\Delta q$. Press **Take a step** three times. In the first step, the full step brings the foot closer. In the second, the leg is almost straight, the full step turns the joints by 1.95 rad ($\lVert \Delta q \rVert$), and the foot ends farther away. Two rules protect the search:
 
-1. **Halve the step** until it brings the foot closer.
-2. **Give up** after a fixed number of steps, and say so. The figure stops after 3 steps, the course after 200.
+1. **Halve the step** while it does not bring the foot closer. This is the backtracking line search of <L to="optimization" />.
+2. **Give up** when no halved step brings the foot closer, or after a fixed number of steps, and report the remaining error, the residual. The figure tries down to 1/8 of a step and stops after 3 steps; the course tries 12 step sizes, down to 1/2048, and stops after 200 steps.
 
-Never just return the last angles as if they were the answer: the foot is not where the plan needs it.
+Never return the last angles as if they were the answer: the foot is not where the plan needs it, and the check of section 9 must see that this moment failed. The course also shortens every step to at most 0.25 rad before it halves. With that limit, this target needs no halving for 18 steps; once the leg is almost straight, nearly every step must be halved, the knee flips from one side of straight to the other, and the search only stops after 200 steps, 1.78 cm away (the closest possible is 17.49 − 15.74 = 1.75 cm). The figure raises the limit to 2 rad, so that the halving shows at once, and damps each step a little, as the course does (section 7); its full step is then the damped step with $\lambda = 0.001$ m, almost the same.
 
-This figure allows steps far above 0.25 rad, so that you can see the difference.
+The full steps were so large because the leg was almost straight. The next section shows why.
 
 </Section>
 
@@ -165,71 +186,69 @@ This figure allows steps far above 0.25 rad, so that you can see the difference.
 
 ## 7. Almost straight legs
 
-With an almost straight leg, both green arrows point nearly the same way: sideways. Turning a joint hardly lifts the foot. So to lift it by 1 cm, the computer asks the joints for a huge turn.
+Section 6 reached an almost straight leg and found huge steps. A target within reach shows the same. The reason is in the two columns of $J$. The knee moves the foot on a circle around the knee, so $\partial p / \partial q_2$ is perpendicular to the shank. The hip moves the foot on a circle around the hip, so $\partial p / \partial q_1$ is perpendicular to the line from the hip to the foot. When the leg is straight, the shank lies on that line, and both columns point the same way, perpendicular to the leg; for a leg straight down, along the ground. No mix of them points up along the leg. Close to straight, they are almost parallel, and a small error up along the leg needs a very large mix of the two.
 
-**Damping** makes large turns expensive. The step now looks for the smallest sum:
+The upper figure takes one step of section 5 toward a target only 1 cm higher (the orange arrow is drawn five times longer). With the knee at 8°, the columns are 4° apart: the angle at the foot in the isosceles triangle of section 4 is $q_2 / 2$. The knee turns by more than 100°, and the foot ends 5.9 cm away, farther than the 1 cm it started from. Drag **Knee at the start**: the straighter the leg, the larger the turn.
 
-$$
-\min_{\Delta q}\ \|J\Delta q - e\|^2 + \lambda^2\,\|\Delta q\|^2
-$$
-
-- First part: reach the target.
-- Second part: turn only a little. $\lambda$ says how much this counts.
-
-This figure has no limit of 0.25 rad, so that you can see the whole turn.
-
-### Try it
-
-Raise **Damping**. The turn gets smaller. What happens to the foot?
-
-<details>
-<summary>How to compute the step</summary>
-
-The smallest sum has one solution:
+**Damping** adds a cost for large turns. Instead of solving $J\Delta q = e$ exactly, each step looks for the smallest sum of two squares:
 
 $$
-\Delta q = (J^T J + \lambda^2 I)^{-1} J^T e
+\min_{\Delta q} \lVert J\Delta q - e \rVert^2 + \lambda^2 \lVert \Delta q \rVert^2
 $$
 
-$I$ is the identity matrix. This $\lambda$ is not the multiplier of <L to="optimization" />. It only shares the letter.
+- First term: how far the straight line says the foot misses the target.
+- Second term: how large the turn is. The **damping factor** $\lambda$ sets how much it counts. $\lambda^2 \lVert \Delta q \rVert^2$ is added to a squared length, and radians have no unit, so $\lambda$ is in m.
 
-</details>
+Expanded, the sum is $\Delta q^T J^T J \Delta q - 2 e^T J \Delta q + e^T e + \lambda^2 \Delta q^T \Delta q$. The smallest sum is where its derivative with respect to $\Delta q$ is zero:
+
+$$
+\begin{aligned}
+2 J^T J \Delta q - 2 J^T e + 2 \lambda^2 \Delta q &= 0 \\
+(J^T J + \lambda^2 I)\, \Delta q &= J^T e
+\end{aligned}
+$$
+
+$I$ is the 2 × 2 identity matrix. With $\lambda = 0$ this is $J^T J \Delta q = J^T e$, which has the same answer as $J\Delta q = e$ whenever $J$ can be inverted. With $\lambda > 0$, $x^T (J^T J + \lambda^2 I) x = \lVert J x \rVert^2 + \lambda^2 \lVert x \rVert^2 > 0$ for every $x \neq 0$, so the matrix can always be inverted, even for a straight leg, where $J$ is **singular**. This step is called **damped least squares**.
+
+Why it turns less: there is one way to turn the two joints together, by 1 rad in all, that moves the foot up along the leg, but only by $\sigma$ m. For an error $\epsilon$ along the leg and a turn $t$ in that way, $J$ acts like the number $\sigma$, and the two equations become $\sigma t = \epsilon$ and $(\sigma^2 + \lambda^2)\, t = \sigma \epsilon$. Without damping the turn is $\epsilon / \sigma$, which grows without bound as $\sigma \to 0$. With damping it is $\sigma \epsilon / (\sigma^2 + \lambda^2)$, which shrinks once $\sigma$ is smaller than $\lambda$. The lower figure uses $\lambda = 0.01$ m, larger than in the course so that the effect shows at 8°: the knee turns by about 20°, and the foot ends 0.6 cm from the target.
+
+The price: where $J$ is far from singular, the damped step also shrinks a little, so the search needs more steps; with $\lambda = 0.01$ m, from a knee at 57° to a target 4 cm ahead, it needs 5 steps instead of 3 to come within 0.01 mm. The course uses $\lambda = 0.001$ m: at 8° its step is still 100°, at 2° it is 251° instead of 417°. Against the large steps, it relies mainly on the 0.25 rad limit and the halving of section 6; the damping only keeps the matrix invertible.
+
+Here $\lambda$ is neither the multiplier of <L to="optimization" /> nor a pole of <L to="lqr" />, and damping is neither the $k_d$ of <L to="model-and-pd" /> nor the joint damping of <L to="lqr" />, in Nm·s/rad. Only the names are shared.
 
 </Section>
 
 <Section step={8}>
 
-## 8. The whole robot at once
+## 8. Several goals at once
 
 So far, one leg had one goal. The whole robot has several goals at the same time:
 
-- **Feet**: at their planned places, with flat soles
-- **Centre of mass**: on its planned path
-- **Body**: at its planned lean
-- **Head and antennas**: in a chosen posture
+- **Feet**: at their planned places, with the soles flat (the tilt of each foot as a second error)
+- **Centre of mass**: on the path planned in <L to="walking" />
+- **Trunk**: at its planned lean
+- **Head and antennas**: at fixed joint angles
 
-They share the same joints, so one goal can disturb another. The solver adds up all the errors, and looks for the smallest sum:
+Each goal $i$ has its own error $e_i$ and its own Jacobian $J_i$: how the quantity of that goal changes when the joints turn. For the foot, $J_i$ is the $J$ of section 5, with one column per joint. The goals share the joints, so turning a joint for one goal can spoil another. The solver adds up all errors, each multiplied by its **weight** $w_i$, and looks for the smallest sum:
 
 $$
-\min_{\Delta q}\ \sum_i w_i\,\|J_i\,\Delta q - e_i\|^2
+\min_{\Delta q} \sum_i w_i \lVert J_i\,\Delta q - e_i \rVert^2
 $$
 
-- $e_i$, $J_i$: the error and the Jacobian of goal $i$
-- $w_i$: the **weight** of goal $i$, how much it counts
+Setting the derivative to zero, as in section 7, gives $\big(\sum_i w_i J_i^T J_i\big)\, \Delta q = \sum_i w_i J_i^T e_i$. When all goals can be met, the weights do not matter; they decide only who gives way when not all can. The damping of section 7 is one more goal of this kind, with $J = I$, $e = 0$ and weight $\lambda^2$. The errors have different units, such as metres for a foot and radians for a lean, so a weight also sets how much one unit of one error is worth in units of another.
 
-A weight is not a promise: each goal may be missed a little. A **limit** is different. The solver never crosses it.
+The figure has one leg and two goals. The foot should be on the target 12 cm below the hip, with error $e_1$ in mm, so $J_1$ is the $J$ of section 5 in mm per rad. The knee should be at 20°, with error $e_2 = 20° - q_2$ in degrees; $\Delta q$ is in rad, so $J_2 = \begin{bmatrix} 0 & 180/\pi \end{bmatrix}$ in ° per rad. Both cannot hold: a knee at 20° makes $d$ 15.5 cm (section 4), and 12 cm needs a knee at 81°. The weight of the foot is 1, the weight $w$ of the knee is chosen with the buttons, in these units.
+
+The grey leg is the result after repeating the step until it no longer changes. It lies between the two poses that each goal would choose alone: blue puts the foot on the target, green keeps the knee at 20°, and the green dashed line is the shank at 20° (the knee alone does not fix the hip, so green is drawn with the foot below the hip). With a large $w$, the knee keeps its 20° and the foot misses; with a small $w$, the foot reaches the target and the knee bends far.
+
+A weight is not a promise: each goal may be missed a little. A **limit** is different: it is a bound, an inequality as in <L to="mpc" />, and the solver never crosses it. It does not fit in the sum above. The solver of the course limits how far the joints may turn per moment, but not their angles. Section 9 shows what that leaves open.
 
 <details>
 <summary>The solver of the course</summary>
 
-The course uses the library **Placo**. It does four things in turn:
+The course solves the whole robot with the library Placo. It places the footsteps and plans the paths of the centre of mass, the trunk and the feet; then, for every moment, it turns them into the errors $e_i$ of the goals and solves the weighted sum for the joint step $\Delta q$, starting from the angles of the moment before.
 
-1. Place the next footsteps.
-2. Plan the paths of the centre of mass, the body and the feet.
-3. Turn these paths into errors.
-4. Find the joint step, and repeat.
-
-It limits how fast the joints turn, but not their angles. The figures on this page use a shortcut: each leg has its own formula, and the body stays upright.
+The figures of this page take a shortcut: each leg gets its angles from the triangle of section 4, extended by the **hip roll**, the hip joint that tilts the leg sideways; the ankle turns by $-(q_1 + q_2)$, so that the sole stays flat, and the trunk stays upright.
 
 </details>
 
@@ -239,18 +258,16 @@ It limits how fast the joints turn, but not their angles. The figures on this pa
 
 ## 9. The whole walk
 
-Do this for every moment, and each joint gets a curve.
+Solve the angles for every moment of the walk, and each joint gets a curve over time. The figure shows the right leg over two steps, computed with the shortcut of section 8: the hip pitch, the knee and the ankle. The vertical line marks the moment the robot shows. Like the solver of the course, the shortcut ignores the limits of the angles, so the curves show what the plan asks for.
 
-Now check the curves. Every joint has a **limit**: the knee of this robot bends to 90° and no further, as your elbow does not bend backward. But the search does not know this. To lift the foot this high, it asks for more than 90°.
+Now check them against the limits of section 4. **Lift** is the lift $H$ of <L to="walking" />, how high the free foot rises; the figure starts at 4 cm. Even on the ground, the knee bends 70° to 83°, because the plan keeps the hip low: $d$ is only 12 to 13 cm of the 15.7 cm leg. The higher the free foot rises, the closer it comes to the hip, so $d$ shrinks, and with it $\cos(q_2)$, so $q_2$ grows. At 4 cm the knee must bend to 109°, past its 90°; the readout gives the largest knee angle over the two steps. Lower **Lift**, and the knee curve drops below the limit: at 1.5 cm it reaches 85°. At every lift from 1 to 6 cm, the hip pitch and the ankle stay within their limits.
 
-The robot in the figure does it anyway, and does not fall. It only shows the plan, without motors or gravity. On the real robot, the knee gets stuck at 90°, and the foot stays lower than planned. Only a simulation with forces can tell if the robot then falls.
+The robot in the figure bends its knee past 90° anyway, because it only shows the planned angles, without motors, forces or gravity. The URDF allows the knee only ±90°; the course does not enforce this, it only reports the violation. What the real robot would do then, for example whether the free foot stays low and trips, is a guess until a simulation with forces tries it.
 
-Lower **Lift** until the walk is possible.
+Check two more things before using a motion:
 
-Check two more things before you use a motion:
-
-- **The plan**: how far are the feet and the body from their planned places?
-- **The push**: does the ZMP stay inside the feet on the ground, as in <L to="walking" />?
+- **The plan**: with the angles the solver found, how far are the feet and the centre of mass from their planned places? Section 8 allows each goal to be missed a little.
+- **The ground**: does the zero moment point (ZMP) stay inside the support polygon, as in <L to="walking" />?
 
 </Section>
 
@@ -258,35 +275,42 @@ Check two more things before you use a motion:
 
 ## 10. Turning
 
-Now each step also turns the body a little. How fast the body turns is its **angular velocity**:
+Sections 2 to 9 dealt with positions. A sample of the reference motion also holds velocities, so that the controller knows how fast the body should move. The velocity of the body can be written along the axes of the room or along the axes of the body. When the robot turns, each step also turns the body a little, and the two differ in an instructive way. How fast the body turns is its **angular velocity**:
 
 $$
 \omega = \frac{\Delta\theta}{\Delta t}
 $$
 
-- $\Delta\theta$: how far the body turned between two frames
-- $\Delta t$: the time between them
+- $\theta$: the heading (yaw) of the body, the angle from room $x$ to its forward direction, counterclockwise seen from above, in rad
+- $\Delta\theta$: how far the body turned between two samples
+- $\Delta t$: the time between them, in s
 
-The speed of the body can be seen from the room or from the body, like the foot in section 2. But a speed is not a place, so there is nothing to subtract. Only the directions change:
+$v^W = \Delta b^W / \Delta t$, in m/s, is the velocity of the body in the world frame. $v^B$ is not a change of a position seen from the body: seen from itself, the body does not move. It is the same velocity, written along the axes of the body. A velocity is a vector, not a point: it has no position, so there is nothing to subtract as in section 2, and only its direction is turned:
 
 $$
-v^B = R^T\,v^W
+v^B = R^T v^W
 $$
 
-### Try it
+Seen from above, $R$ is 2 × 2, and its columns are the forward and the left direction of the body: $R = \begin{bmatrix} \cos(\theta) & -\sin(\theta) \\ \sin(\theta) & \cos(\theta) \end{bmatrix}$. The body walks forward at the speed $v$, so $v^W = v \begin{bmatrix} \cos(\theta) & \sin(\theta) \end{bmatrix}^T$, and with $\cos^2 + \sin^2 = 1$:
 
-Raise **Turn per step**. The body walks ahead at the same speed. Why does its speed along room $x$ change?
+$$
+v^B = \begin{bmatrix} \cos(\theta) & \sin(\theta) \\ -\sin(\theta) & \cos(\theta) \end{bmatrix} v \begin{bmatrix} \cos(\theta) \\ \sin(\theta) \end{bmatrix} = \begin{bmatrix} v \\ 0 \end{bmatrix}
+$$
+
+The first component, $v^B_x$, is forward; the second, left, is 0: the body never walks sideways. With **Turning** chosen, each step of about 0.2 s turns the body by 3°, so $\omega = 15°/\text{s}$. In the body frame, the velocity is $v$ forward all the time (white line). In the world frame, $v^W_x$ (grey) and $v^W_y$ (grey, dashed) trade places as the heading turns, although, in this figure, which leaves out the sway of each step, the body never walks faster or slower. Written along the body, "walk forward at $v$ and turn at $\omega$" stays the same two numbers for the whole turn. The saved samples hold the velocities in the world frame; a program that needs them along the body multiplies by $R^T$.
 
 <details>
 <summary>Turning in 3D</summary>
 
-The body can also lean. So its orientation is saved as a **quaternion**: four numbers for one axis and one angle. All four with the opposite sign mean the same orientation.
+The body can also lean, so its orientation is saved as a **quaternion**: four numbers of length 1 that hold one axis and half the angle turned about it. A quaternion and the same four numbers with the opposite sign mean the same orientation. The course stores them as $[x, y, z, w]$, MuJoCo as $[w, x, y, z]$.
 
-The turn between two frames is $R_i R_{i-1}^T$. $\operatorname{Log}$ writes it as an axis times an angle:
+The turn from sample $i-1$ to sample $i$, in the world frame, is the rotation matrix $R_i R_{i-1}^T$. $\operatorname{Log}$ writes a rotation as its axis times its angle, a vector in rad, so
 
 $$
-\omega_i \approx \frac{\operatorname{Log}(R_i R_{i-1}^T)}{\Delta t}
+\omega^W_i \approx \frac{\operatorname{Log}(R_i R_{i-1}^T)}{\Delta t}
 $$
+
+$R_{i-1}^T R_i$ would give the same turn in the body frame. This is a backward difference, and approximate because the body does not turn at a constant rate; the course gives sample 0 the value of the first interval.
 
 </details>
 
@@ -296,30 +320,30 @@ $$
 
 ## 11. Save the motion
 
-Take a walk that is possible, with a lift of 1 cm, and save it 50 times per second. Each **frame** holds where everything is, and how fast it moves.
-
-The speed of a joint is the change between the frames around it:
+Take a straight walk that the robot can do, with a lift of 1 cm, which leaves some margin below the 1.5 cm of section 9, and save it 50 times per second, as the course does, so $\Delta t = 0.02$ s. Each **sample** holds where everything is and how fast it moves. The velocity of a joint is the change over the two intervals around the sample, divided by their length:
 
 $$
-\dot{q} \approx \frac{q_{\text{next}} - q_{\text{previous}}}{2\,\Delta t}
+\dot{q}_k \approx \frac{q_{k+1} - q_{k-1}}{2\,\Delta t}
 $$
+
+$q_k$ is the angle in sample $k$. This **central difference** is more accurate than the change over one interval. By Taylor, $q_{k\pm1} = q_k \pm \dot q_k \Delta t + \tfrac12 \ddot q_k \Delta t^2 \pm \dots$; in the difference, the terms with $\ddot q_k$ cancel, so the error is proportional to $\Delta t^2$, while the change over one interval keeps an error of $\tfrac12 \ddot q_k \Delta t$.
+
+Drag **Sample**, or press **Play**, and compare the velocity of the knee with how its angle changes from one sample to the next.
 
 <details>
-<summary>What is in a frame</summary>
+<summary>What is in a sample</summary>
 
-- The body in the room: its place, its orientation, its speed and its angular velocity
-- Every joint: its angle and its speed
-- Each foot seen from the body: its place and its speed
-- Which feet are on the ground
+- The body in the world frame: its position (3 numbers), its orientation as a quaternion (4), its velocity (3) and its angular velocity (3)
+- Every joint: its angle and its velocity (2 × 16); the 16 joints are 5 in each leg, 4 in the neck and head, and 2 antennas
+- Each foot seen from the body (section 2): its position and its velocity (2 × 6)
+- Which feet are on the ground (2)
 
-With the 16 joints of this robot, that is 59 numbers. The first and the last frame have only one neighbour. There, the speed comes from the three nearest frames.
+That is 59 numbers. The first and the last sample have only one neighbour; there, the velocities of positions and angles use the three nearest samples, $\dot q_0 \approx (-3 q_0 + 4 q_1 - q_2) / (2\Delta t)$ (the angular velocity, see section 10). The velocity of a foot is the change of $p^B$ itself, so it also holds the motion of the body frame; it is not $R^T$ times the velocity of the foot in the world frame. The table shows four joints of each leg: the hip yaw stays at 0 when walking straight.
 
-The course saves this as a JSON file, with the names of the joints and where each value starts. Then another program can read it. The recording plays once and stops: after a turn, its end does not meet its start.
+The course saves the samples as a JSON file, where they are called frames, with the names of the joints and where each value starts in a sample, so that another program can read it. The recording plays once and stops: a recording that turns does not end facing the way it started. The figure loops it for viewing.
 
 </details>
 
-This recording is the **reference motion**: how the walk should look. It is not a controller. In this figure nothing can fall, because there are no forces.
-
-To follow it, a robot needs a controller. <L to="mpc" cap /> builds one that looks ahead.
+This recording is the **reference motion**: how the walk should look, joint by joint, with the velocities a controller tracks. It is not a controller, and it leaves open what the checks of section 9 find: the solver does not enforce the limits of the angles, and nothing yet says whether the ZMP stays inside the support polygon. In the figure nothing can fall, because there are no forces. To follow the motion with its own motors, the robot needs a controller that keeps the ZMP inside the support polygon; <L to="mpc" cap /> introduced a controller that looks ahead, and <L to="walk-with-mpc" cap /> uses it to follow this motion.
 
 </Section>

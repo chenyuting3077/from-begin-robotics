@@ -1,75 +1,102 @@
 ---
 import Slider from '../../components/Slider.astro';
+import { t, type Lang } from '../../lib/i18n';
+import { num } from '../../lib/lectures';
 import '../../styles/figures.css';
+import './zh';
 import './motion.css';
-const JOINTS = [['roll', 'hip, sideways'], ['hip', 'hip'], ['knee', 'knee'], ['ankle', 'ankle']];
+import { FOOT, ROOM } from './colors';
+import { DAMPING, WEIGHTS } from './panels';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const JOINTS = [['roll', 'hip roll'], ['hip', 'hip pitch'], ['knee', 'knee'], ['ankle', 'ankle']];
+/** The blocks of the flowchart: section numbers, words, and the corner of the box. */
+const BLOCKS: [string, string, number, number][] = [
+  ['', t(`Plan of lecture ${num('mujoco', 'walking')}`, lang), 22, 6], ['2', t('Foot seen from the body', lang), 22, 62], ['3–8', t('Angles at one moment', lang), 22, 118],
+  ['9', t('Check the limits', lang), 246, 6], ['10', t('Velocities', lang), 246, 62], ['11', t('Save the samples', lang), 246, 118],
+];
 ---
 <div class="stack" id="robotPanel">
-  <div class="view scene" id="view"><h3 id="viewTitle"></h3><p id="msg">Loading the robot…</p></div>
+  <div class="view scene" id="view"><h3 id="viewTitle"></h3><p id="msg">{t('Loading the robot…', lang)}</p><span class="hint">{t('↻ drag to turn', lang)}</span></div>
+  <div class="chart" id="flowBox">
+    <svg class="methodFlow" viewBox="0 0 450 184" role="img" aria-label={t('The method of this lecture, block by block, with the section of each block', lang)}>
+      <defs><marker id="stepHead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill={FOOT} /></marker></defs>
+      {BLOCKS.map(([n, words, x, y]) => {
+        const badge = n.length > 1 ? 36 : 22;
+        return <g class:list={{ plan: !n }}><rect x={x} y={y} width="200" height="40" rx="5" />{n && <g class="badge"><rect x={x + 8} y={y + 10} width={badge} height="20" rx="10" /><text x={x + 8 + badge / 2} y={y + 25}>{n}</text></g>}<text class="words" x={n ? x + badge + 16 : x + 100} y={y + 25}>{words}</text></g>;
+      })}
+      <g class="link"><path d="M122 48V58" /><path d="M122 104V114" /><path d="M224 138C236 138 230 26 242 26" /><path d="M346 48V58" /><path d="M346 104V114" /><path d="M20 146C4 146 4 82 18 82" /></g>
+      <text class="loop" x="22" y="178" fill={ROOM}>{t('↺ again for every moment', lang)}</text>
+    </svg>
+  </div>
   <div class="chart" id="whole" hidden>
-    <figcaption>The angles of the right leg, over two steps</figcaption>
-    <canvas id="anglesFig" role="img" aria-label="Angles of the hip, the knee and the ankle against time, with the limit of the knee"></canvas>
-    <Slider id="lift" label="Lift" min={1} max={6} step={0.5} value={4} />
+    <figcaption>{t('The angles of the right leg, over two steps', lang)}</figcaption>
+    <canvas id="anglesFig" role="img" aria-label={t('Angles of the hip pitch, the knee and the ankle against time, with the limit of the knee', lang)}></canvas>
+    <Slider id="lift" label={t('Lift', lang)} min={1} max={6} step={0.5} value={4} />
     <div class="now"><p id="wholeNow" aria-live="polite"></p></div>
   </div>
   <div class="chart" id="saved" hidden>
-    <div class="now"><Slider id="frame" label="Frame" min={0} max={40} value={0} /><button id="play">Play</button></div>
+    <div class="now"><Slider id="frame" label={t('Sample', lang)} min={0} max={40} value={0} /><button id="play">{t('Play', lang)}</button></div>
     <table>
-      <thead><tr><th></th><th class="num">left</th><th class="num">speed</th><th class="num">right</th><th class="num">speed</th></tr></thead>
+      <thead><tr><th></th><th class="num">{t('left', lang)}</th><th class="num">{t('velocity', lang)}</th><th class="num">{t('right', lang)}</th><th class="num">{t('velocity', lang)}</th></tr></thead>
       <tbody>
-        {JOINTS.map(([id, name]) => <tr><th>{name}</th>{[0, 1].map(i => <><td class="num" id={`${id}${i}`}></td><td class="num" id={`${id}Speed${i}`}></td></>)}</tr>)}
-        <tr><th>foot on the ground</th><td class="num" id="down0"></td><td></td><td class="num" id="down1"></td><td></td></tr>
-        <tr><th>body: forward, left, up</th><td class="num" colspan="4" id="savedBody"></td></tr>
+        {JOINTS.map(([id, name]) => <tr><th>{t(name, lang)}</th>{[0, 1].map(i => <><td class="num" id={`${id}${i}`}></td><td class="num" id={`${id}Speed${i}`}></td></>)}</tr>)}
+        <tr><th>{t('foot on the ground', lang)}</th><td class="num" id="down0"></td><td></td><td class="num" id="down1"></td><td></td></tr>
+        <tr><th>{t('body: forward, left, up', lang)}</th><td class="num" colspan="4" id="savedBody"></td></tr>
       </tbody>
     </table>
   </div>
 </div>
 <div class="panel" id="framePanel" hidden>
-  <h3>Seen from the room</h3>
-  <canvas class="fill" id="roomFig" role="img" aria-label="The robot walks through the room. The foot on the ground does not move"></canvas>
-  <h3>Seen from the body</h3>
-  <canvas class="fill" id="bodyFig" role="img" aria-label="The body stays in the middle. The foot goes around a closed loop below it"></canvas>
+  <h3>{t('Seen from the room: the foot on the ground stands still', lang)}</h3>
+  <canvas class="fill" id="roomFig" role="img" aria-label={t('The robot walks through the room. The foot on the ground does not move', lang)}></canvas>
+  <h3>{t('Seen from the body: the same foot slides backward', lang)}</h3>
+  <canvas class="fill" id="bodyFig" role="img" aria-label={t('The body stays in the middle. The foot goes around a closed loop below it', lang)}></canvas>
 </div>
 <div class="panel" id="forwardPanel" hidden>
-  <h3>The right leg from the side</h3>
-  <canvas class="fill" id="forwardFig" role="img" aria-label="A leg with two joints. Two arrows below it show how far the thigh and the shank reach ahead"></canvas>
-  <Slider id="hip" label="Hip" min={-70} max={30} value={25} />
-  <Slider id="knee" label="Knee" min={-90} max={90} value={35} />
+  <h3>{t('The right leg from the side: each part adds its piece to x and z', lang)}</h3>
+  <canvas class="fill" id="forwardFig" role="img" aria-label={t('A leg with two joints. Arrows beside it show the part of the thigh and of the shank in x and in z', lang)}></canvas>
+  <Slider id="hip" label={t('Hip', lang)} min={-70} max={30} value={25} />
+  <Slider id="knee" label={t('Knee', lang)} min={-90} max={90} value={35} />
   <div class="now"><p id="forwardNow" aria-live="polite"></p></div>
 </div>
 <div class="panel" id="inversePanel" hidden>
-  <h3>The right leg from the side. Dark: the other answer.</h3>
-  <canvas class="fill" id="inverseFig" role="img" aria-label="Two ways to bend the leg that put the foot at the same place"></canvas>
-  <Slider id="ahead" label="Foot ahead of the hip" min={-8} max={8} step={0.5} value={1} />
-  <Slider id="below" label="Foot below the hip" min={9} max={18} step={0.5} value={12} />
-  <div class="now"><p id="inverseNow" aria-live="polite"></p><div class="choice"><button id="behind">Knee behind</button><button id="front">In front</button></div></div>
+  <h3>{t('One target, two answers: the dark leg is the other one', lang)}</h3>
+  <canvas class="fill" id="inverseFig" role="img" aria-label={t('Two ways to bend the leg that put the foot at the same place', lang)}></canvas>
+  <Slider id="ahead" label={t('Target ahead of the hip', lang)} min={-8} max={8} step={0.5} value={1} />
+  <Slider id="below" label={t('Target below the hip', lang)} min={9} max={18} step={0.5} value={12} />
+  <div class="now"><p id="inverseNow" aria-live="polite"></p><div class="choice"><button id="behind">{t('Knee behind', lang)}</button><button id="front">{t('Knee in front', lang)}</button></div></div>
 </div>
 <div class="panel" id="stepsPanel" hidden>
-  <h3>Green: where the foot goes when one joint turns</h3>
-  <canvas class="fill" id="stepsFig" role="img" aria-label="A leg that moves its foot to a target in small steps"></canvas>
-  <div class="now"><button id="take">Take a step</button><p id="stepsNow" aria-live="polite"></p><div class="choice"><button id="startBehind">Knee behind</button><button id="startFront">In front</button></div></div>
+  <h3>{t("Newton's method: each step mixes the columns of J to cover e", lang)}</h3>
+  <canvas class="fill" id="stepsFig" role="img" aria-label={t('A leg that moves its foot to a target in a few steps', lang)}></canvas>
+  <div class="now"><button id="take">{t('Take a step', lang)}</button><p id="stepsNow" aria-live="polite"></p><div class="choice"><button id="startBehind">{t('Start: knee behind', lang)}</button><button id="startFront">{t('Start: knee in front', lang)}</button></div></div>
 </div>
 <div class="panel" id="stuckPanel" hidden>
-  <h3>The leg is too short to reach the target</h3>
-  <canvas class="fill" id="stuckFig" role="img" aria-label="A leg that cannot reach its target, and the step it is trying"></canvas>
-  <h3>From the foot to the target, after each try</h3>
-  <canvas id="triesFig" role="img" aria-label="Bars with the distance after each try, next to the distance before the step"></canvas>
-  <div class="now"><button id="try">Take a step</button><p id="stuckNow" aria-live="polite"></p></div>
+  <h3>{t('The target is out of reach: a full step goes too far', lang)}</h3>
+  <canvas class="fill" id="stuckFig" role="img" aria-label={t('A leg that cannot reach its target, and the steps it tries', lang)}></canvas>
+  <h3>{t('Distance ‖e‖ from the foot to the target after each try', lang)}</h3>
+  <canvas id="triesFig" role="img" aria-label={t('Bars with the distance after each try, next to the distance before the step', lang)}></canvas>
+  <div class="now"><button id="try">{t('Take a step', lang)}</button><p id="stuckNow" aria-live="polite"></p></div>
 </div>
 <div class="panel" id="dampPanel" hidden>
-  <h3>One step of a leg that is almost straight</h3>
-  <canvas class="fill" id="dampFig" role="img" aria-label="An almost straight leg, and the same leg after one step toward a target 1 cm higher"></canvas>
-  <Slider id="bend" label="Knee at the start" min={2} max={60} value={8} />
-  <Slider id="damp" label="Damping λ" min={0} max={40} value={0} />
-  <div class="now"><p id="dampNow" aria-live="polite"></p></div>
+  <h3>{t('One step of an almost straight leg toward a target 1 cm higher', lang)}</h3>
+  <div class="halves">
+    {[t('No damping', lang), t(`Damping λ = ${DAMPING} m`, lang)].map((title, i) => <figure><figcaption>{title}</figcaption><canvas id={`dampFig${i}`} role="img" aria-label={t('An almost straight leg, and the same leg after one step', lang)}></canvas><p id={`dampNow${i}`} aria-live="polite"></p></figure>)}
+  </div>
+  <Slider id="bend" label={t('Knee at the start', lang)} min={2} max={60} value={8} />
+</div>
+<div class="panel" id="weightPanel" hidden>
+  <h3>{t('One leg, two goals: the weight w decides which gives way', lang)}</h3>
+  <canvas class="fill" id="weightFig" role="img" aria-label={t('A leg between the pose that puts the foot on the target and the pose that keeps the knee at its posture', lang)}></canvas>
+  <div class="now"><p id="weightNow" aria-live="polite"></p><div class="choice">{WEIGHTS.map((w, i) => <button id={`weight${i}`}>{t(`w = ${w}`, lang)}</button>)}</div></div>
 </div>
 <div class="panel" id="turnPanel" hidden>
-  <h3>From above. White: speed of the body. Blue and orange: its parts.</h3>
-  <canvas class="fill" id="turnFig" role="img" aria-label="The body walks along a curve. Its speed is split along the two axes of the room"></canvas>
-  <h3>Speed against time, without the small sway of each step</h3>
-  <canvas id="speedFig" role="img" aria-label="Speed of the body along room x, along room y, and ahead of the body"></canvas>
-  <Slider id="turn" label="Turn per step" min={0} max={6} step={0.5} value={3} />
-  <div class="now"><p id="turnNow" aria-live="polite"></p></div>
+  <h3>{t('From above: the velocity of the body, and its parts along the axes of the room', lang)}</h3>
+  <canvas class="fill" id="turnFig" role="img" aria-label={t('The body walks along a path. Its velocity is split along the two axes of the room', lang)}></canvas>
+  <h3>{t('Velocity against time, without the small sway of each step', lang)}</h3>
+  <canvas id="speedFig" role="img" aria-label={t('Velocity of the body along its forward direction, along room x and along room y', lang)}></canvas>
+  <div class="now"><p id="turnNow" aria-live="polite"></p><div class="choice"><button id="straight">{t('Straight', lang)}</button><button id="turning">{t('Turning 3° per step', lang)}</button></div></div>
 </div>
 <script>
   import './stage';

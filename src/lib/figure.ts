@@ -57,15 +57,19 @@ export function spread(g: Ctx, tags: { text: string; at: Point }[]) {
     if (Math.abs(a.at[0] - b.at[0]) < half[i] + half[k] && Math.abs(dy) < 18) a.at[1] = b.at[1] + (dy < 0 ? -18 : 18);
   }));
 }
-/** Words followed by symbols of the equations, such as `c`, `p^B` or `q_1 + q_2`; `dots` marks the second derivative. */
+/** Words followed by symbols of the equations, such as `c`, `p^B`, `v^W_x` or `q_1 + q_2`; `dots` marks the second derivative. */
 export function named(g: Ctx, words: string, symbols: string, [x, y]: Point, color: string, dots = false) {
   const math = (size: number) => `italic 700 ${size}px KaTeX_Math, serif`, runs: [font: string, text: string, down: number][] = words ? [[font(14, '700'), `${words} `, 0]] : [];
-  for (const [whole, main, mark, script] of symbols.matchAll(/[ +]+|([^ +_^])(?:([_^])(\w+))?/g)) {
+  const stacked = new Set<number>(), scriptFont = (s: string) => (/\d/.test(s) ? font(13, '700') : math(14));
+  for (const [whole, main, mark, script, mark2, script2] of symbols.matchAll(/[ +]+|([^ +_^])(?:([_^])([A-Za-z0-9]+))?(?:([_^])([A-Za-z0-9]+))?/g)) {
     if (!main) { runs.push([font(16, '700'), whole, 0]); continue; }
     runs.push([math(20), main, -1]);
-    if (script) runs.push([/\d/.test(script) ? font(13, '700') : math(14), script, mark === '^' ? -9 : 6]);
+    if (script) runs.push([scriptFont(script), script, mark === '^' ? -9 : 6]);
+    // a superscript and a subscript stand one above the other
+    if (script2) { stacked.add(runs.length); runs.push([scriptFont(script2), script2, mark2 === '^' ? -9 : 6]); }
   }
   const widths = runs.map(([f, t]) => { g.font = f; return g.measureText(t).width; });
+  stacked.forEach(i => { const wide = Math.max(widths[i - 1], widths[i]); widths[i - 1] = 0; widths[i] = wide; });
   let at = x - widths.reduce((sum, w) => sum + w, 0) / 2;
   record(g, `${words} ${symbols.replace(/[_^]/g, '')}`.trim(), at, y - 12, widths.reduce((sum, w) => sum + w, 0), 22);
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#111'; g.fillStyle = color;
