@@ -69,7 +69,7 @@ Each button of the figure shows one of them and where it comes from. Press **All
 The **Planner Server** finds the path.
 
 - In: the robot's pose on the map, from TF; the goal; and the **global costmap**, a grid over the whole map in which each cell has a cost, highest on and next to obstacles.
-- Out: the path, a list of poses that keeps clear of costly cells.
+- Out: the path, the list of poses from the robot to the goal whose cells add up to the lowest cost; the longer the path and the closer it runs to obstacles, the higher that cost.
 
 It is called not through a topic but through an **action**: a job one node asks another to do. The caller sends a request, called the action's **goal**; when done, the server sends back a **result** and whether it succeeded. An action suits a job that takes time and may fail. The Planner Server's action is of type `ComputePathToPose`.
 
@@ -94,7 +94,7 @@ The search method is a **plugin**, code the server loads by the name given in it
 The **Controller Server** turns the path into velocities, 20 times a second.
 
 - In: the path, in the goal of `FollowPath`; the robot's pose, from TF; and the **local costmap**, a 3 m square that moves with the robot and is built from the scan.
-- Out: the next $v$ and $\omega$, ones that keep the robot near the path and out of costly cells, published as a **velocity command** on the topic `cmd_vel_nav`, to section 6.
+- Out: the next $v$ and $\omega$: of many candidates, one that keeps the robot near the path and whose cells cost little, published as a **velocity command** on the topic `cmd_vel_nav`, to section 6.
 
 How it picks them is again a plugin, MPPI by default; the figures use a simpler stand-in.
 

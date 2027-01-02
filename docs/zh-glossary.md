@@ -445,25 +445,28 @@
 | policy / reward | 策略 (policy)／獎勵 | 樂詞網 policy＝政策、reward＝回饋、獎賞，非此義 |
 | critic | 保留 critic | 樂詞網（評論家、編碼器）非此義 |
 
-### 機器人導航第 1 講（Nav2 架構，01-02 新增，未經使用者定案）
+### 機器人導航第 1 講（Nav2 架構，01-02 新增；註明定案的才是定案）
+
+ROS 用語（node、topic、action 等）和 Nav2 元件名保留英文、不附中文翻譯，使用者 01-02 定案。其他講改用同一原則前，先確認。
+
 
 | English | 中文 | 依據 |
 |---|---|---|
-| Planner Server、Controller Server、Behavior Server、Map Server、BT Navigator、Velocity Smoother、Collision Monitor、Lifecycle Manager | 保留英文，首次附中文：路徑規劃 server、控制 server、行為 server、地圖 server、行為樹導航器、速度平滑器、碰撞監控器、生命週期管理器 | 本表「保留英文」首句；課程路線圖 `nav-map/zh.ts` 已保留英文；附名是組合詞（樂詞網 smoother＝平滑器、monitor＝監視器） |
-| AMCL (Adaptive Monte Carlo Localization) | AMCL，首次附「自適應蒙地卡羅定位」 | 樂詞網整詞（電機工程） |
+| Planner Server、Controller Server、Behavior Server、Map Server、BT Navigator、Velocity Smoother、Collision Monitor、Lifecycle Manager | 保留英文，不附中文（使用者 01-02 定案） | 本表「保留英文」首句；課程路線圖 `nav-map/zh.ts` 已保留英文；附名是組合詞（樂詞網 smoother＝平滑器、monitor＝監視器） |
+| AMCL (Adaptive Monte Carlo Localization) | AMCL，首次附英文全名，不附中文（使用者 01-02 定案） | 樂詞網整詞（電機工程） |
 | MPPI (Model Predictive Path Integral) | MPPI，首次附「模型預測路徑積分」 | 樂詞網 model predictive control＝模型預測控制、path integral＝路徑積分，組合詞 |
 | Nav2、ROS 2、RViz、TF、Navfn、Dijkstra | 保留英文；RViz 附「ROS 的視覺化工具」，Dijkstra 寫「Dijkstra 演算法」 | 專有名詞 |
 | map、odom、base_link、base_footprint；topic、action、node 的名稱 | 保留英文（程式字體） | ROS 識別字 |
-| node | 節點 (node) | 樂詞網（通訊、工業工程） |
+| node | 保留 node，不附中文（使用者 01-02 定案） | ROS 用語，對照 `ros2 node list` |
 | server（泛稱） | 保留 server | 樂詞網 server＝伺服器（電子計算機），易想成機房主機；路線圖已寫 server |
-| topic | 主題 (topic) | 樂詞網只有題目、課題義；ROS 社群用法，未查證 |
+| topic | 保留 topic，不附中文（使用者 01-02 定案） | ROS 用語，對照 `ros2 topic list` |
 | publish | 發布 | 樂詞網 publish＝發佈、公布 |
-| action | 首次「動作 (action)」，之後寫 action | 樂詞網 action＝動作；「動作」太泛，和 recovery 的動作混淆 |
+| action | 保留 action，不附中文（使用者 01-02 定案） | 樂詞網 action＝動作；「動作」太泛，和 recovery 的動作混淆 |
 | goal（action 的請求） | goal，首次說明是「請求內容」；導航的 goal 寫「目標」 | 原文刻意區分兩者 |
-| result | 結果 | 樂詞網（電子計算機） |
-| plugin | 外掛 (plugin) | 樂詞網 plug-in＝外掛程式（電子計算機）；路線圖「規劃器外掛」 |
+| result（action 的回覆） | 保留 result（使用者 01-02 定案）；泛指的結果仍寫「結果」 | ROS 用語 |
+| plugin | 保留 plugin，不附中文（使用者 01-02 定案） | ROS 用語 |
 | process（執行中的程式） | 行程 (process) | 作業系統慣用，樂詞網 process 為程序、製程；trip 因此不寫「行程」，寫「一趟」 |
-| launch file | 啟動檔 (launch file) | 樂詞網查無，組合詞 |
+| launch file | 保留 launch file（使用者 01-02 定案） | ROS 用語 |
 | heading | 朝向 | 本表第 14 講、機器人導航第 2 講 |
 | transform（TF） | 座標轉換 (transform)，之後「轉換」 | 本表 coordinate transformation＝座標轉換 |
 | parent (frame) | 父座標系 | 樂詞網 parent node＝父節點（GIS） |
@@ -473,15 +476,15 @@
 | planner / controller（泛稱） | 規劃器／控制器 | 樂詞網 controller＝控制器；路線圖「規劃器外掛、控制器外掛」 |
 | velocity command | 速度指令 | 路線圖已用；樂詞網查無 |
 | linear velocity / angular acceleration | 線速度／角加速度 | 樂詞網（機械、物理） |
-| goal checker | goal checker（到達判定） | Controller Server 內的元件名 |
+| goal checker | goal checker，不附中文（使用者 01-02 定案） | Controller Server 內的元件名 |
 | time to collision | 碰撞時間 | 樂詞網（電子工程） |
 | behavior tree | 行為樹 | 樂詞網查無；路線圖已用 |
 | recovery | 脫困動作 (recovery) | 樂詞網 recovery＝復原、回復；路線圖「脫困方法」 |
 | spin / back up | 原地旋轉／後退 | 路線圖已用 |
-| lifecycle node | 生命週期節點 (lifecycle node) | 樂詞網 life cycle＝生命週期（經濟） |
-| unconfigured / inactive / active | 保留英文，首次附：未設定／未啟用／啟用中；圖上寫英文 | ROS 的狀態名，`ros2 lifecycle` 顯示英文 |
-| configure / activate / deactivate / cleanup | 保留英文，首次附：設定／啟用／停用／清理 | ROS 的轉移名；activate 不用樂詞網的「啟動」，避免和啟動程式混淆 |
-| transition（lifecycle） | 狀態轉移 | 樂詞網 transition＝轉移 |
+| lifecycle node | 保留 lifecycle node（使用者 01-02 定案） | ROS 用語 |
+| unconfigured / inactive / active | 保留英文，不附中文（使用者 01-02 定案） | ROS 的狀態名，`ros2 lifecycle` 顯示英文 |
+| configure / activate / deactivate / cleanup | 保留英文，不附中文（使用者 01-02 定案） | ROS 的轉移名；activate 不用樂詞網的「啟動」，避免和啟動程式混淆 |
+| transition（lifecycle） | 保留 transition（使用者 01-02 定案） | ROS 用語 |
 | heartbeat | 心跳訊號 (heartbeat) | 樂詞網 heartbeat＝心跳 |
 | bond | 保留 bond | Nav2 的名稱；樂詞網 bond 為接合、鍵 |
 | timeout | 逾時 | 樂詞網（電子計算機） |

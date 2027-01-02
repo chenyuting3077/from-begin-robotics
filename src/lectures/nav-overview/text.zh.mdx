@@ -29,13 +29,13 @@ import L from '../../components/L.astro';
 
 路徑仍不是速度。從目標到速度的工作如下，每項由一個程式負責，對應上方橫條中的一個方塊：
 
-- 找出路徑：Planner Server（路徑規劃 server），§4；
-- 把路徑變成速度，每秒 20 次：Controller Server（控制 server），§5；
+- 找出路徑：Planner Server，§4；
+- 把路徑變成速度，每秒 20 次：Controller Server，§5；
 - 把速度限制在範圍內，有人走到機器人前面時減速或停車：Velocity Smoother 與 Collision Monitor，§6；
-- 決定下一步做什麼，例如找不到路徑時：BT Navigator（行為樹導航器，BT 是 behavior tree 的縮寫），§7；
-- 依可行的順序讓以上節點全部上線：Lifecycle Manager（生命週期管理器），§8。
+- 決定下一步做什麼，例如找不到路徑時：BT Navigator（BT 是 behavior tree 的縮寫），§7；
+- 依可行的順序讓以上 node 全部上線：Lifecycle Manager，§8。
 
-每個程式都是一個**節點** (node)：Nav2 建構在框架 **ROS 2** 上，節點是透過 ROS 2 和其他節點交換訊息的程式。接受其他節點交付工作的節點稱為 **server**，交付方式見第 4 節。拆成多個節點，各節點可以用不同步調執行，替換或調整一個節點也不必動到其他節點。第 3 節先看各節點讀取的資料。
+每個程式都是一個 **node**：Nav2 建構在框架 **ROS 2** 上，node 是透過 ROS 2 和其他 node 交換訊息的程式。接受其他 node 交付工作的 node 稱為 **server**，交付方式見第 4 節。拆成多個 node，各 node 可以用不同步調執行，替換或調整一個 node 也不必動到其他 node。第 3 節先看各 node 讀取的資料。
 
 </Section>
 
@@ -47,14 +47,14 @@ import L from '../../components/L.astro';
 
 各 server 不建立地圖，也不計算機器人的位置，只讀取三種資料。
 
-- **地圖**：由 Nav2 的節點 **Map Server**（地圖 server）載入 SLAM 建圖時存下的地圖。
-- **掃描**：光達發布在**主題** (topic) `scan` 上。主題是有名稱的通道：節點發布的訊息，任何節點都能讀取，沒有回覆。本講的機器人用 3D 光達，掃描取點雲在光達高度的一層。
+- **地圖**：由 Nav2 的 node **Map Server**載入 SLAM 建圖時存下的地圖。
+- **掃描**：光達發布在 **topic** `scan` 上。topic 是有名稱的通道：node 發布的訊息，任何 node 都能讀取，沒有回覆。本講的機器人用 3D 光達，掃描取點雲在光達高度的一層。
 - **機器人的位置**：從 **TF** 取得。TF 是 ROS 中記錄各**座標系** (coordinate frame) 相對位置的部分。
 
 本節用到三個座標系：**map** 固定在存下的地圖上；**odom** 位在里程計開始計算的位置；**base_link** 固定在機器人上。兩個**座標轉換** (transform) 串起三個座標系，各由不同程式提供。
 
 - **odom → base_link** 來自**里程計** (odometry)：累加每個輪子的轉動量。里程計變化平順，但誤差隨行駛距離變大。
-- **map → odom** 來自 **AMCL**（自適應蒙地卡羅定位，Adaptive Monte Carlo Localization）。AMCL 是 Nav2 的節點，比對掃描與地圖，移動 odom 在地圖上的位置，讓 base_link 落在掃描與地圖吻合處。AMCL 要有初始猜測值才能開始，例如在 RViz 裡點一下。
+- **map → odom** 來自 **AMCL**（Adaptive Monte Carlo Localization）。AMCL 是 Nav2 的 node，比對掃描與地圖，移動 odom 在地圖上的位置，讓 base_link 落在掃描與地圖吻合處。AMCL 要有初始猜測值才能開始，例如在 RViz 裡點一下。
 
 圖的每個按鈕只顯示一種資料與來源。按下**全部**：從 base_link 畫出的掃描，落在地圖的牆上；椅子不在地圖上，只出現在掃描裡。為什麼用兩個座標轉換、AMCL 怎麼找出位姿，見<L to="localization" />。
 
@@ -69,19 +69,19 @@ import L from '../../components/L.astro';
 **Planner Server** 負責找出路徑。
 
 - 輸入：從 TF 取得的機器人位姿、目標，以及**全域 costmap** (global costmap)，也就是涵蓋整張地圖的格子，每格有一個成本，障礙物上和旁邊最高。
-- 輸出：路徑，一串避開高成本格子的位姿。
+- 輸出：路徑，從機器人到目標、經過格子的成本總和最低的一串位姿；路徑越長、越靠近障礙物，成本總和越高。
 
-呼叫 Planner Server 不靠主題，而是透過**動作** (action)：一個節點請另一個節點做的一件工作。呼叫方送出的請求稱為 action 的 **goal**；server 做完後送回**結果** (result) 與成敗。需要時間又可能失敗的工作適合用 action。Planner Server 的 action 型別是 `ComputePathToPose`。
+呼叫 Planner Server 不靠 topic，而是透過 **action**：一個 node 請另一個 node 做的一件工作。呼叫方送出的請求稱為 action 的 **goal**；server 做完後送回 **result** 與成敗。需要時間又可能失敗的工作適合用 action。Planner Server 的 action 型別是 `ComputePathToPose`。
 
-走廊下方的圖畫出節點之間的呼叫順序：
+走廊下方的圖畫出 node 之間的呼叫順序：
 
 1. BT Navigator（第 7 節）送出 `ComputePathToPose` 的 goal，內容是目標位姿。
-2. Planner Server 送回結果，也就是路徑；同時把路徑發布在主題 `plan` 上給 RViz 顯示。
+2. Planner Server 送回 result，也就是路徑；同時把路徑發布在 topic `plan` 上給 RViz 顯示。
 3. BT Navigator 把路徑放進另一個 action `FollowPath` 的 goal，送給 Controller Server。
 
-路徑經過 BT Navigator，是為了讓 BT Navigator 決定何時要求新路徑；Controller Server 不讀主題 `plan`。
+路徑經過 BT Navigator，是為了讓 BT Navigator 決定何時要求新路徑；Controller Server 不讀 topic `plan`。
 
-搜尋方式由**外掛** (plugin) 決定：外掛是 server 依設定中的名稱載入的程式，換外掛，同一個 server 就換一種搜尋方式。成本見<L to="costmap" />，搜尋方法見<L to="planner-server" />。
+搜尋方式由 **plugin** 決定：plugin 是 server 依設定中的名稱載入的程式，換 plugin，同一個 server 就換一種搜尋方式。成本見<L to="costmap" />，搜尋方法見<L to="planner-server" />。
 
 </Section>
 
@@ -94,16 +94,16 @@ import L from '../../components/L.astro';
 **Controller Server** 負責把路徑變成速度，每秒 20 次。
 
 - 輸入：`FollowPath` 的 goal 裡的路徑、從 TF 取得的機器人位姿，以及**局部 costmap** (local costmap)，也就是跟著機器人移動、由掃描建立的 3 m 見方 costmap。
-- 輸出：貼近路徑又避開高成本格子的下一組 $v$ 與 $\omega$，作為**速度指令** (velocity command) 發布在主題 `cmd_vel_nav` 上，交給第 6 節。
+- 輸出：下一組 $v$ 與 $\omega$：在多組候選速度中，貼近路徑、經過格子的成本又低的一組，作為**速度指令** (velocity command) 發布在 topic `cmd_vel_nav` 上，交給第 6 節。
 
-選法同樣由外掛決定，預設是 MPPI；圖中用較簡單的替代做法。
+選法同樣由 plugin 決定，預設是 MPPI；圖中用較簡單的替代做法。
 
 走廊下方的時間軸畫出兩個 server 不同的節奏：
 
 - 速度：每個週期送一組。
 - 路徑：BT Navigator 每秒檢查一次。剩下的路徑在 4 m 以上時都要求新路徑，因為 costmap 可能已改變（實心圓）；更接近目標時，除非舊路徑被擋住，否則沿用（空心圓）。新路徑取代 Controller Server 正在跟隨的路徑。
 
-Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowPath`：機器人離目標不到 0.25 m 且朝向吻合時，`FollowPath` 以成功結束。速度的選法見<L to="controller-server" />。
+Controller Server 裡的 **goal checker**負責結束 `FollowPath`：機器人離目標不到 0.25 m 且朝向吻合時，`FollowPath` 以成功結束。速度的選法見<L to="controller-server" />。
 
 </Section>
 
@@ -113,14 +113,14 @@ Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowP
 
 ## 送到輪子前的兩道檢查
 
-速度指令送到輪子前還要經過兩個節點，走廊下方的鏈畫出速度指令的路線：
+速度指令送到輪子前還要經過兩個 node，走廊下方的鏈畫出速度指令的路線：
 
 1. Controller Server 發布 `cmd_vel_nav`。
 2. **Velocity Smoother** 把速度和加速度限制在範圍內，減輕馬達與載運物品的負擔，發布 `cmd_vel_smoothed`。
 3. **Collision Monitor** 直接讀掃描，不讀 costmap：把機器人的**覆蓋區** (footprint)，即機器人在地板上的外形，沿剛收到的速度往前推，最多推到 1.2 s 後；足夠多的掃描點落在覆蓋區內，就調低速度，預計碰撞時間越近調得越低。結果發布為 `cmd_vel`。
 4. 驅動程式依 `cmd_vel` 轉動輪子。
 
-圖中有人走到機器人前方。人刻意不放進局部 costmap，Controller Server 不會繞開，只有 Collision Monitor 作用：機器人減速到幾乎停下，直到人走過。按下**關閉**，沒有節點調低速度。Collision Monitor 排在最後，調低的速度不會被後面的節點抵銷；Collision Monitor 處理來得太快、costmap 來不及反映的障礙物。兩個節點的細節見<L to="collision-monitor" />。
+圖中有人走到機器人前方。人刻意不放進局部 costmap，Controller Server 不會繞開，只有 Collision Monitor 作用：機器人減速到幾乎停下，直到人走過。按下**關閉**，沒有 node 調低速度。Collision Monitor 排在最後，調低的速度不會被後面的 node 抵銷；Collision Monitor 處理來得太快、costmap 來不及反映的障礙物。兩個 node 的細節見<L to="collision-monitor" />。
 
 </Section>
 
@@ -135,7 +135,7 @@ Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowP
 走廊下方是預設的樹，分兩部分：
 
 - **導航**：需要新路徑時執行 `ComputePathToPose`，用最新路徑執行 `FollowPath`。
-- **脫困動作** (recovery)：導航失敗時，例如找不到路徑，執行下一個脫困動作，再重新導航。脫困動作輪流為清除 costmap、原地旋轉 90°、等待 5 s、後退 30 cm；原地旋轉、等待和後退是 **Behavior Server**（行為 server）的 action。
+- **脫困動作** (recovery)：導航失敗時，例如找不到路徑，執行下一個脫困動作，再重新導航。脫困動作輪流為清除 costmap、原地旋轉 90°、等待 5 s、後退 30 cm；原地旋轉、等待和後退是 **Behavior Server**的 action。
 
 圖的兩個按鈕：
 
@@ -150,29 +150,29 @@ Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowP
 
 <p class="kicker">8 · Lifecycle Manager</p>
 
-## 各節點依什麼順序上線
+## 各 node 依什麼順序上線
 
-節點的**行程** (process) 在執行，不代表已準備好工作。所以每個 Nav2 節點，包括各 server、Map Server、AMCL 和兩道檢查，都是**生命週期節點** (lifecycle node)：除了行程之外還有一個狀態，由 Lifecycle Manager 通知節點何時轉移。
+node 的**行程** (process) 在執行，不代表已準備好工作。所以每個 Nav2 node，包括各 server、Map Server、AMCL 和兩道檢查，都是 **lifecycle node**：除了行程之外還有一個狀態，由 Lifecycle Manager 通知 node 何時轉移。
 
-- **unconfigured**（未設定）：剛啟動，還沒讀取設定。
-- **inactive**（未啟用）：已讀取設定並建好所需元件，例如 Planner Server 已載入 Navfn、建好 costmap；還不工作，也拒絕 goal。inactive 是正常的中間階段，不是故障。
-- **active**（啟用中）：執行工作。
+- **unconfigured**：剛啟動，還沒讀取設定。
+- **inactive**：已讀取設定並建好所需元件，例如 Planner Server 已載入 Navfn、建好 costmap；還不工作，也拒絕 goal。inactive 是正常的中間階段，不是故障。
+- **active**：執行工作。
 
-**狀態轉移** (transition) 有四種：
+**transition** 有四種：
 
-- **configure**（設定）：unconfigured → inactive；
-- **activate**（啟用）：inactive → active；
-- **deactivate**（停用）：active → inactive；
-- **cleanup**（清理）：inactive → unconfigured。
+- **configure**：unconfigured → inactive；
+- **activate**：inactive → active；
+- **deactivate**：active → inactive；
+- **cleanup**：inactive → unconfigured。
 
-**Lifecycle Manager** 從**啟動檔** (launch file)，即啟動 Nav2 各行程的腳本，取得節點清單，並持續監看：每個 active 的節點透過名為 **bond** 的連線，每秒送四次**心跳訊號** (heartbeat) 給 Lifecycle Manager。圖的兩個按鈕：
+**Lifecycle Manager** 從 **launch file**，即啟動 Nav2 各行程的腳本，取得 node 清單，並持續監看：每個 active 的 node 透過名為 **bond** 的連線，每秒送四次**心跳訊號** (heartbeat) 給 Lifecycle Manager。圖的兩個按鈕：
 
-- **啟動**：Lifecycle Manager 依清單順序逐一 configure，全部完成後才依同樣順序逐一 activate，所以所有節點讀完設定前，沒有節點開始工作。任一狀態轉移失敗，Lifecycle Manager 就停止。
-- **一個 server 當機**：Planner Server 的節點 planner_server 停止運作。4 s 收不到心跳訊號後，Lifecycle Manager 關閉所有節點，不只當機的節點：依清單反向順序，先逐一 deactivate，再逐一 cleanup。
+- **啟動**：Lifecycle Manager 依清單順序逐一 configure，全部完成後才依同樣順序逐一 activate，所以所有 node 讀完設定前，沒有 node 開始工作。任一 transition 失敗，Lifecycle Manager 就停止。
+- **一個 server 當機**：Planner Server 的 node planner_server 停止運作。4 s 收不到心跳訊號後，Lifecycle Manager 關閉所有 node，不只當機的 node：依清單反向順序，先逐一 deactivate，再逐一 cleanup。
 
-Nav2 不會重啟當機的節點；若有其他程式在 10 s 內重啟，例如設定成會重啟當機節點的啟動檔，Lifecycle Manager 就讓所有節點重新上線。以上是每個節點各有一個行程的情況；Nav2 預設把所有節點載入同一個行程，一個節點當機，所有節點同時關閉。
+Nav2 不會重啟當機的 node；若有其他程式在 10 s 內重啟，例如設定成會重啟當機 node 的 launch file，Lifecycle Manager 就讓所有 node 重新上線。以上是每個 node 各有一個行程的情況；Nav2 預設把所有 node 載入同一個行程，一個 node 當機，所有 node 同時關閉。
 
-本講用預設啟動檔並載入存下的地圖，一個 Lifecycle Manager 管理 17 個節點，圖中畫了九個；其他節點負責路線、路徑點、停靠、跟隨，以及禁止進入區與限速區。圖中的 smoother_server 負責平滑路徑，但預設的樹不呼叫 smoother_server。當機後每個節點都留在 unconfigured；不論是否在同一個行程，都沒有 active 的 BT Navigator 接收 goal。所以 Nav2 拒絕目標時，先檢查所有節點是否都在 active。
+本講用預設 launch file 並載入存下的地圖，一個 Lifecycle Manager 管理 17 個 node，圖中畫了九個；其他 node 負責路線、路徑點、停靠、跟隨，以及禁止進入區與限速區。圖中的 smoother_server 負責平滑路徑，但預設的樹不呼叫 smoother_server。當機後每個 node 都留在 unconfigured；不論是否在同一個行程，都沒有 active 的 BT Navigator 接收 goal。所以 Nav2 拒絕目標時，先檢查所有 node 是否都在 active。
 
 </Section>
 
@@ -186,7 +186,7 @@ Nav2 不會重啟當機的節點；若有其他程式在 10 s 內重啟，例如
 
 開始時只做一次：
 
-1. Lifecycle Manager 讓每個節點進入 active。過程中 Planner Server 等 TF 有完整的 map → odom → base_link 鏈，即等 AMCL 拿到初始位姿。
+1. Lifecycle Manager 讓每個 node 進入 active。過程中 Planner Server 等 TF 有完整的 map → odom → base_link 鏈，即等 AMCL 拿到初始位姿。
 2. 點擊以 `NavigateToPose` action 的 goal 送到 BT Navigator。
 3. BT Navigator 向 Planner Server 要路徑，再交給 Controller Server。
 
@@ -204,14 +204,14 @@ Nav2 不會重啟當機的節點；若有其他程式在 10 s 內重啟，例如
 
 | 看到的現象 | 可能的原因 | 參考 |
 |---|---|---|
-| Nav2 拒絕目標 | 有節點不在 active | 第 8 節 |
+| Nav2 拒絕目標 | 有 node 不在 active | 第 8 節 |
 | Nav2 一直沒啟動完成，也沒有 map → odom | AMCL 沒有初始位姿 | 第 3 節、<L to="localization" /> |
 | 掃描沒有落在牆上 | 位姿有誤：AMCL 或里程計 | 第 3 節、<L to="localization" /> |
 | 路徑離障礙物太近，或穿過障礙物 | costmap 的各層或膨脹層 | 第 4 節、<L to="costmap" /> |
 | 找不到路徑 | 目標或機器人位在 costmap 的障礙物上；否則查規劃器的設定 | 第 4 與第 7 節、<L to="planner-server" /> |
-| 機器人左右搖擺或偏離路徑 | Controller Server 的外掛 | 第 5 節、<L to="controller-server" /> |
+| 機器人左右搖擺或偏離路徑 | Controller Server 的 plugin | 第 5 節、<L to="controller-server" /> |
 | 加速或減速太緩或太猛 | Velocity Smoother 的限制 | 第 6 節 |
-| 前方看起來沒有障礙物，機器人卻停下 | Collision Monitor 在覆蓋區內發現掃描點；否則可能是樹放棄（第 7 節）或節點都已關閉（第 8 節） | 第 6 節、<L to="collision-monitor" /> |
+| 前方看起來沒有障礙物，機器人卻停下 | Collision Monitor 在覆蓋區內發現掃描點；否則可能是樹放棄（第 7 節）或 node 都已關閉（第 8 節） | 第 6 節、<L to="collision-monitor" /> |
 | 原地旋轉、等待或後退 | 脫困動作：導航失敗 | 第 7 節、<L to="bt-navigator" /> |
 
 </Section>
