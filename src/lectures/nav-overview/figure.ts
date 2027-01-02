@@ -97,7 +97,7 @@ const atLidar = (pts: P2[]): P3[] => pts.map(([x, y]) => [x, y, MOUNT]);
 /** The axes of a frame as RViz's TF display draws them: x red, y green, z blue. */
 function triad(s: THREE.Scene) {
   const g = new THREE.Group();
-  for (const [dx, dy, dz, color] of [[1, 0, 0, AXIS_X], [0, 1, 0, AXIS_Y], [0, 0, 1, AXIS_Z]] as const) g.add(new THREE.ArrowHelper(new THREE.Vector3(dx, dy, dz), new THREE.Vector3(0, 0, 0.04), 0.6, new THREE.Color(color).getHex(), 0.14, 0.09));
+  for (const [dx, dy, dz, color] of [[1, 0, 0, AXIS_X], [0, 1, 0, AXIS_Y], [0, 0, 1, AXIS_Z]] as const) g.add(new THREE.ArrowHelper(new THREE.Vector3(dx, dy, dz), new THREE.Vector3(0, 0, 0.04), 1.1, new THREE.Color(color).getHex(), 0.26, 0.17));
   s.add(g);
   return g;
 }
