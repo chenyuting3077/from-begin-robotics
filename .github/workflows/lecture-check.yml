@@ -1,6 +1,9 @@
 name: Check lectures
 on:
   pull_request:
+concurrency:
+  group: lecture-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
