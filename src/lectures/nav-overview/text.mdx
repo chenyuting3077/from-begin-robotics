@@ -71,7 +71,7 @@ Each button of the figure shows one of them and where it comes from. Press **All
 The **Planner Server** finds the path.
 
 - In: the robot's pose on the map, from TF; the goal; and the **global costmap**, a grid over the whole map in which each cell has a cost, highest on and next to obstacles.
-- Out: the path, a list of poses from the robot to the goal. Each cell the path crosses costs a fixed base amount plus its cost in the costmap; the path is the one whose total is lowest, so the longer the path and the closer it runs to obstacles, the higher its total.
+- Out: the path, a list of poses from the robot to the goal. Each cell the path crosses costs a fixed base amount plus an amount that grows with its cost in the costmap; the path is the one whose total is lowest, so the longer the path and the closer it runs to obstacles, the higher its total.
 
 It is called not through a topic but through an **action**: a job one node asks another to do. The caller sends a request, called the action's **goal**; when done, the server sends back a **result** and whether it succeeded. An action suits a job that takes time and may fail. The Planner Server's action is of type `ComputePathToPose`.
 
@@ -169,7 +169,7 @@ A **transition** moves a node between states; this lecture uses four, **configur
 The **Lifecycle Manager** gets a list of nodes from the **launch file**, the script that starts Nav2's processes, and keeps watching them: each active node keeps sending it a **heartbeat** over a connection Nav2 calls a **bond**. The figure's two buttons:
 
 - **Start up**: the manager configures each node in the order of the list, and only then activates each, in the same order. So no node starts working until every node has read its settings. If any transition fails, the manager stops.
-- **A server crashes**: planner_server, the Planner Server's node, stops. After 4 s without its heartbeat, the manager deactivates the nodes from the end of the list: bt_navigator first, then each node before it, up to planner_server, which no longer answers; there the manager stops. The nodes before planner_server stay active, and no node is cleaned up.
+- **A server crashes**: planner_server, the Planner Server's node, stops. After 4 s without its heartbeat, the manager deactivates the nodes from the end of the list, bt_navigator first in the figure's list, then each node before it, up to planner_server, which no longer answers; there the manager stops. The nodes before planner_server stay active, and no node is cleaned up.
 
 The figure runs each node in its own process. By default Nav2 loads all the nodes and the Lifecycle Manager into one process, so a crash stops them all at once.
 
