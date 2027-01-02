@@ -119,9 +119,9 @@ Controller Server 裡的 **goal checker**負責結束 `FollowPath`：機器人�
 
 1. Controller Server 發布 `cmd_vel_nav`。
 2. **Velocity Smoother** 把速度和加速度限制在範圍內，減輕馬達與載運物品的負擔，發布 `cmd_vel_smoothed`。
-3. **Collision Monitor** 檢查照這個速度開會不會撞上障礙物，再發布 `cmd_vel`。Collision Monitor 直接讀掃描，不讀 costmap：
+3. **Collision Monitor** 檢查照收到的速度開會不會撞上障礙物，再發布 `cmd_vel`。Collision Monitor 直接讀掃描，不讀 costmap：
    - 依剛收到的速度，預測機器人接下來 1.2 s 內的位置，在每個位置畫出機器人的**覆蓋區** (footprint)，也就是機器人在地板上的外形；
-   - 足夠多的掃描點落在某個覆蓋區內，代表照這個速度會撞上，就調低速度；離撞上的時間越短，速度調得越低。
+   - 足夠多的掃描點落在某個覆蓋區內，代表照收到的速度會撞上，就調低速度；離撞上的時間越短，速度調得越低。
 4. 驅動程式依 `cmd_vel` 轉動輪子。
 
 圖中有人走到機器人前方。實際執行時，局部 costmap 每秒更新 5 次，也會標出人，Controller Server 就會減速或繞開；兩個 node 同時作用，分不出是哪一個讓機器人減速。所以圖中刻意不把人放進局部 costmap，只看 Collision Monitor：機器人減速到幾乎停下，直到人走過。按下**關閉**，沒有 node 調低速度。Collision Monitor 排在最後，調低的速度不會被後面的 node 抵銷；Collision Monitor 處理來得太快、costmap 來不及反映的障礙物。兩個 node 的細節見<L to="collision-monitor" />。
