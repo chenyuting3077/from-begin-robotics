@@ -1,0 +1,74 @@
+---
+import Slider from '../../components/Slider.astro';
+import { t, type Lang } from '../../lib/i18n';
+import '../../styles/figures.css';
+import '../rl/rl.css';
+import './zh';
+import { ACTION, BAD, GOOD, OBS, OTHER } from '../rl/colors';
+import results from '../../../public/open-duck-rl/stress.json';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const msg = t('Loading MuJoCo…', lang), hint = t('↻ drag to turn', lang);
+const key = (text: string, color: string, dash = false) => ({ text: t(text, lang), color, dash });
+const policies = (id: string) => [[`${id}Old`, t('Perfect-world policy', lang)], [`${id}New`, t('Randomized policy', lang)]];
+/** The worlds of section 2 and their measured results, in the order of scripts/rl/stress.py. */
+const GAPS: [string, string, string][] = [['noise', 'gapNoise', 'sensor noise'], ['delay', 'gapDelay', 'delay'], ['motors -20%', 'gapMotor', 'motors −20 %'], ['pushes', 'gapPush', 'pushes']];
+const up = (world: string, which: 'old' | 'new') => (results as Record<string, Record<string, number[]>>)[world][which][0];
+---
+<div class="panel" id="goalPanel">
+  <h3>{t('Sensor noise, delay and a push every few seconds', lang)}<br />{[key('push', BAD)].map(k => <span class="legend" style={`--c:${k.color}`}><i></i>{k.text}</span>)}</h3>
+  <div class="view scene" id="goalView"><p class="msg">{msg}</p><span class="hint">{hint}</span></div>
+  <div class="now"><p id="goalNow" aria-live="polite"></p><div class="choice">{policies('goal').map(([id, text]) => <button id={id}>{text}</button>)}</div></div>
+  <p class="cap"><b>{t('The perfect-world duck soon goes down, often before the first push; the randomized one steps and walks on.', lang)}</b><span>{t('Both use the mean action of their network, with the noise and delay of training and a push of 0.2 to 0.4 m/s every 2 to 4 s. MuJoCo runs in your browser.', lang)}</span></p>
+</div>
+<div class="panel" id="gapPanel" hidden>
+  <h3>{t('The perfect-world policy, with one difference from its simulation', lang)}</h3>
+  <div class="view scene short" id="gapView"><p class="msg">{msg}</p><span class="hint">{hint}</span></div>
+  <div class="now"><p id="gapNow" aria-live="polite"></p><div class="choice">{GAPS.map(([, id, text]) => <button id={id}>{t(text, lang)}</button>)}</div></div>
+  <table class="tally">
+    <thead><tr><th>{t('added to the simulation', lang)}</th>{GAPS.map(([, , text]) => <th>{t(text, lang)}</th>)}</tr></thead>
+    <tbody><tr><th>{t('ducks still up after 20 s, of 32', lang)}</th>{GAPS.map(([world]) => <td class:list={{ bad: up(world, 'old') < 16 }}>{up(world, 'old')}</td>)}</tr></tbody>
+  </table>
+  <p class="cap"><b>{t('A delay of one step, 20 ms, is enough to bring the duck down; pushes bring down a third; noise and weaker motors hardly any.', lang)}</b><span>{t('One button at a time; press it again for none. The delay is drawn again each time the duck starts, 0, 1 or 2 steps. The table was measured offline, 32 ducks for 20 s each with the mean action.', lang)}</span></p>
+</div>
+<div class="panel" id="manyPanel" hidden>
+  <h3>{t('Sixteen ducks with the randomized policy, each with its own motors, masses, joint friction and floor', lang)}</h3>
+  <div class="view scene" id="manyView"><p class="msg">{msg}</p><span class="hint">{hint}</span></div>
+  <p class="now" id="manyNow" aria-live="polite"></p>
+  <p class="cap"><b>{t('One policy has to walk all of them, because the real duck could be any of them.', lang)}</b><span>{t('Each parameter is off by up to 20 % from the model. Nothing else differs: no noise, no delay, no pushes.', lang)}</span></p>
+</div>
+<div class="panel" id="batchPanel" hidden>
+  <h3>{t('One round of training: 512 ducks × 24 steps, each duck with its own numbers', lang)}</h3>
+  <canvas id="batchFig" role="img" aria-label={t('A grid of 512 rows, one per duck, and 24 columns, one per step; the shade of a row is the mean servo stiffness of that duck, for illustration. Below, the time one real duck would need for the whole training, against the time the simulation took.', lang)}></canvas>
+  <p class="cap"><b>{t('One update learns from all 512 ducks at once, so it cannot fit any one of them.', lang)}</b><span>{t('A row is one duck, a column one step of 20 ms; the shade of a row is the mean stiffness of that duck’s servos, drawn for illustration. The times are those of all the training behind the randomized policy, flat ground included.', lang)}</span></p>
+</div>
+<div class="panel" id="noisePanel" hidden>
+  <h3>{t('What the policy sees, and when its action arrives', lang)}<br />{[key('true left knee angle', '#fff'), key('what the policy sees', OBS), key('action sent', ACTION), key('action that reaches the motor', ACTION, true)].map(k => <span class:list={['legend', { dash: k.dash }]} style={`--c:${k.color}`}><i></i>{k.text}</span>)}</h3>
+  <div class="view scene short" id="noiseView"><p class="msg">{msg}</p><span class="hint">{hint}</span></div>
+  <canvas id="noiseChart" class="chart" role="img" aria-label={t('Against time: the true knee angle and the noisy value the policy sees; the knee action sent and the same action arriving later', lang)}></canvas>
+  <p class="now" id="noiseNow" aria-live="polite"></p>
+  <p class="cap"><b>{t('The policy never sees the true angle, and its action lands up to two steps late.', lang)}</b><span>{t('The randomized policy with the noise and delay of training. The offset and the delay are drawn again each time the duck starts.', lang)}</span></p>
+</div>
+<div class="panel" id="pushPanel" hidden>
+  <h3>{t('A push of 0.3 to 0.6 m/s every 2 to 4 s, in a random direction', lang)}<br />{[key('push', BAD)].map(k => <span class="legend" style={`--c:${k.color}`}><i></i>{k.text}</span>)}</h3>
+  <div class="view scene" id="pushView"><p class="msg">{msg}</p><span class="hint">{hint}</span></div>
+  <div class="now"><p id="pushNow" aria-live="polite"></p><div class="choice">{policies('push').map(([id, text]) => <button id={id}>{text}</button>)}</div></div>
+  <p class="cap"><b>{t('Pushed, the randomized duck steps toward where its body is going.', lang)}</b><span>{t('Harder than in training, with no noise and no delay. Measured offline, 32 ducks for 20 s: 2 stay up with the perfect-world policy, 26 with the randomized one.', lang)}</span></p>
+</div>
+<div class="panel" id="examPanel" hidden>
+  <h3>{t('The exam: harder than training, in another build of MuJoCo', lang)}<br />{[key('fallen', BAD)].map(k => <span class="legend" style={`--c:${k.color}`}><i></i>{k.text}</span>)}</h3>
+  <div class="view scene" id="examView"><p class="msg">{msg}</p><span class="hint">{hint}</span></div>
+  <div class="now"><p id="examNow" aria-live="polite"></p><div class="choice">{policies('exam').map(([id, text]) => <button id={id}>{text}</button>)}</div></div>
+  <p class="cap"><b>{t('Beyond its training, the randomized policy keeps some ducks up; the perfect-world policy keeps none.', lang)}</b><span>{t('A duck that falls stays down, marked in red, until the exam starts again after 20 s. The pushes are not drawn here.', lang)}</span></p>
+</div>
+<div class="panel" id="youPanel" hidden>
+  <h3>{t('Push the duck yourself', lang)}<br />{[key('push', BAD)].map(k => <span class="legend" style={`--c:${k.color}`}><i></i>{k.text}</span>)}</h3>
+  <div class="view scene" id="youView"><p class="msg">{msg}</p><span class="hint">{hint}</span></div>
+  <Slider id="youSpeed" label={t('push', lang)} min={0.1} max={1} step={0.05} value={0.4} />
+  <div class="now"><p id="youNow" aria-live="polite"></p><div class="choice"><button id="youLeft" aria-label={t('push to the left', lang)}>←</button><button id="youFront" aria-label={t('push forward', lang)}>↑</button><button id="youBack" aria-label={t('push backward', lang)}>↓</button><button id="youRight" aria-label={t('push to the right', lang)}>→</button></div></div>
+  <div class="now"><p></p><div class="choice">{policies('you').map(([id, text]) => <button id={id}>{text}</button>)}</div></div>
+  <p class="cap"><b>{t('Each policy can take some pushes and not others; the side is not the same as the back.', lang)}</b><span>{t('The arrows are relative to the duck: ↑ pushes it forward, the way it walks, from behind. Sensor noise of training, no delay.', lang)}</span></p>
+</div>
+<script>
+  import './stage';
+</script>

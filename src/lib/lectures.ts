@@ -11,8 +11,8 @@ export const lectures: Lecture[] = [
   { slug: 'reference-motion', was: ['6-reference-motion'], zh: true, title: 'Reference motion' },
   { slug: 'mpc', was: ['7-mpc'], zh: true, title: 'MPC' },
   { slug: 'walk-with-mpc', zh: true, title: 'Walk with MPC' },
-  { slug: 'rl', was: ['8-rl', '9-rl'], title: 'Reinforcement learning' },
-  { slug: 'walk-when-pushed', soon: true, title: 'Walk when pushed' },
+  { slug: 'rl', was: ['8-rl', '9-rl'], zh: true, title: 'Reinforcement learning' },
+  { slug: 'walk-when-pushed', zh: true, title: 'Walk when pushed' },
 ];
 
 /** The lectures of the 3DGS course, in order. */

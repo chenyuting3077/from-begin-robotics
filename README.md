@@ -26,7 +26,9 @@ npm run dev
 - [mujoco/walking](https://chenyuting3077.github.io/from-begin-robotics/mujoco/walking/)：第 5 講，規劃雙足機器人什麼時候踏、踏在哪裡，以及身體怎麼跟著移動
 - [mujoco/reference-motion](https://chenyuting3077.github.io/from-begin-robotics/mujoco/reference-motion/)：第 6 講，用逆向運動學把走路規劃換成每個關節的角度，存成 reference motion
 - [mujoco/mpc](https://chenyuting3077.github.io/from-begin-robotics/mujoco/mpc/)：第 7 講，用 MPC 往前預測並遵守限制，讓機器人被推也不會滾下桌
-- [mujoco/rl](https://chenyuting3077.github.io/from-begin-robotics/mujoco/rl/)：第 9 講，不用模型，用 PPO 從試誤中學會讓倒單擺站穩，在瀏覽器裡就能訓練
+- [mujoco/rl](https://chenyuting3077.github.io/from-begin-robotics/mujoco/rl/)：第 9 講，不用走路的模型，Open Duck Mini 用 PPO 從試誤中學會走路
+- [mujoco/walk-when-pushed](https://chenyuting3077.github.io/from-begin-robotics/mujoco/walk-when-pushed/)：第 10 講，用 domain randomization 訓練，鴨子有雜訊、延遲、被推也能走
+- [scripts/rl](scripts/rl/)：第 9、10 講的環境、PPO 與匯出工具
 
 ### Computer Vision：3D Gaussian Splatting
 
