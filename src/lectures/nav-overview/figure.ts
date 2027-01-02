@@ -8,7 +8,7 @@ import { boxes, hint, lit, ribbon, view } from '../nvblox/scene';
 import { furnish, robot } from '../nav-world/scene';
 import { A, B, FOOTPRINT, LASER, MOUNT, NX, NY, ORIGIN, RES, occupancy, scan2d, type Box, type P3, type Pose } from '../nav-world/world';
 import { DT, PERSON, RECOVERIES, SIM_STEP, costmap, drive, points, straight, type Doing, type P2, type Step } from './sim';
-import { ACTIVE, CART, DANGER, DIM, FOOTPRINT_C, GLOBAL_ALPHA, GOAL, INACTIVE, LOCAL_ALPHA, MESSAGE, NODE, PATH, QUIET, RECOVER, SCAN, SOLID, SPEED, TEXT, UNCONFIGURED, costColor } from './colors';
+import { ACTIVE, AXIS_X, AXIS_Y, AXIS_Z, CART, DANGER, DIM, FOOTPRINT_C, GLOBAL_ALPHA, GOAL, INACTIVE, LOCAL_ALPHA, MESSAGE, NODE, PATH, QUIET, RECOVER, SCAN, SOLID, SPEED, TEXT, UNCONFIGURED, costColor } from './colors';
 
 const { abs, min, max, floor, ceil, hypot, cos, sin, PI } = Math;
 const Z = 0.015;
@@ -94,10 +94,10 @@ function costFloor(s: THREE.Scene, cost: Uint8Array, alpha: number) {
 }
 const onFloor = (path: P2[], z = 0.03): P3[] => path.map(([x, y]) => [x, y, z]);
 const atLidar = (pts: P2[]): P3[] => pts.map(([x, y]) => [x, y, MOUNT]);
-/** The x and y axes of a frame, as two arrows on the floor. */
+/** The axes of a frame as RViz's TF display draws them: x red, y green, z blue. */
 function triad(s: THREE.Scene) {
   const g = new THREE.Group();
-  for (const [dx, dy] of [[1, 0], [0, 1]]) g.add(new THREE.ArrowHelper(new THREE.Vector3(dx, dy, 0), new THREE.Vector3(0, 0, 0.04), 0.6, new THREE.Color(MESSAGE).getHex(), 0.14, 0.09));
+  for (const [dx, dy, dz, color] of [[1, 0, 0, AXIS_X], [0, 1, 0, AXIS_Y], [0, 0, 1, AXIS_Z]] as const) g.add(new THREE.ArrowHelper(new THREE.Vector3(dx, dy, dz), new THREE.Vector3(0, 0, 0.04), 0.6, new THREE.Color(color).getHex(), 0.14, 0.09));
   s.add(g);
   return g;
 }

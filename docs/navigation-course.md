@@ -122,9 +122,10 @@ RViz 畫得出來的角色用 Nav2 預設畫面（`nav2_bringup/rviz/nav2_defaul
 | 路徑 | 紅 | RViz Path（topic `plan`） |
 | 車身輪廓 | 綠 | RViz Polygon（`published_footprint`） |
 | 掃描 | 白 | RViz LaserScan |
+| frame 的座標軸 | x 紅、y 綠、z 藍 | RViz TF（z 的純藍在深色背景太暗，同色相調亮） |
 | 目標 | 金 | 自訂 |
 | 速度、`cmd_vel` 系列 | 橘 | 自訂 |
-| frame、TF | 藍 | 自訂 |
+| 座標轉換與 frame 名稱的標籤 | 藍 | 自訂 |
 | 碰到、失敗 | 粉紅 | 自訂，避開紅色路徑與洋紅 lethal |
 | 節點方塊 | 淺灰 | 自訂 |
 | 脫困動作 | 灰 | 自訂 |

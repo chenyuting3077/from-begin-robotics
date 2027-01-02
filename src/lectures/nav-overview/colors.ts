@@ -3,6 +3,8 @@ import { BLUE, GREY, ORANGE, WHITE, YELLOW } from '../../lib/colors';
 export const PATH = '#ff0000'; // Path display, topic plan
 export const FOOTPRINT_C = '#19ff00'; // Polygon display, published_footprint
 export const SCAN = '#ffffff'; // LaserScan display
+// TF display axes; RViz's pure blue z is lifted in the same hue, too dark on this background
+export const AXIS_X = '#ff0000', AXIS_Y = '#00ff00', AXIS_Z = '#4060ff';
 // roles RViz does not draw; none repeats a colour of the costmap scheme, the path or the footprint
 export const GOAL = YELLOW, SPEED = ORANGE, MESSAGE = BLUE, DANGER = '#ff66c4', NODE = '#d8dde3';
 export const SOLID = '#cdd2d8', QUIET = GREY, TEXT = WHITE, DIM = '#5d646c', RECOVER = GREY, CART = '#8d7a5a';
