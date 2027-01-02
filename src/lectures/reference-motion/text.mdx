@@ -344,6 +344,6 @@ The course saves the samples as a JSON file, where they are called frames, with 
 
 </details>
 
-This recording is the **reference motion**: how the walk should look, joint by joint, with the velocities a controller tracks. It is not a controller, and it leaves open what the checks of section 9 find: the solver does not enforce the limits of the angles, and nothing yet says whether the ZMP stays inside the support polygon. In the figure nothing can fall, because there are no forces. To follow the motion with its own motors, the robot needs a controller that keeps the ZMP inside the support polygon; <L to="mpc" cap /> introduced a controller that looks ahead, and <L to="walk-with-mpc" cap /> uses it to follow this motion.
+This recording is the **reference motion**: how the walk should look, joint by joint, with the velocities a controller tracks. It is not a controller, and it leaves open what the checks of section 9 find: the solver does not enforce the limits of the angles, and nothing yet says whether the ZMP stays inside the support polygon. In the figure nothing can fall, because there are no forces. To follow the motion with its own motors, the robot needs a controller that keeps the ZMP inside the support polygon; <L to="mpc" cap /> introduced a controller that looks ahead, and <L to="walk-with-mpc" cap /> runs it together with this IK in one loop, solving the angles again every 10 ms instead of replaying a recording.
 
 </Section>
