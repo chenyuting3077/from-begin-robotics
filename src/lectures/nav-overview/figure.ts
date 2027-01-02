@@ -219,7 +219,7 @@ function commands(id: string, trip: Step[], k: number, given: boolean) {
 let aiming: 'straight' | 'path' = 'straight';
 const straightPlay = player(1, 2), STRAIGHT = once(straight);
 const straightScene = once(() => {
-  const { s, bot } = world3d(), path = ribbon(s, PATH), touch = outline(s, DANGER), aim = ribbon(s, DANGER, 2);
+  const { s, bot } = world3d(), path = ribbon(s, PATH), touch = outline(s, DANGER), aim = ribbon(s, SOLID, 2);
   goalMark(s, B); place(touch, STRAIGHT().at(-1)!);
   return { v: view('aimFig', { ...AHEAD_VIEW, aspect: 2.1 }, [s]), bot, path, touch, aim };
 });

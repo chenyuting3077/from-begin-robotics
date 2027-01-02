@@ -5,8 +5,8 @@ export const FOOTPRINT_C = '#19ff00'; // Polygon display, published_footprint
 export const SCAN = '#ffffff'; // LaserScan display
 // TF display axes; RViz's pure blue z is lifted in the same hue, too dark on this background
 export const AXIS_X = '#ff0000', AXIS_Y = '#00ff00', AXIS_Z = '#4060ff';
-// roles RViz does not draw; none repeats a colour of the costmap scheme, the path or the footprint
-export const GOAL = YELLOW, SPEED = ORANGE, MESSAGE = BLUE, DANGER = '#ff66c4', NODE = '#d8dde3';
+// roles RViz does not draw; DANGER is near the path's red, so no figure draws a failure as a line beside a path
+export const GOAL = YELLOW, SPEED = ORANGE, MESSAGE = BLUE, DANGER = '#ff3b30', NODE = '#d8dde3';
 export const SOLID = '#cdd2d8', QUIET = GREY, TEXT = WHITE, DIM = '#5d646c', RECOVER = GREY, CART = '#8d7a5a';
 // lifecycle states go from dim to bright rather than by hue, so no state borrows the colour of another role
 export const UNCONFIGURED = '#3a3f45', INACTIVE = '#8b9198', ACTIVE = WHITE;

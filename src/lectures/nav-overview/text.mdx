@@ -7,13 +7,13 @@ import L from '../../components/L.astro';
 
 ## A goal is a pose; the wheels need velocities
 
-Click a point on the map in RViz, the ROS viewer, and the robot drives there by itself, round whatever stands in the way. Yet what the click gives is not what the wheels take: the click gives one place to reach, once, and the wheels need a velocity, again and again. Something has to close that gap, and that is why Nav2 is needed.
+Click a point on the map in RViz, the ROS viewer, and the robot drives there by itself, round the obstacles in its way.
 
-The robot is the one from the LiDAR SLAM course, in the same ring corridor, with its pillars, a table and a carton. Since the map was saved, someone has also left a chair in the way. The robot stands at A and already knows where it is on the map; section 3 shows how. The click at B gives a **goal**: a **pose**, that is, a position $x, y$ in metres in the frame of the map, and a heading $\theta$ in radians, measured from the map's $x$ axis, to face on arrival. It is given once.
+The ring corridor has pillars, a table and a carton; since the map was saved, someone has left a chair in the way. The robot stands at A and knows where it is on the map. The click at B gives a **goal**: a **pose**, that is, a position $x, y$ on the map and a **heading** $\theta$ to face on arrival. It is given once.
 
-The wheels need something else. A motor driver takes a velocity, not a place: the **linear velocity** $v$ in m/s and the **angular velocity** $\omega$ in rad/s, positive to the left. And a velocity is right only for a moment: as the robot moves, its pose and what lies ahead change, so the velocity must be worked out again. By default a new pair goes out 20 times a second, until the robot is at the goal.
+The wheels take velocities instead: a motor driver takes the **linear velocity** $v$ and the **angular velocity** $\omega$. As the robot moves, its pose and what lies ahead change, so the velocity must be worked out again: a new pair goes out every 0.05 s until the robot is at the goal.
 
-**Nav2** is the set of programs that turns the one goal into that stream of velocities. Between the click and the wheels it runs more than a dozen programs; each is started in a set order, and each passes something to the next. Without knowing which one does what, you cannot tell why the robot stopped, or which of the next lectures to read about it. This lecture follows a single trip from A to B through all of them, to show how they fit together: what each one takes in, and which one it hands its result to. The strip at the top shows them; the § number on each box is the section that explains it, so the Velocity Smoother and the Collision Monitor share § 6. Most of them also get a later lecture of their own.
+The click gives one pose, once; the wheels need velocities, again and again. **Nav2** is the set of programs that closes that gap. Without knowing what each of its programs does, you cannot tell why the robot stopped. This lecture follows one trip from A to B, to show what each program takes in and which one it hands its result to; the strip at the top lists them.
 
 </Section>
 
@@ -25,7 +25,7 @@ The wheels need something else. A motor driver takes a velocity, not a place: th
 
 The simplest program would turn the robot towards B and drive. Press **Straight at the goal**: 3.3 m later, the robot runs into the chair. The chair is not on the saved map, and a straight line looks at nothing anyway.
 
-So something has to find a **path**, a line of poses from A to B that keeps clear of everything the robot knows about. Press **Along a path**: now the robot goes round the chair. One path at the start is not enough, though. Things move, and the robot sees more as it drives, so while the goal is still far a fresh path is found about once a second.
+So something has to find a **path**, a line of poses from A to B that keeps clear of every obstacle the robot knows about. Press **Along a path**: now the robot goes round the chair. One path at the start is not enough: obstacles move, and the robot sees new ones as it drives, so while the goal is still far a fresh path is found about once a second.
 
 A path is still not a velocity. These are the jobs, each done by its own program, each a box in the strip:
 
@@ -35,7 +35,7 @@ A path is still not a velocity. These are the jobs, each done by its own program
 - decide what to do next, for instance when no path can be found: BT Navigator, BT for behavior tree (§ 7);
 - bring all of them up, in an order that works: the Lifecycle Manager (§ 8).
 
-Each of these programs is a **node**: a program that exchanges messages with other nodes through **ROS 2**, the framework Nav2 is built on. The nodes that take jobs from others, in the way section 4 shows, are called **servers**. Split this way, each node runs at its own pace, and one can be replaced or tuned without touching the rest. First, though, section 3 looks at what they all read.
+Each of these programs is a **node**: a program that exchanges messages with other nodes through **ROS 2**, the framework Nav2 is built on. The nodes that take jobs from others, in the way section 4 shows, are called **servers**. Split this way, each node runs at its own pace, and one can be replaced or tuned without touching the rest. Section 3 first looks at the data they read.
 
 </Section>
 
@@ -45,18 +45,18 @@ Each of these programs is a **node**: a program that exchanges messages with oth
 
 ## What Nav2 reads
 
-The servers do not build the map, and they do not work out where the robot is. They read three things.
+The servers do not build the map, and they do not work out where the robot is. They read three kinds of data.
 
 - The **map**, from **Map Server**, a Nav2 node that loads the map saved when it was built with SLAM.
 - The **scan**, from the LiDAR, on the **topic** `scan`. A topic is a named channel: nodes publish messages on it, any node may read them, and no answer comes back. For our robot's 3D LiDAR, the scan is the slice of the point cloud at the LiDAR's height.
-- Where the robot is, through **TF**, the part of ROS that keeps track of how coordinate **frames** lie relative to each other.
+- The robot's pose, from **TF**, the part of ROS that keeps track of how coordinate **frames** lie relative to each other.
 
 Three frames matter: **map**, fixed to the saved map; **odom**, where the robot's odometry started counting; and **base_link**, fixed to the robot. Two **transforms** join them, and each comes from a different program.
 
 - **odom → base_link** comes from the robot's **odometry**, which adds up how far each wheel has turned. It is smooth, but its error grows as the robot drives.
 - **map → odom** comes from **AMCL** (Adaptive Monte Carlo Localization), a Nav2 node that compares the scan with the map. It moves odom on the map so that base_link lands where the scan fits the map. It needs a first guess to start from, such as a click in RViz.
 
-Press **Odometry alone**: map → odom stays as it was at the start, with odom at A, so base_link ends up where odometry alone says, and the scan, drawn from there, misses the walls. With AMCL, the scan lies on the walls. <L to="localization" cap /> explains why there are two transforms, and how AMCL finds the pose.
+Press **Odometry alone**: map → odom stays as it was at the start, with odom at A; base_link ends up where odometry alone says, and the scan drawn from base_link misses the walls. With AMCL, the scan lies on the walls. <L to="localization" cap /> explains why there are two transforms, and how AMCL finds the pose.
 
 </Section>
 
@@ -66,13 +66,13 @@ Press **Odometry alone**: map → odom stays as it was at the start, with odom a
 
 ## From a goal to a path
 
-The **Planner Server** finds the path. It gets three things: the robot's pose on the map, from TF; the goal; and the **global costmap**, a grid over the whole map in which each cell has a cost, highest on and next to obstacles. It gives back one thing: the path, a list of poses that keeps clear of costly cells.
+The **Planner Server** finds the path. Its inputs are the robot's pose on the map, from TF; the goal; and the **global costmap**, a grid over the whole map in which each cell has a cost, highest on and next to obstacles. Its output is the path, a list of poses that keeps clear of costly cells.
 
-It is not called with a message on a topic, but through an **action**: a job one node asks another to do. The caller sends a request, called the action's **goal**; the server works on it, and at the end sends back a **result** and whether it succeeded. A job that takes time and may fail needs this. The Planner Server's action is of type `ComputePathToPose`; its goal holds the goal pose, and its result the path.
+It is called not through a topic but through an **action**: a job one node asks another to do. The caller sends a request, called the action's **goal**; when done, the server sends back a **result** and whether it succeeded. An action suits a job that takes time and may fail. The Planner Server's action is of type `ComputePathToPose`; its goal holds the goal pose, and its result the path.
 
-The diagram under the corridor shows who calls whom. BT Navigator (section 7) sends the goal. The path comes back to BT Navigator, which puts it into the goal of another action, `FollowPath`, to the Controller Server. The path goes through BT Navigator so that BT Navigator can decide when to ask for a new one. The Planner Server also publishes each path on the topic `plan`, for RViz to show; the Controller Server does not read it.
+The diagram under the corridor shows who calls whom. BT Navigator (section 7) sends the goal, gets the path back, and puts it into the goal of another action, `FollowPath`, to the Controller Server. The path goes through BT Navigator so that BT Navigator can decide when to ask for a new one. The Planner Server also publishes each path on the topic `plan`, for RViz to show; the Controller Server does not read it.
 
-How the path is searched is a **plugin**, code the server loads by the name given in its settings; swap the plugin and the same server searches another way. <L to="costmap" cap /> explains the costs, <L to="planner-server" /> the search.
+The search method is a **plugin**, code the server loads by the name given in its settings; swap the plugin and the same server searches another way. <L to="costmap" cap /> explains the costs, <L to="planner-server" /> the search.
 
 </Section>
 
@@ -84,7 +84,7 @@ How the path is searched is a **plugin**, code the server loads by the name give
 
 The **Controller Server** gets the path in the goal of `FollowPath`. Then, 20 times a second, it reads the robot's pose from TF and the **local costmap**, a 3 m square that moves with the robot and is built from the scan, and picks the next $v$ and $\omega$: ones that keep the robot near the path and out of costly cells. It publishes them as a **velocity command** on the topic `cmd_vel_nav`, to section 6. How it picks them is again a plugin, MPPI by default; the figures use a simpler stand-in.
 
-The two servers run at different paces, as the time line under the corridor shows. A velocity goes out in every cycle. The path is checked once a second, by BT Navigator: while 4 m or more of path is left, it asks for a new path each time, since the costmap may have changed (filled circles); closer in, it keeps the old one unless it is blocked (open circles). Each new path replaces the one the Controller Server was following.
+The time line under the corridor shows the two servers' paces. A velocity goes out every cycle. The path is checked once a second, by BT Navigator: while 4 m or more of path is left, it asks for a new path each time, since the costmap may have changed (filled circles); closer in, it keeps the old one unless it is blocked (open circles). Each new path replaces the one the Controller Server was following.
 
 The **goal checker**, part of the Controller Server, ends the work: when the robot is within 0.25 m of the goal and faces its heading, `FollowPath` ends with success. <L to="controller-server" cap /> explains how the velocities are chosen.
 
@@ -96,12 +96,12 @@ The **goal checker**, part of the Controller Server, ends the work: when the rob
 
 ## Two checks before the wheels
 
-The velocity command does not go straight to the wheels. It passes two more nodes, as the chain under the corridor shows: the Controller Server publishes `cmd_vel_nav`, the Velocity Smoother turns it into `cmd_vel_smoothed`, the Collision Monitor turns that into `cmd_vel`, and the robot's driver turns the wheels.
+Before the wheels, the velocity command passes two more nodes, as the chain under the corridor shows: the Controller Server publishes `cmd_vel_nav`, the Velocity Smoother turns it into `cmd_vel_smoothed`, the Collision Monitor turns that into `cmd_vel`, and the driver turns the wheels.
 
 - The **Velocity Smoother** keeps each velocity and each acceleration within limits, sparing the motors and whatever the robot carries.
 - The **Collision Monitor** reads the scan itself, not a costmap. It moves the robot's **footprint**, its outline on the floor, ahead along the velocity it has just received, up to 1.2 s. If enough scan points fall inside, it slows the velocity down, the more the sooner the contact would come.
 
-In the figure, a person steps out in front of the robot. Here the person is left out of the local costmap, so the Controller Server does not steer round, and the Collision Monitor acts alone: the robot slows almost to a stop until the person has passed. Press **Switched off**, and nothing cuts the velocity. The Collision Monitor is last so that no node after it can undo its cuts; it is the check for what appears too quickly for the costmaps. <L to="collision-monitor" cap /> explains both nodes.
+In the figure, a person steps out in front of the robot. Here the person is left out of the local costmap, so the Controller Server does not steer round, and the Collision Monitor acts alone: the robot slows almost to a stop until the person has passed. Press **Switched off**, and nothing cuts the velocity. The Collision Monitor is last so that no node after it can undo its cuts; it catches obstacles that appear too quickly for the costmaps. <L to="collision-monitor" cap /> explains both nodes.
 
 </Section>
 
@@ -111,11 +111,11 @@ In the figure, a person steps out in front of the robot. Here the person is left
 
 ## Who decides what to do next
 
-Each server so far does one job when asked. Something has to ask them, in the right order, and decide what to do when one fails. The click at B reaches **BT Navigator** as the goal of an action of type `NavigateToPose`. BT Navigator plans nothing and computes no velocity: it runs a **behavior tree**, hence the BT, a tree of small steps, each of which reports that it is running, has succeeded or has failed.
+Each server so far does one job when asked. Something has to ask them, in the right order, and decide the next step when one fails. The click at B reaches **BT Navigator** as the goal of an action of type `NavigateToPose`. BT Navigator plans nothing and computes no velocity: it runs a **behavior tree**, hence the BT, a tree of small steps, each of which reports that it is running, has succeeded or has failed.
 
 The default tree, drawn under the corridor, has two parts. **Navigate** runs `ComputePathToPose` when a new path is needed, and `FollowPath` with the latest path. If Navigate fails, for instance because no path is found, the tree runs the next **recovery**, then Navigate again. The recoveries take turns: clear the costmaps, spin 90°, wait 5 s, back up 30 cm. Spin, wait and back up are actions of the **Behavior Server**.
 
-Press **Way blocked**: carts close both sides of the chair, the next path check asks for a new path, and the Planner Server finds the way round the other side of the ring. Press **Pallet on the goal**: a pallet is put down on the goal, no path is found, Navigate fails and the robot stops. The tree tries one recovery after the other until the pallet is taken away, and the next try finds a path. After 6 recoveries without success, it gives up. <L to="bt-navigator" cap /> explains how the tree works.
+Press **Way blocked**: carts close both sides of the chair, the next path check asks for a new path, and the Planner Server finds the way round the other side of the ring. Press **Pallet on the goal**: no path is found, Navigate fails and the robot stops; the tree tries the recoveries in turn, and once the pallet is taken away the next try finds a path. After 6 recoveries without success, it gives up. <L to="bt-navigator" cap /> explains how the tree works.
 
 </Section>
 
@@ -125,7 +125,7 @@ Press **Way blocked**: carts close both sides of the chair, the next path check 
 
 ## Who brings them up, and in what order
 
-All these nodes have to be started, and a node whose process is running is not yet ready to work. So every Nav2 node, the servers, Map Server, AMCL and the two checks alike, is a **lifecycle node**: besides its process running, it has a state, and the Lifecycle Manager tells it when to change state.
+A node whose process is running is not yet ready to work. So every Nav2 node, the servers, Map Server, AMCL and the two checks alike, is a **lifecycle node**: besides its process running, it has a state, and the Lifecycle Manager tells it when to change state.
 
 - **unconfigured**: just started; it has not read its settings.
 - **inactive**: it has read its settings and made what it needs; the Planner Server, for example, has loaded Navfn and built its costmap. It does no work yet, and refuses goals. This is a normal step on the way, not a fault.
@@ -133,9 +133,9 @@ All these nodes have to be started, and a node whose process is running is not y
 
 A **transition** moves a node between states: **configure** takes it from unconfigured to inactive, **activate** from inactive to active; **deactivate** takes it back from active to inactive, and **cleanup** from inactive to unconfigured.
 
-The **Lifecycle Manager** gets a list of nodes from the **launch file**, the script that starts Nav2's processes. Press **Start up**: it configures each node in the order of the list, and only then activates each, in the same order. So no node starts working until every node has read its settings. If a transition fails, the manager goes no further.
+The **Lifecycle Manager** gets a list of nodes from the **launch file**, the script that starts Nav2's processes. Press **Start up**: it configures each node in the order of the list, and only then activates each, in the same order. So no node starts working until every node has read its settings. If any transition fails, the manager stops.
 
-Then it keeps watching. Each active node sends it a **heartbeat** four times a second, over a connection Nav2 calls a **bond**. Press **A server crashes**: planner_server, the node name of the Planner Server, stops. After 4 s without its heartbeat, the manager takes all nodes down, not only the one: it deactivates each, then cleans up each, in reverse order of the list. Nav2 does not start the crashed node again itself; if something starts it within 10 s, such as a launch file set to restart crashed nodes, the manager brings them all back up. This is the picture with each node in its own process. By default Nav2 loads them all into one process, and then a crash takes them all at once.
+Then it keeps watching. Each active node sends it a **heartbeat** four times a second, over a connection Nav2 calls a **bond**. Press **A server crashes**: the Planner Server's node, planner_server, stops. After 4 s without its heartbeat, the manager takes all nodes down, not only the one: it deactivates each, then cleans up each, in reverse order of the list. Nav2 does not start the crashed node again itself; if something starts it within 10 s, such as a launch file set to restart crashed nodes, the manager brings them all back up. That is with each node in its own process; by default Nav2 loads them all into one, and then a crash takes them all down at once.
 
 The default launch file, with a saved map as here, gives one Lifecycle Manager 17 nodes; the figure shows nine. The others handle routes, waypoints, docking, following, and keepout and speed zones. smoother_server, in the figure, smooths paths, though the default tree does not call it. After a crash, every node in the figure is left unconfigured; whether the nodes share a process or not, no active BT Navigator is left to take a goal. So when Nav2 refuses a goal, first check whether all of its nodes are active.
 
@@ -147,7 +147,7 @@ The default launch file, with a saved map as here, gives one Lifecycle Manager 1
 
 ## One trip, from the click to the goal
 
-Now all of it runs together. In the strip at the top, a box that stays lit acts in every cycle; one that flashes acts once a second.
+All of it runs together. In the strip at the top, a box that stays lit acts in every cycle; one that flashes acts once a second.
 
 Once, at the start:
 
@@ -163,7 +163,7 @@ Then, over and over, each at its own rate:
 
 At the end:
 
-7. The goal checker finds the robot at the goal; `FollowPath` ends with success, and so BT Navigator ends `NavigateToPose` with success.
+7. The goal checker finds the robot at the goal; `FollowPath` ends with success, and then BT Navigator ends `NavigateToPose` with success.
 
 When the robot does something you did not expect, the loop tells you where to look:
 
@@ -172,7 +172,7 @@ When the robot does something you did not expect, the loop tells you where to lo
 | Nav2 refuses the goal | a node is not active | section 8 |
 | Nav2 never finishes starting, and map → odom is missing | AMCL has no first pose | section 3, <L to="localization" /> |
 | the scan does not lie on the walls | the pose is off: AMCL or odometry | section 3, <L to="localization" /> |
-| the path runs too close to things, or through them | the costmap's layers or inflation | section 4, <L to="costmap" /> |
+| the path runs too close to obstacles, or through them | the costmap's layers or inflation | section 4, <L to="costmap" /> |
 | no path is found | the goal or the robot sits on an obstacle in the costmap; if not, the planner's settings | sections 4 and 7, <L to="planner-server" /> |
 | the robot sways from side to side or leaves the path | the Controller Server's plugin | section 5, <L to="controller-server" /> |
 | it speeds up or slows down too gently or too hard | the Velocity Smoother's limits | section 6 |
