@@ -66,11 +66,20 @@ Each button of the figure shows one of them and where it comes from. Press **All
 
 ## From a goal to a path
 
-The **Planner Server** finds the path. Its inputs are the robot's pose on the map, from TF; the goal; and the **global costmap**, a grid over the whole map in which each cell has a cost, highest on and next to obstacles. Its output is the path, a list of poses that keeps clear of costly cells.
+The **Planner Server** finds the path.
 
-It is called not through a topic but through an **action**: a job one node asks another to do. The caller sends a request, called the action's **goal**; when done, the server sends back a **result** and whether it succeeded. An action suits a job that takes time and may fail. The Planner Server's action is of type `ComputePathToPose`; its goal holds the goal pose, and its result the path.
+- In: the robot's pose on the map, from TF; the goal; and the **global costmap**, a grid over the whole map in which each cell has a cost, highest on and next to obstacles.
+- Out: the path, a list of poses that keeps clear of costly cells.
 
-The diagram under the corridor shows who calls whom. BT Navigator (section 7) sends the goal, gets the path back, and puts it into the goal of another action, `FollowPath`, to the Controller Server. The path goes through BT Navigator so that BT Navigator can decide when to ask for a new one. The Planner Server also publishes each path on the topic `plan`, for RViz to show; the Controller Server does not read it.
+It is called not through a topic but through an **action**: a job one node asks another to do. The caller sends a request, called the action's **goal**; when done, the server sends back a **result** and whether it succeeded. An action suits a job that takes time and may fail. The Planner Server's action is of type `ComputePathToPose`.
+
+The diagram under the corridor shows the calls in order:
+
+1. BT Navigator (section 7) sends the goal of `ComputePathToPose`, which holds the goal pose.
+2. The Planner Server sends back the result, the path, and also publishes it on the topic `plan` for RViz to show.
+3. BT Navigator puts the path into the goal of another action, `FollowPath`, to the Controller Server.
+
+The path goes through BT Navigator so that BT Navigator can decide when to ask for a new one; the Controller Server does not read `plan`.
 
 The search method is a **plugin**, code the server loads by the name given in its settings; swap the plugin and the same server searches another way. <L to="costmap" cap /> explains the costs, <L to="planner-server" /> the search.
 
@@ -82,9 +91,17 @@ The search method is a **plugin**, code the server loads by the name given in it
 
 ## From a path to velocities
 
-The **Controller Server** gets the path in the goal of `FollowPath`. Then, 20 times a second, it reads the robot's pose from TF and the **local costmap**, a 3 m square that moves with the robot and is built from the scan, and picks the next $v$ and $\omega$: ones that keep the robot near the path and out of costly cells. It publishes them as a **velocity command** on the topic `cmd_vel_nav`, to section 6. How it picks them is again a plugin, MPPI by default; the figures use a simpler stand-in.
+The **Controller Server** turns the path into velocities, 20 times a second.
 
-The time line under the corridor shows the two servers' paces. A velocity goes out every cycle. The path is checked once a second, by BT Navigator: while 4 m or more of path is left, it asks for a new path each time, since the costmap may have changed (filled circles); closer in, it keeps the old one unless it is blocked (open circles). Each new path replaces the one the Controller Server was following.
+- In: the path, in the goal of `FollowPath`; the robot's pose, from TF; and the **local costmap**, a 3 m square that moves with the robot and is built from the scan.
+- Out: the next $v$ and $\omega$, ones that keep the robot near the path and out of costly cells, published as a **velocity command** on the topic `cmd_vel_nav`, to section 6.
+
+How it picks them is again a plugin, MPPI by default; the figures use a simpler stand-in.
+
+The time line under the corridor shows the two servers' paces:
+
+- velocities: one pair every cycle;
+- paths: BT Navigator checks the path once a second. While 4 m or more of path is left, it asks for a new path each time, since the costmap may have changed (filled circles); closer in, it keeps the old one unless it is blocked (open circles). Each new path replaces the one the Controller Server was following.
 
 The **goal checker**, part of the Controller Server, ends the work: when the robot is within 0.25 m of the goal and faces its heading, `FollowPath` ends with success. <L to="controller-server" cap /> explains how the velocities are chosen.
 
@@ -96,10 +113,12 @@ The **goal checker**, part of the Controller Server, ends the work: when the rob
 
 ## Two checks before the wheels
 
-Before the wheels, the velocity command passes two more nodes, as the chain under the corridor shows: the Controller Server publishes `cmd_vel_nav`, the Velocity Smoother turns it into `cmd_vel_smoothed`, the Collision Monitor turns that into `cmd_vel`, and the driver turns the wheels.
+Before the wheels, the velocity command passes two more nodes, as the chain under the corridor shows:
 
-- The **Velocity Smoother** keeps each velocity and each acceleration within limits, sparing the motors and whatever the robot carries.
-- The **Collision Monitor** reads the scan itself, not a costmap. It moves the robot's **footprint**, its outline on the floor, ahead along the velocity it has just received, up to 1.2 s. If enough scan points fall inside, it slows the velocity down, the more the sooner the contact would come.
+1. The Controller Server publishes `cmd_vel_nav`.
+2. The **Velocity Smoother** keeps each velocity and each acceleration within limits, sparing the motors and whatever the robot carries, and publishes `cmd_vel_smoothed`.
+3. The **Collision Monitor** reads the scan itself, not a costmap. It moves the robot's **footprint**, its outline on the floor, ahead along the velocity it has just received, up to 1.2 s; if enough scan points fall inside, it slows the velocity down, the more the sooner the contact would come. It publishes `cmd_vel`.
+4. The driver turns the wheels by `cmd_vel`.
 
 In the figure, a person steps out in front of the robot. Here the person is left out of the local costmap, so the Controller Server does not steer round, and the Collision Monitor acts alone: the robot slows almost to a stop until the person has passed. Press **Switched off**, and nothing cuts the velocity. The Collision Monitor is last so that no node after it can undo its cuts; it catches obstacles that appear too quickly for the costmaps. <L to="collision-monitor" cap /> explains both nodes.
 

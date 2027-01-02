@@ -66,11 +66,20 @@ import L from '../../components/L.astro';
 
 ## 從目標到路徑
 
-**Planner Server** 負責找出路徑，輸入有三項：從 TF 取得的機器人位姿、目標，以及**全域 costmap** (global costmap)。全域 costmap 是涵蓋整張地圖的格子，每格有一個成本，障礙物上和旁邊最高。輸出是路徑：一串避開高成本格子的位姿。
+**Planner Server** 負責找出路徑。
 
-呼叫 Planner Server 不靠主題，而是透過**動作** (action)：一個節點請另一個節點做的一件工作。呼叫方送出的請求稱為 action 的 **goal**；server 做完後送回**結果** (result) 與成敗。需要時間又可能失敗的工作適合用 action。Planner Server 的 action 型別是 `ComputePathToPose`，goal 是目標位姿，結果是路徑。
+- 輸入：從 TF 取得的機器人位姿、目標，以及**全域 costmap** (global costmap)，也就是涵蓋整張地圖的格子，每格有一個成本，障礙物上和旁邊最高。
+- 輸出：路徑，一串避開高成本格子的位姿。
 
-走廊下方的圖畫出節點之間的呼叫：BT Navigator（第 7 節）送出 goal、拿回路徑，再把路徑放進另一個 action `FollowPath` 的 goal，送給 Controller Server。路徑經過 BT Navigator，是為了讓 BT Navigator 決定何時要求新路徑。Planner Server 也把每條路徑發布在主題 `plan` 上給 RViz 顯示；Controller Server 不讀主題 `plan`。
+呼叫 Planner Server 不靠主題，而是透過**動作** (action)：一個節點請另一個節點做的一件工作。呼叫方送出的請求稱為 action 的 **goal**；server 做完後送回**結果** (result) 與成敗。需要時間又可能失敗的工作適合用 action。Planner Server 的 action 型別是 `ComputePathToPose`。
+
+走廊下方的圖畫出節點之間的呼叫順序：
+
+1. BT Navigator（第 7 節）送出 `ComputePathToPose` 的 goal，內容是目標位姿。
+2. Planner Server 送回結果，也就是路徑；同時把路徑發布在主題 `plan` 上給 RViz 顯示。
+3. BT Navigator 把路徑放進另一個 action `FollowPath` 的 goal，送給 Controller Server。
+
+路徑經過 BT Navigator，是為了讓 BT Navigator 決定何時要求新路徑；Controller Server 不讀主題 `plan`。
 
 搜尋方式由**外掛** (plugin) 決定：外掛是 server 依設定中的名稱載入的程式，換外掛，同一個 server 就換一種搜尋方式。成本見<L to="costmap" />，搜尋方法見<L to="planner-server" />。
 
@@ -82,9 +91,17 @@ import L from '../../components/L.astro';
 
 ## 從路徑到速度
 
-**Controller Server** 從 `FollowPath` 的 goal 拿到路徑，接著每秒 20 次：從 TF 讀取機器人位姿，讀**局部 costmap** (local costmap)，即跟著機器人移動、由掃描建立的 3 m 見方 costmap，再選出貼近路徑又避開高成本格子的下一組 $v$ 與 $\omega$。選出的速度作為**速度指令** (velocity command) 發布在主題 `cmd_vel_nav` 上，交給第 6 節。選法同樣由外掛決定，預設是 MPPI；圖中用較簡單的替代做法。
+**Controller Server** 負責把路徑變成速度，每秒 20 次。
 
-走廊下方的時間軸畫出兩個 server 不同的節奏。速度每個週期送一組。路徑由 BT Navigator 每秒檢查一次：剩下的路徑在 4 m 以上時都要求新路徑，因為 costmap 可能已改變（實心圓）；更接近目標時，除非舊路徑被擋住，否則沿用（空心圓）。新路徑取代 Controller Server 正在跟隨的路徑。
+- 輸入：`FollowPath` 的 goal 裡的路徑、從 TF 取得的機器人位姿，以及**局部 costmap** (local costmap)，也就是跟著機器人移動、由掃描建立的 3 m 見方 costmap。
+- 輸出：貼近路徑又避開高成本格子的下一組 $v$ 與 $\omega$，作為**速度指令** (velocity command) 發布在主題 `cmd_vel_nav` 上，交給第 6 節。
+
+選法同樣由外掛決定，預設是 MPPI；圖中用較簡單的替代做法。
+
+走廊下方的時間軸畫出兩個 server 不同的節奏：
+
+- 速度：每個週期送一組。
+- 路徑：BT Navigator 每秒檢查一次。剩下的路徑在 4 m 以上時都要求新路徑，因為 costmap 可能已改變（實心圓）；更接近目標時，除非舊路徑被擋住，否則沿用（空心圓）。新路徑取代 Controller Server 正在跟隨的路徑。
 
 Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowPath`：機器人離目標不到 0.25 m 且朝向吻合時，`FollowPath` 以成功結束。速度的選法見<L to="controller-server" />。
 
@@ -96,10 +113,12 @@ Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowP
 
 ## 送到輪子前的兩道檢查
 
-速度指令送到輪子前還要經過兩個節點，走廊下方的鏈畫出速度指令的路線：Controller Server 發布 `cmd_vel_nav`，Velocity Smoother 把 `cmd_vel_nav` 變成 `cmd_vel_smoothed`，Collision Monitor 把 `cmd_vel_smoothed` 變成 `cmd_vel`，最後由驅動程式轉動輪子。
+速度指令送到輪子前還要經過兩個節點，走廊下方的鏈畫出速度指令的路線：
 
-- **Velocity Smoother** 把速度和加速度限制在範圍內，減輕馬達與載運物品的負擔。
-- **Collision Monitor** 直接讀掃描，不讀 costmap：把機器人的**覆蓋區** (footprint)，即機器人在地板上的外形，沿剛收到的速度往前推，最多推到 1.2 s 後；足夠多的掃描點落在覆蓋區內，就調低速度，預計碰撞時間越近調得越低。
+1. Controller Server 發布 `cmd_vel_nav`。
+2. **Velocity Smoother** 把速度和加速度限制在範圍內，減輕馬達與載運物品的負擔，發布 `cmd_vel_smoothed`。
+3. **Collision Monitor** 直接讀掃描，不讀 costmap：把機器人的**覆蓋區** (footprint)，即機器人在地板上的外形，沿剛收到的速度往前推，最多推到 1.2 s 後；足夠多的掃描點落在覆蓋區內，就調低速度，預計碰撞時間越近調得越低。結果發布為 `cmd_vel`。
+4. 驅動程式依 `cmd_vel` 轉動輪子。
 
 圖中有人走到機器人前方。人刻意不放進局部 costmap，Controller Server 不會繞開，只有 Collision Monitor 作用：機器人減速到幾乎停下，直到人走過。按下**關閉**，沒有節點調低速度。Collision Monitor 排在最後，調低的速度不會被後面的節點抵銷；Collision Monitor 處理來得太快、costmap 來不及反映的障礙物。兩個節點的細節見<L to="collision-monitor" />。
 
