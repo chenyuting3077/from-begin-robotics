@@ -114,16 +114,21 @@
 
 ### 顏色
 
-| 角色 | 用在 |
-|---|---|
-| 空的 | TSDF 正值 |
-| 表面 | $d = 0$ 附近 |
-| 後面 | 深灰：TSDF 負值 |
-| 沒看過 | 灰，全講一致 |
-| 障礙物 | 灰白：實體體素、2D 格子、costmap |
-| 離障礙物近、成本高 | 紅；越遠越偏藍紫，ESDF 和 costmap 同方向 |
-| 機器人會碰到 | 青，只用在 costmap，所以 ESDF 的漸層不含青色 |
-| 機器人與路徑 | AMR、路徑 |
+RViz 畫得出來的角色用 Nav2 預設畫面（`nav2_bringup/rviz/nav2_default_view.rviz`）的顏色，其餘自訂，值在 `src/lectures/nav-overview/colors.ts`。
+
+| 角色 | 顏色 | 來源 |
+|---|---|---|
+| costmap | 0 不上色，1–252 藍到紅，253 青，254 洋紅 | RViz costmap 配色；全域 alpha 0.6（RViz 0.3，深色地板上對不上顏色），局部 0.7 |
+| 路徑 | 紅 | RViz Path（topic `plan`） |
+| 車身輪廓 | 綠 | RViz Polygon（`published_footprint`） |
+| 掃描 | 白 | RViz LaserScan |
+| 目標 | 金 | 自訂 |
+| 速度、`cmd_vel` 系列 | 橘 | 自訂 |
+| frame、TF | 藍 | 自訂 |
+| 碰到、失敗 | 粉紅 | 自訂，避開紅色路徑與洋紅 lethal |
+| 節點方塊 | 淺灰 | 自訂 |
+| 脫困動作 | 灰 | 自訂 |
+| lifecycle 三個狀態 | 暗灰到白 | 只用亮度分 |
 
 ### 對照實驗
 
@@ -151,9 +156,11 @@ Lifecycle Manager（8）先全部 configure，再全部 activate；跑一次（9
 
 流程圖上 Planner Server 和 Controller Server 之間不畫箭頭：路徑經 BT Navigator 轉交。
 
+第 3–7 節只講每個程式收到什麼、交出什麼、被誰呼叫；costmap 的成本值、AMCL 的門檻、碰撞時間的算法、脫困動作的細節留給各自的講次，這講不重複。
+
 | 節 | 主旨 | 畫面 |
 |---|---|---|
-| 1 背景 | 目標是一個位姿、給一次；輪子每秒要 20 次速度 | 3D 走廊，A 與 B；下方時間軸 |
+| 1 背景 | 目標是一個位姿、給一次；輪子每 0.05 s 要一組速度；中間的落差由 Nav2 補上 | 上方「目標：位姿 → Nav2 → 輪子：速度」；先點擊拖出 B 的目標箭頭，車上畫 v 與 ω；下方整趟時間軸：菱形一次，速度每 0.05 s |
 | 2 問題 | 直接朝目標開會撞椅子，要先有路徑 | 按鈕切「直接開」「照路徑」 |
 | 3 輸入 | map→odom 來自 AMCL，odom→base_link 來自里程計 | 三個 frame；按鈕切有沒有 AMCL 的修正 |
 | 4 Planner Server | action 送目標、回傳路徑；路徑經 BT Navigator 交給 Controller Server | costmap 上的路徑；三條 lifeline 的時序圖 |

@@ -92,17 +92,6 @@ function costFloor(s: THREE.Scene, cost: Uint8Array, alpha: number) {
   mesh.position.set(ORIGIN + (NX * RES) / 2, ORIGIN + (NY * RES) / 2, 0.006); s.add(mesh);
   return { mesh, around([x, y]: P2, half: number) { const k = half / RES, u = (x - ORIGIN) / RES, v = (y - ORIGIN) / RES; repaint((i, j) => abs(i + 0.5 - u) <= k && abs(j + 0.5 - v) <= k); } };
 }
-/** A key to the costmap colours, at the bottom left of a figure. */
-function costKey(g: CanvasRenderingContext2D, h: number) {
-  const x = 14, y = h - 16, bar = 70;
-  small(g, 'cost', [x, y - 16], QUIET, 'left');
-  for (let k = 0; k < bar; k++) { const [r, gg, b] = costColor(1 + floor((251 * k) / bar))!; g.fillStyle = `rgb(${r},${gg},${b})`; g.fillRect(x + k, y - 6, 1, 12); }
-  small(g, '1', [x, y + 13], QUIET, 'left'); small(g, '252', [x + bar, y + 13], QUIET, 'right');
-  ([[253, '253: touches'], [254, '254: lethal']] as const).forEach(([v, name], n) => {
-    const [r, gg, b] = costColor(v)!, px = x + bar + 14 + n * 96; g.fillStyle = `rgb(${r},${gg},${b})`; g.fillRect(px, y - 6, 12, 12);
-    small(g, name, [px + 17, y], TEXT, 'left');
-  });
-}
 const onFloor = (path: P2[], z = 0.03): P3[] => path.map(([x, y]) => [x, y, z]);
 const atLidar = (pts: P2[]): P3[] => pts.map(([x, y]) => [x, y, MOUNT]);
 /** The x and y axes of a frame, as two arrows on the floor. */
@@ -156,26 +145,74 @@ const light = (parts: Part[]) => { lighted = new Set(parts); };
 /* section 1 */
 const AHEAD_VIEW = { from: [6.4, -2.2, 10] as P3, to: [6.5, 1.5, 0] as P3, room: [[1.8, 0.1, 0], [11.2, 2.6, 0.9]] as [P3, P3] };
 const CHAIR_AT: P3 = [6.3, 1.35, 1.05];
+const GIVE = 3, GIVEN = 2.5;
+let goalClock = 0;
 const goalScene = once(() => {
   const { s, bot } = world3d();
-  place(bot, A); goalMark(s, B);
-  return view('goalFig', { ...AHEAD_VIEW, aspect: 2.1 }, [s]);
+  const goal = goalMark(s, B); loop(s, ring(0.12).map(([u, v]) => [A[0] + u, A[1] + v]), QUIET);
+  const v = view('goalFig', { from: [6.5, -0.8, 9], to: [6.5, 1.5, 0], aspect: 2.1, top: 36, room: [[2, 0.6, 0], [11, 2.4, 0.3]] }, [s]);
+  // turning the view teaches nothing here
+  v.holder.style.pointerEvents = 'none';
+  return { v, bot, goal };
 });
-export function drawGoal() {
-  const { g, w, h, at } = goalScene().draw();
-  tag(g, 'goal B: x, y and heading θ', at([B[0], B[1], 0.5]), GOAL, w, h);
-  tag(g, 'the robot, at A', at([A[0], A[1], 1.0]), TEXT, w, h);
-  label(g, 'chair', at(CHAIR_AT), TEXT);
-  hint(g, w, h + 18);
-  const c = canvas('goalTime'), l = 96, r = c.w - 14, x = (s: number) => l + ((r - l) * s) / 3, y = (f: number) => f * c.h;
-  label(c.g, 'goal', [l - 10, y(0.18)], GOAL, 'right');
-  label(c.g, 'v and ω', [l - 10, y(0.5)], SPEED, 'right');
-  c.g.fillStyle = GOAL; c.g.beginPath(); c.g.moveTo(x(0), y(0.18) - 8); c.g.lineTo(x(0) + 7, y(0.18)); c.g.lineTo(x(0), y(0.18) + 8); c.g.lineTo(x(0) - 7, y(0.18)); c.g.fill();
-  label(c.g, 'once', [x(0) + 14, y(0.18)], GOAL, 'left');
-  small(c.g, 'the first 3 s of the trip', [r, y(0.18)], QUIET, 'right');
-  for (let k = 0; k < 60; k++) line(c.g, [[x(k / 20), y(0.4)], [x(k / 20), y(0.6)]], SPEED, 1.5);
-  line(c.g, [[l, y(0.72)], [r, y(0.72)]], QUIET, 1);
-  for (let s = 0; s <= 3; s++) { line(c.g, [[x(s), y(0.72) - 2], [x(s), y(0.72) + 3]], QUIET, 1); label(c.g, `${s} s`, [min(x(s), r - 10), c.h - 10], QUIET); }
+/** A mouse pointer with its tip at `p`. */
+function pointer(g: CanvasRenderingContext2D, [x, y]: [number, number]) {
+  g.fillStyle = TEXT; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath();
+  [[0, 0], [0, 17], [4.5, 13], [8, 20], [10.5, 19], [7, 12], [12.5, 12]].forEach(([u, v], i) => (i ? g.lineTo(x + u, y + v) : g.moveTo(x + u, y + v)));
+  g.closePath(); g.fill(); g.stroke();
+}
+/** The velocity on the robot: a straight arrow, v for 2 s ahead, and an arc behind it, ω for 3 s. */
+function velocityMarks(g: CanvasRenderingContext2D, at: (p: P3) => [number, number], [x, y, h]: Pose, [v, w]: [number, number]) {
+  const z = 0.32;
+  if (abs(v) > 0.02) {
+    const tip: P3 = [x + 2 * v * cos(h), y + 2 * v * sin(h), z];
+    arrow(g, [at([x, y, z]), at(tip)], SPEED, 3); small(g, 'v', at([tip[0] + 0.2 * cos(h), tip[1] + 0.2 * sin(h), z]), SPEED);
+  }
+  if (abs(w) > 0.02) {
+    const r = 0.55, n = 16, sweep = max(-2.6, min(2.6, 3 * w)), pts = Array.from({ length: n + 1 }, (_, k) => { const a = h + PI + (sweep * k) / n; return at([x + r * cos(a), y + r * sin(a), z]); });
+    arrow(g, pts, SPEED, 3); const a = h + PI + sweep; small(g, 'ω', at([x + (r + 0.22) * cos(a), y + (r + 0.22) * sin(a), z]), SPEED);
+  }
+}
+export function drawGoal(passed: number) {
+  const c = goalScene(), trip = TRIP();
+  goalClock += passed; if (goalClock > GIVE + trip.length * DT + 2.5) goalClock = 0;
+  const giving = goalClock < GIVE, given = goalClock >= GIVEN, k = giving ? 0 : min(trip.length - 1, floor((goalClock - GIVE) / DT)), step = trip[k];
+  // the goal is set as in RViz: a click at B, then a drag that turns the arrow to the heading
+  const drag = min(1, max(0, (goalClock - 0.5) / (GIVEN - 0.5))), ease = 1 - (1 - drag) ** 3, heading = B[2] + 1.4 * (1 - ease);
+  c.goal.visible = goalClock >= 0.5; c.goal.rotation.z = heading; c.goal.scale.set(0.3 + 0.7 * ease, 0.3 + 0.7 * ease, 1);
+  place(c.bot, step.pose);
+  const { g, w, h, at } = c.v.draw();
+  if (goalClock > 0.2 && goalClock < 0.9) {
+    const r = 0.1 + 0.5 * (goalClock - 0.2);
+    line(g, ring(r).concat([ring(r)[0]]).map(([u, v]) => at([B[0] + u, B[1] + v, 0.02])), GOAL, 2);
+  }
+  if (drag > 0 && !given) {
+    const reach = 0.75 * ease, arc = Array.from({ length: 13 }, (_, n) => { const a = B[2] + ((heading - B[2]) * n) / 12; return at([B[0] + 0.55 * cos(a), B[1] + 0.55 * sin(a), 0.02]); });
+    line(g, [at([B[0], B[1], 0.02]), at([B[0] + max(reach, 0.6), B[1], 0.02])], GOAL, 1.5, [4, 3]); line(g, arc, GOAL, 2);
+    small(g, 'θ', at([B[0] + 1.0 * cos((heading + B[2]) / 2), B[1] + 1.0 * sin((heading + B[2]) / 2), 0.02]), GOAL);
+  }
+  if (goalClock > 0.1 && !given) pointer(g, at(drag > 0 ? [B[0] + 0.75 * ease * cos(heading), B[1] + 0.75 * ease * sin(heading), 0.02] : [B[0], B[1], 0.02]));
+  if (given) tag(g, 'B', at([B[0] - 0.75, B[1] + 0.15, 0.05]), GOAL, w, h);
+  label(g, 'A', at([A[0] - 0.35, A[1] - 0.35, 0.05]), QUIET);
+  if (!giving) velocityMarks(g, at, step.pose, [step.out[0], step.out[1]]);
+  const mid = w / 2;
+  label(g, 'goal: a pose', [mid - 44, 18], GOAL, 'right', mid - 56);
+  label(g, 'wheels: a velocity', [mid + 44, 18], SPEED, 'left', mid - 56);
+  g.strokeStyle = TEXT; g.lineWidth = 1.5; g.beginPath(); g.roundRect(mid - 24, 8, 48, 20, 5); g.stroke(); label(g, 'Nav2', [mid, 18], TEXT, 'center');
+  arrow(g, [[mid - 40, 18], [mid - 27, 18]], QUIET, 1.5); arrow(g, [[mid + 26, 18], [mid + 40, 18]], QUIET, 1.5);
+  commands('goalTime', trip, giving ? -1 : k, given);
+}
+/** The whole trip on one time line: the goal once at 0 s, and a velocity command every 0.05 s up to now. */
+function commands(id: string, trip: Step[], k: number, given: boolean) {
+  const c = canvas(id), g = c.g, S = c.h / 92, l = 96, r = c.w - 12, end = trip.at(-1)!.t, now = k < 0 ? -1 : trip[k].t, X = (s: number) => l + ((r - l) * s) / end;
+  const y1 = 18 * S, band = [44 * S, 64 * S], axis = 80 * S;
+  label(g, 'goal', [l - 12, y1 - 7 * S], GOAL, 'right'); small(g, 'once', [l - 12, y1 + 8 * S], GOAL, 'right');
+  g.fillStyle = given ? GOAL : DIM; g.beginPath(); g.moveTo(X(0), y1 - 8); g.lineTo(X(0) + 7, y1); g.lineTo(X(0), y1 + 8); g.lineTo(X(0) - 7, y1); g.fill();
+  label(g, 'v and ω', [l - 12, (band[0] + band[1]) / 2 - 7 * S], SPEED, 'right'); small(g, 'every 0.05 s', [l - 12, (band[0] + band[1]) / 2 + 8 * S], SPEED, 'right');
+  for (const s of trip) line(g, [[X(s.t), band[0]], [X(s.t), band[1]]], s.t <= now ? SPEED : '#2a2e33', 1);
+  line(g, [[l, axis - 10 * S], [r, axis - 10 * S]], QUIET, 1);
+  for (let s = 0; s <= end; s += 5) small(g, `${s} s`, [X(s), axis], QUIET);
+  if (now >= 0) line(g, [[X(now), 4], [X(now), axis - 10 * S]], TEXT, 1.5);
 }
 
 /* section 2 */
@@ -259,7 +296,6 @@ export function drawPlanner(passed: number) {
   tag(g, 'global costmap', at([4.6, 0.3, 0.05]), TEXT, w, h);
   label(g, 'path', at([6.3, 2.2, 0.05]), PATH);
   label(g, 'A', at([A[0], A[1], 1.0]), TEXT);
-  costKey(g, h);
   label(g, 'goal B', at([B[0], B[1], 0.45]), GOAL);
   hint(g, w, h + 18);
   sequence('planSeq', plannerPlay.at(passed, MESSAGES.length * FRAMES, 1 / 30) / FRAMES);
@@ -335,7 +371,7 @@ export function drawGuard(passed: number) {
   const last = step.ahead.at(-1) ?? step.pose;
   tag(g, 'footprint, 0.1 s to 1.2 s ahead', at([last[0] + 0.2, last[1] - 0.55, 0.05]), FOOTPRINT_C, w, h);
   if (!end) label(g, 'person', at([who[0], who[1] + 0.3, 1.9]), TEXT);
-  if (first && !end) tag(g, guarding ? `time to collision ${(step.stop - SIM_STEP).toFixed(1)} s: slow down` : 'would touch, and nothing acts', at([first[0], first[1] + 0.6, 0.05]), DANGER, w, h);
+  if (first && !end) tag(g, guarding ? 'scan points inside: slow down' : 'would touch, and nothing acts', at([first[0], first[1] + 0.6, 0.05]), DANGER, w, h);
   if (end) tag(g, 'it runs into the person', at([who[0], who[1], 1.9]), DANGER, w, h);
   hint(g, w, h + 18);
   chain('guardChain', trip, k);
@@ -369,51 +405,75 @@ function chain(id: string, trip: Step[], k: number) {
 let jam: 'blocked' | 'parked' = 'blocked';
 const treePlay = player(2, 3, 1.5);
 const treeScene = once(() => {
-  const { s, bot } = world3d(), old = ribbon(s, DIM, 2), path = ribbon(s, PATH), carts = CARTS.map(b => boxes(s, [b], CART)), pallet = boxes(s, [PALLET], CART);
+  const { s, bot } = world3d(), old = ribbon(s, QUIET, 2.5), path = ribbon(s, PATH), carts = CARTS.map(b => boxes(s, [b], CART)), pallet = boxes(s, [PALLET], CART);
   goalMark(s, B);
   return { v: view('treeFig', { from: [6, -5.5, 12], to: [6, 3.6, 0], aspect: 1.55, room: [[0, 0, 0], [12, 8, 0.5]] }, [s]), bot, old, path, carts, pallet };
 });
 export const setJam = (k: 'blocked' | 'parked') => { jam = k; treePlay.reset(k === 'blocked' ? 1.5 : PALLET_AT - 1); };
+/** A cross drawn on the overlay, for what is blocked or has failed. */
+function cross(g: CanvasRenderingContext2D, [x, y]: [number, number], r = 7) { line(g, [[x - r, y - r], [x + r, y + r]], DANGER, 3); line(g, [[x - r, y + r], [x + r, y - r]], DANGER, 3); }
+const insideBox = ([x, y]: P2, b: Box, m = 0.1) => x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m;
+const RECOVERY_NAME: Record<string, string> = { clear: 'Clear costmaps', spin: 'Spin 90°', wait: 'Wait 5 s', backup: 'Back up 30 cm' };
 export function drawTree(passed: number) {
   const c = treeScene(), trip = jam === 'blocked' ? BLOCKED() : PARKED(), k = treePlay.at(passed, trip.length), step = trip[k];
   place(c.bot, step.pose); c.path(onFloor(step.path));
-  c.old(jam === 'blocked' && step.placed.length ? onFloor(TRIP()[0].path, 0.02) : []);
+  const old = TRIP()[0].path, blocked = jam === 'blocked' && step.placed.length > 0;
+  c.old(blocked ? onFloor(old, 0.02) : []);
   c.carts.forEach((m, i) => { m.visible = step.placed.includes(CARTS[i]); }); c.pallet.visible = step.placed.includes(PALLET);
   const { g, w, h, at } = c.v.draw();
   label(g, `t = ${step.t.toFixed(1)} s, shown at twice the speed`, [14, 14], QUIET, 'left');
-  if (jam === 'blocked' && step.placed.length) { CARTS.forEach(b => label(g, 'cart', at([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 1.2]), TEXT)); tag(g, 'the old path, now blocked', at([7.6, 0.6, 0.05]), QUIET, w, h); }
-  if (jam === 'parked' && step.placed.length) tag(g, 'a loaded pallet on the goal', at([10.5, 2.3, 1.3]), TEXT, w, h);
+  if (blocked) {
+    CARTS.forEach(b => { const hit = old.find(p => insideBox(p, b)); if (hit) cross(g, at([hit[0], hit[1], 0.05])); label(g, 'cart', at([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 1.2]), TEXT); });
+    tag(g, 'old path', at([4.6, 0.75, 0.05]), QUIET, w, h);
+  }
+  if (jam === 'parked' && step.placed.length) { cross(g, at([B[0], B[1], 1.05]), 9); tag(g, 'pallet on the goal', at([10.5, 2.35, 1.3]), TEXT, w, h); }
+  const near = at([step.pose[0], step.pose[1] - 0.7, 0.05]);
+  if (step.failed && !RECOVERIES.includes(step.doing)) tag(g, 'no path', near, DANGER, w, h);
+  else if (RECOVERIES.includes(step.doing)) tag(g, RECOVERY_NAME[step.doing], near, TEXT, w, h);
+  if (step.doing === 'arrived') tag(g, 'arrived', at([B[0], B[1] - 0.6, 0.05]), GOAL, w, h);
   hint(g, w, h + 18);
   tree('treeDiag', trip, k);
 }
-const TREE: { id: string; name: string; col: number; row: number }[] = [
-  { id: 'plan', name: 'ComputePathToPose, when needed', col: 0, row: 1 },
-  { id: 'follow', name: 'FollowPath', col: 1, row: 1 },
-  { id: 'clear', name: 'Clear costmaps', col: 0, row: 3 },
-  { id: 'spin', name: 'Spin 90°', col: 1, row: 3 },
-  { id: 'wait', name: 'Wait 5 s', col: 2, row: 3 },
-  { id: 'backup', name: 'Back up 30 cm', col: 3, row: 3 },
-];
-/** The default tree in short: Navigate with its two children, and the four recoveries it takes in turn when Navigate fails, then Navigate again. */
+/** A small picture of each recovery, centred on `p`, about 24 px across. */
+function icon(g: CanvasRenderingContext2D, kind: string, [x, y]: [number, number], color: string) {
+  g.strokeStyle = color; g.lineWidth = 2;
+  if (kind === 'clear') { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) g.strokeRect(x + i * 8 - 3, y + j * 8 - 3, 6, 6); line(g, [[x - 13, y + 12], [x + 13, y - 12]], color, 2); }
+  if (kind === 'spin') { g.beginPath(); g.arc(x, y, 10, -PI / 2, PI); g.stroke(); arrow(g, [[x - 10, y - 2], [x - 10, y + 1]], color, 2); }
+  if (kind === 'wait') { g.beginPath(); g.arc(x, y, 11, 0, 7); g.stroke(); line(g, [[x, y], [x, y - 7]], color, 2); line(g, [[x, y], [x + 5, y]], color, 2); }
+  if (kind === 'backup') { g.strokeRect(x - 1, y - 6, 14, 12); arrow(g, [[x - 2, y], [x - 14, y]], color, 2); }
+}
+/** The default tree in short: Navigate with its two children, the four recoveries it takes in turn when Navigate fails, then Navigate again. */
 function tree(id: string, trip: Step[], k: number) {
-  const c = canvas(id), g = c.g, step = trip[k], doing: Doing = step.doing;
+  const c = canvas(id), g = c.g, step = trip[k], doing: Doing = step.doing, S = c.h / 210;
   const flash = (pick: (s: Step) => boolean, n: number) => trip.slice(max(0, k - n), k + 1).some(pick);
-  const planning = flash(s => s.replanned, 10), failed = flash(s => s.failed, 40);
-  const lit = (node: string) => (node === 'plan' ? planning : node === 'follow' ? doing === 'follow' && !failed : doing === node);
-  const rh = 28, y = [15, 50, 92, 127], wide = c.w - 40, mid = 20 + wide / 2;
-  block(g, [mid, y[0]], wide * 0.5, rh - 4, 'Navigate', '', NODE, doing === 'follow', 12);
-  block(g, [mid, y[2]], wide * 0.5, rh - 4, 'Recoveries, one after the other', '', RECOVER, RECOVERIES.includes(doing), 12);
-  arrow(g, [[mid + wide * 0.25, y[0]], [c.w - 10, y[0]], [c.w - 10, y[2]], [mid + wide * 0.25 + 2, y[2]]], DANGER, 1.5, [4, 3]);
-  label(g, 'if Navigate fails', [c.w - 16, (y[1] + y[2]) / 2 + 2], DANGER, 'right');
-  arrow(g, [[mid - wide * 0.25, y[2]], [10, y[2]], [10, y[0]], [mid - wide * 0.25 - 2, y[0]]], RECOVER, 1.5, [4, 3]);
-  label(g, 'then Navigate again', [16, (y[1] + y[2]) / 2 + 2], RECOVER, 'left');
-  const bw2 = (wide - 36) / 2, bw4 = (wide - 18) / 4;
-  TREE.forEach(n => {
-    const bw = n.row === 1 ? bw2 : bw4, x = 20 + bw / 2 + n.col * (bw + 6) + (n.row === 1 ? 12 : 0), color = n.row === 1 ? NODE : RECOVER, on = lit(n.id);
-    block(g, [x, y[n.row]], bw, rh, n.name, '', n.id === 'plan' && failed ? DANGER : color, on || (n.id === 'plan' && failed), blockPx(g, bw, [{ name: n.name, sub: '' }]));
-    line(g, [[x, y[n.row] - rh / 2], [x, y[n.row - 1] + (rh - 4) / 2]], DIM, 1);
+  const planning = flash(s => s.replanned, 10), failed = flash(s => s.failed, 40), recovering = RECOVERIES.includes(doing);
+  const W = c.w, mid = W / 2, y = [20 * S, 64 * S, 108 * S, 168 * S], rh = 26 * S, top = 0.44 * W;
+  const kids = [{ id: 'plan', name: 'ComputePathToPose' }, { id: 'follow', name: 'FollowPath' }], kw = (W - 76) / 2;
+  const tw = (W - 76 - 18) / 4, th = 58 * S, names = RECOVERIES.map(r => RECOVERY_NAME[r]);
+  const px = min(blockPx(g, top, [{ name: 'Navigate', sub: '' }, { name: 'Recoveries, in turn', sub: '' }]), blockPx(g, kw - 8, kids.map(n => ({ name: n.name, sub: '' }))), 13);
+  const lpx = min(px, blockPx(g, tw + 4, names.map(name => ({ name, sub: '' }))));
+  const xs = kids.map((_, i) => 38 + kw / 2 + i * kw), txs = RECOVERIES.map((_, i) => 38 + tw / 2 + i * (tw + 6));
+  kids.forEach((_, i) => line(g, [[xs[i], y[1] - rh / 2], [xs[i], y[0] + rh / 2]], DIM, 1));
+  txs.forEach(x => line(g, [[x, y[3] - th / 2], [x, y[2] + rh / 2]], DIM, 1));
+  const fail = failed ? DANGER : `${DANGER}88`;
+  arrow(g, [[mid + top / 2, y[0]], [W - 12, y[0]], [W - 12, y[2]], [mid + top / 2 + 2, y[2]]], fail, failed ? 2.5 : 1.5, failed ? [] : [4, 3]);
+  const note = (text: string, x: number, color: string) => { g.font = font(lpx, '500'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(t(text), x, y[0] - 10 * S); };
+  note('fails', (mid + top / 2 + W - 12) / 2, fail);
+  const back = !recovering && flash(s => RECOVERIES.includes(s.doing), 20), again = back ? TEXT : QUIET;
+  arrow(g, [[mid - top / 2, y[2]], [12, y[2]], [12, y[0]], [mid - top / 2 - 2, y[0]]], again, back ? 2.5 : 1.5, back ? [] : [4, 3]);
+  note('again', (mid - top / 2 + 12) / 2, again);
+  block(g, [mid, y[0]], top, rh, 'Navigate', '', NODE, doing === 'follow' && !failed, px);
+  kids.forEach((n, i) => {
+    const bad = n.id === 'plan' && failed, on = n.id === 'plan' ? planning || bad : doing === 'follow' && !failed;
+    block(g, [xs[i], y[1]], kw - 8, rh, n.name, '', bad ? DANGER : NODE, on, px);
   });
-  label(g, failed ? (RECOVERIES.includes(doing) ? 'no path: Navigate failed, now a recovery' : 'no path: Navigate fails, the robot stops') : planning ? 'asking for a path' : doing === 'arrived' ? 'arrived' : RECOVERIES.includes(doing) ? 'a recovery, then Navigate again' : 'following the path', [c.w / 2, c.h - 10], failed ? DANGER : TEXT);
+  block(g, [mid, y[2]], top, rh, 'Recoveries, in turn', '', RECOVER, recovering, px);
+  RECOVERIES.forEach((r, i) => {
+    const on = doing === r, col = on ? TEXT : RECOVER;
+    block(g, [txs[i], y[3]], tw, th, '', '', RECOVER, on);
+    icon(g, r, [txs[i], y[3] - 9 * S], col);
+    g.font = font(lpx, '700'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t(names[i]), txs[i], y[3] + 17 * S);
+  });
 }
 
 /* section 8 */

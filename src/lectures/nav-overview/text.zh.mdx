@@ -7,13 +7,13 @@ import L from '../../components/L.astro';
 
 ## 目標是位姿，輪子要速度
 
-在 ROS 的視覺化工具 RViz 裡點一下地圖上的位置，機器人就會自己開過去，並繞過路上的東西。從點擊到輪子轉動，Nav2 要執行十幾個程式；每個程式依固定順序啟動，彼此傳遞結果。不知道哪個程式做什麼，就無法判斷機器人為什麼停下來，也不知道該讀接下來的哪一講。
+在 ROS 的視覺化工具 RViz 裡點一下地圖上的位置，機器人就會自己開過去，並繞過路上的東西。但點擊給的東西，不是輪子要的東西：點擊只給一次要到達的地方，輪子卻要一次又一次的速度。總得有程式補上這個落差，這就是需要 Nav2 的原因。
 
 機器人是 LiDAR SLAM 課程的那一台，走廊也是同一條環形走廊，有柱子、一張桌子和一個紙箱。地圖存下之後，又有人在路上放了一張椅子。機器人停在 A，已經知道自己在地圖上的哪裡，怎麼知道的見第 3 節。在 B 點一下，就給了**目標**：一個**位姿** (pose)，包括地圖座標系中的位置 $x, y$（單位是公尺），以及抵達時要面對的**朝向** (heading) $\theta$（單位是弧度，從地圖的 $x$ 軸量起）。目標只給一次。
 
 輪子需要的是另一種東西。馬達驅動器接收的是速度，不是地點：**線速度** (linear velocity) $v$，單位 m/s；**角速度** (angular velocity) $\omega$，單位 rad/s，向左為正。而且速度只在當下正確：機器人一移動，位姿和前方的情況都會改變，速度就得重新計算。預設每秒送出 20 組新的 $v$ 與 $\omega$，直到機器人抵達目標。
 
-**Nav2** 就是把這一個目標變成這串速度的一組程式。本講跟著機器人從 A 到 B 走一趟，經過每個程式，看它們怎麼接起來：每個程式收到什麼、把結果交給誰。上方的橫條列出這些程式；每個方塊上的 § 編號是講解該程式的節，所以 Velocity Smoother（速度平滑器）和 Collision Monitor（碰撞監控器）都標 § 6。大部分程式之後還有專門的一講。
+**Nav2** 就是把這一個目標變成這串速度的一組程式。從點擊到輪子轉動，Nav2 要執行十幾個程式；每個程式依固定順序啟動，彼此傳遞結果。不知道哪個程式做什麼，就無法判斷機器人為什麼停下來，也不知道該讀接下來的哪一講。本講跟著機器人從 A 到 B 走一趟，經過每個程式，看它們怎麼接起來：每個程式收到什麼、把結果交給誰。上方的橫條列出這些程式；每個方塊上的 § 編號是講解該程式的節，所以 Velocity Smoother（速度平滑器）和 Collision Monitor（碰撞監控器）都標 § 6。大部分程式之後還有專門的一講。
 
 </Section>
 
@@ -45,32 +45,18 @@ import L from '../../components/L.astro';
 
 ## Nav2 讀取的三樣東西
 
-這些 server 不建構地圖，也不計算機器人在哪裡，只讀取三樣東西。
+各個 server 不建立地圖，也不計算機器人在哪裡。它們讀取三樣東西。
 
-- **地圖**，來自 **Map Server**（地圖 server）。Map Server 是 Nav2 的節點，負責載入用 SLAM 建構地圖時存下的佔據網格 (occupancy grid)。
-- **掃描**，來自光達，在**主題** (topic) `scan` 上。主題是有名稱的通道：節點在主題上發布訊息，任何節點都能讀取，但不會有回覆。掃描給出機器人周圍同一平面上、每個方向最近物體的距離。Nav2 預設讀取這種平面的掃描；這台機器人的光達是 3D 的，所以取點雲在光達高度的那一層。
-- **機器人在哪裡**，透過 **TF** 取得。TF 是 ROS 中記錄各座標系彼此相對位置與朝向的部分。
+- **地圖**，來自 **Map Server**（地圖 server）。Map Server 是 Nav2 的節點，負責載入用 SLAM 建圖時存下的地圖。
+- **掃描**，來自光達，發布在**主題** (topic) `scan` 上。主題是有名稱的通道：節點在主題上發布訊息，任何節點都可以讀取，而且不會有回覆。我們的機器人用的是 3D 光達，掃描取的是點雲在光達高度的那一層。
+- **機器人在哪裡**，透過 **TF** 取得。TF 是 ROS 中記錄各個**座標系** (coordinate frame) 相對位置的部分。
 
-**座標系** (coordinate frame) 由一個原點和一組座標軸構成。從一個座標系到另一個座標系的**座標轉換** (transform)，說明第二個座標系的原點在第一個座標系中的位置，以及轉了多少。TF 把座標系排成一棵樹：每個座標系有一個**父座標系** (parent)，由父座標系出發的轉換決定這個座標系的位置。這裡有三個座標系最重要。
+這裡用到三個座標系：**map** 固定在存下的地圖上；**odom** 位在機器人的里程計開始計算的地方；**base_link** 固定在機器人上。兩個**座標轉換** (transform) 把它們連起來，各由不同的程式提供。
 
-- **map** 固定在存下的地圖上。
-- **odom** 理想上也在世界中不動，通常從機器人的里程計開始計算的地方起算；里程計會漂移，所以 odom 在地圖上的位置要由 AMCL 修正。
-- **base_link** 固定在機器人的車身上，這裡位於兩輪之間的地面。Nav2 有些預設設定把地面上的這一點稱為 **base_footprint**。
+- **odom → base_link** 來自機器人的**里程計** (odometry)，也就是累加每個輪子轉了多少。它變化平順，但誤差會隨著行駛距離變大。
+- **map → odom** 來自 **AMCL**（自適應蒙地卡羅定位，Adaptive Monte Carlo Localization）。AMCL 是 Nav2 的節點，把掃描和地圖比對，移動 odom 在地圖上的位置，讓 base_link 落在掃描與地圖吻合的地方。AMCL 需要一個初始猜測值才能開始，例如在 RViz 裡點一下。
 
-兩個轉換把這三個座標系串起來，各由不同的程式提供。
-
-- **odom → base_link** 來自機器人的**里程計** (odometry)，由機器人本身的軟體發布，不是 Nav2。里程計累加每個輪子轉了多少，所以變化平順，每秒更新很多次。但機器人開得越遠，里程計的誤差越大，因為輪子會打滑，輪子的尺寸也無法精確得知。
-- **map → odom** 來自另一個 Nav2 節點 **AMCL**（自適應蒙地卡羅定位，Adaptive Monte Carlo Localization）。AMCL 把掃描和地圖比對，找出 base_link 在地圖上最吻合的位姿。預設每當機器人移動 0.25 m 或轉動 0.2 rad 就比對一次，所以這個轉換會小幅跳動。AMCL 需要一個初始猜測值才能開始：預設會一直等到有人給，例如在 RViz 裡點一下。
-
-為什麼要兩個轉換，而不是一個從 map 直接到 base_link？因為兩個來源各有所長。里程計平順、快速，但會漂移；AMCL 不會漂移，但修正是跳動的。Controller Server 每秒要平順地轉向 20 次，所以在 odom 中運算；Planner Server 必須知道機器人在地圖上的哪裡，所以在 map 中運算。有了這條鏈，兩個 server 都得到需要的東西。而且 base_link 的父座標系已經是 odom，AMCL 無法發布 map → base_link，只能改為發布讓整條鏈算出正確結果的轉換。記 $T^{a}_{b}$ 為座標系 $b$ 在座標系 $a$ 中的位姿，也就是位置和朝向，這同時也是從 $a$ 到 $b$ 的轉換。接連經過兩個轉換就是相乘，取逆 $(\cdot)^{-1}$ 則是反方向走回去。於是
-
-$$
-T^{\text{map}}_{\text{odom}} = T^{\text{map}}_{\text{base\_link}}\,\big(T^{\text{odom}}_{\text{base\_link}}\big)^{-1}
-$$
-
-其中 $T^{\text{map}}_{\text{base\_link}}$ 是 AMCL 找到的位姿，$T^{\text{odom}}_{\text{base\_link}}$ 是里程計給的位姿：先從 map 走到 base_link，再從 base_link 走回 odom。一開始機器人停在 A，odom 就設在那裡，所以 map → odom 把 odom 放在 A。里程計漂移後，它給的位姿和 AMCL 找到的位姿逐漸分開，map → odom 就把 odom 在地圖上移動，補上這個差距。所以有 AMCL 時，圖中的 odom 已經不在 A；圖中畫的是機器人已經開了一段路之後。
-
-按下**只靠里程計**：map → odom 維持出發時的樣子，odom 留在 A，這條鏈就把 base_link 放在里程計單獨給出的位置。光達固定在機器人上，所以光達的座標系掛在 base_link 之下，掃描也從那裡畫出，結果對不上牆。從這個位姿規劃的路徑、用這次掃描標出的障礙物，也都會是錯的。有 AMCL 時，這條鏈把 base_link 放在機器人真正的位置，掃描就落在牆上。AMCL 怎麼找出位姿，見<L to="localization" cap />。
+按下**只靠里程計**：map → odom 維持出發時的樣子，odom 留在 A，所以 base_link 落在只靠里程計算出的位置，從那裡畫出的掃描就對不上牆。有 AMCL 時，掃描會落在牆上。為什麼要用兩個座標轉換、AMCL 怎麼找出位姿，見<L to="localization" />。
 
 </Section>
 
@@ -80,19 +66,13 @@ $$
 
 ## 從目標到路徑
 
-有了地圖、掃描和位姿，第一個 server 就能開始工作。**Planner Server** 負責找出路徑。輸入有三樣：機器人在地圖上的位姿（來自 TF）、目標，以及**全域 costmap** (global costmap)。輸出只有一樣：路徑，也就是一串位姿。
+**Planner Server** 負責找出路徑。它收到三樣東西：從 TF 取得的機器人在地圖上的位姿、目標，以及**全域 costmap** (global costmap)。全域 costmap 是涵蓋整張地圖的格子，每一格都有成本，障礙物上和旁邊的成本最高。Planner Server 交回一樣東西：路徑，也就是一串避開高成本格子的位姿。
 
-全域 costmap 是涵蓋整張地圖的網格，每格 5 cm，每一格有 0 到 254 的成本 (cost)：0 是可以自由通行，255 代表還沒看過的格子。
+呼叫 Planner Server 不是在主題上發訊息，而是透過**動作** (action)：一個節點請另一個節點做的一件工作。呼叫的一方送出請求，稱為這個 action 的 **goal**；server 處理完後，送回**結果** (result) 以及是否成功。需要時間、又可能失敗的工作，就需要這種方式。Planner Server 的 action 型別是 `ComputePathToPose`，goal 裡是目標位姿，結果是路徑。
 
-全域 costmap 分層建構。存下的地圖提供牆；掃描則補上光達在 2.5 m 內看到的東西，例如椅子；膨脹層 (inflation layer) 再在牆和這些東西周圍擴散成本。有障礙物的格子成本是 254，稱為**致命** (lethal)。機器人有大小：車寬的一半是 0.22 m，中心離障礙物不到 0.22 m 就會碰到，所以離障礙物不到 0.22 m 的格子成本是 253，規劃器絕不會把中心放在那裡。離障礙物更遠，成本逐漸降低，超過 0.7 m 就不再加成本。
+走廊下方的圖畫出誰呼叫誰。BT Navigator（第 7 節）送出 goal。路徑回到 BT Navigator，BT Navigator 再把它放進另一個 action `FollowPath` 的 goal，送給 Controller Server。路徑要經過 BT Navigator，是為了讓 BT Navigator 決定什麼時候要求新的路徑。Planner Server 也會把每條路徑發布在主題 `plan` 上，給 RViz 顯示；Controller Server 不讀這個主題。
 
-路徑每經過一格，先計一筆固定的成本，格子本身的成本越高，再多加越多；所以成本最低的路徑既短，又能在可以時和東西保持一點距離。圖中的 costmap 從一開始就有所有障礙物，彷彿機器人已經全部看過。圖的配色和 RViz 相同：成本低的格子是藍色，成本越高越偏紅，253 是青色，254 是洋紅色；成本 0 的格子不上色。
-
-呼叫 Planner Server 不是在主題上送一則訊息，而是透過**動作** (action)。action 是一個節點請另一個節點做的工作。呼叫的一方送出請求，稱為這個 action 的 **goal**，也就是請求的內容；server 接受或拒絕這個請求，接著執行，並可回報進度；呼叫的一方可以中途取消；最後 server 回傳**結果** (result)，以及是否成功。費時又可能失敗的工作，這些功能都用得到。每個 action 有型別和名稱；Planner Server 的 action 型別是 `ComputePathToPose`，名稱是 `compute_path_to_pose`，本講都用型別稱呼。注意 action 的 goal 就是請求裡裝的內容：這裡裝的是目標位姿；後面 `FollowPath` 的 goal 裝的則是路徑。
-
-走廊下方的示意圖畫出順序。BT Navigator 負責決定下一步執行什麼（第 7 節），由 BT Navigator 送出 goal，Planner Server 以結果送回路徑。BT Navigator 再把同一條路徑放進另一個 action `FollowPath` 的 goal，送給 Controller Server。路徑由 BT Navigator 轉交，BT Navigator 才能決定何時要求新路徑，以及拿不到路徑時該怎麼辦。Planner Server 也會把每條路徑發布在主題 `plan` 上；RViz 和其他節點可以顯示這條路徑，但 Controller Server 不讀這個主題。
-
-路徑怎麼搜尋，並不寫死在 server 裡。搜尋由**外掛** (plugin) 負責，也就是 server 依設定中的名稱載入的程式碼。預設外掛登記的名稱是 `GridBased`，實際是 Navfn，以 Dijkstra 演算法搜尋網格：從一端向外擴展，每次接著取目前抵達成本最低的格子，直到抵達另一端。在設定中指定另一個外掛和這個外掛的參數，同一個 server 就改用另一種方法搜尋。成本的細節見<L to="costmap" cap />，搜尋方法見<L to="planner-server" />。
+路徑怎麼搜尋，由**外掛** (plugin) 決定。外掛是 server 依設定中的名稱載入的程式；換一個外掛，同一個 server 就用另一種方式搜尋。成本見<L to="costmap" />，搜尋方法見<L to="planner-server" />。
 
 </Section>
 
@@ -102,15 +82,11 @@ $$
 
 ## 從路徑到速度
 
-**Controller Server** 從 `FollowPath` 的 goal 拿到路徑，之後以週期運作，預設每秒 20 次。每個週期從 TF 讀取機器人的位姿、讀取**局部 costmap** (local costmap)，再選出下一組 $v$ 與 $\omega$：讓機器人靠近路徑、避開成本高的格子。選出的速度以**速度指令** (velocity command) 發布在主題 `cmd_vel_nav` 上，交給第 6 節的 Velocity Smoother。
+**Controller Server** 從 `FollowPath` 的 goal 拿到路徑。接著每秒 20 次，從 TF 讀取機器人的位姿，再讀**局部 costmap** (local costmap)，也就是跟著機器人移動、由掃描建立的 3 m 見方的 costmap，然後選出下一組 $v$ 與 $\omega$：讓機器人貼近路徑、又避開高成本格子。選出的速度作為**速度指令** (velocity command) 發布在主題 `cmd_vel_nav` 上，交給第 6 節。怎麼選同樣由外掛決定，預設是 MPPI；圖中用的是較簡單的替代做法。
 
-局部 costmap 是第二張、較小的 costmap，3 m × 3 m，跟著機器人移動；圖中機器人周圍的方框就是局部 costmap 的範圍。局部 costmap 只用掃描建構，每秒更新 5 次，所以能呈現機器人附近當下的情況，包括人，又不必花費更新整張地圖的計算量。
+兩個 server 的節奏不同，走廊下方的時間軸畫出了這一點。每個週期都送出一組速度。路徑則由 BT Navigator 每秒檢查一次：剩下的路徑還有 4 m 以上時，每次都要求新的路徑，因為 costmap 可能已經改變（實心圓）；更接近目標時，除非舊路徑被擋住，否則沿用舊路徑（空心圓）。每條新路徑都會取代 Controller Server 正在跟隨的路徑。
 
-預設外掛是 MPPI（模型預測路徑積分，Model Predictive Path Integral）。MPPI 試算許多段短的速度序列，模擬每段會把機器人帶到哪裡，依靠近路徑的程度和經過的成本評分，再加權平均，越好的權重越大。<L to="controller-server" cap />會逐步拆解 MPPI。圖中改用較簡單的替代方法：朝路徑上前方 0.6 m 的點轉向。
-
-兩個 server 的步調不同，如走廊下方的時間軸所示。每個週期都送出一組速度；路徑則由 BT Navigator 每秒檢查一次。到目標的路徑還剩 4 m 以上時，costmap 可能已經改變，所以 BT Navigator 每次都向 Planner Server 要一條新路徑，即圖中的實心圓。剩下不到 4 m 時，只要 costmap 裡沒有東西擋住舊路徑，就沿用舊路徑，因為離目標這麼近，新路徑也不會差多少，即空心圓。每條新路徑以新的 `FollowPath` goal 送到 Controller Server，取代原本跟隨的路徑。
-
-**goal checker**（到達判定）是 Controller Server 的一部分，負責結束這項工作。預設在 base_link 離目標 0.25 m 以內、朝向和目標相差 0.25 rad 以內時，`FollowPath` 以成功結束，BT Navigator 接著結束這一趟（第 7 節）。
+Controller Server 裡的 **goal checker**（到達判定）負責結束這項工作：機器人離目標不到 0.25 m、而且朝向目標的朝向時，`FollowPath` 就成功結束。速度怎麼選，見<L to="controller-server" />。
 
 </Section>
 
@@ -120,17 +96,12 @@ $$
 
 ## 送到輪子前的兩道檢查
 
-Controller Server 的速度指令不會直接送到輪子，而是再經過兩個節點，如走廊下方的串接圖所示。Controller Server 發布 `cmd_vel_nav`；Velocity Smoother 讀取後發布 `cmd_vel_smoothed`；Collision Monitor 讀取 `cmd_vel_smoothed` 和掃描，發布 `cmd_vel`。機器人的驅動程式讀取 `cmd_vel`，轉動輪子。
+速度指令不會直接送到輪子，而是再經過兩個節點，走廊下方的鏈畫出了這一段：Controller Server 發布 `cmd_vel_nav`，Velocity Smoother 把它變成 `cmd_vel_smoothed`，Collision Monitor 再把它變成 `cmd_vel`，最後由機器人的驅動程式轉動輪子。
 
-**Velocity Smoother** 把每個速度和加速度限制在範圍內。預設 $|v| \le 0.5$ m/s，加速度最多 3 m/s²；$|\omega| \le 2$ rad/s，角加速度最多 3.5 rad/s²，加速和減速都一樣。緩和速度的突然變化，可以保護馬達和馬達控制器，也保護機器人載運的東西。這裡 Controller Server 的速度本來就變化緩慢，所以 Velocity Smoother 改變不多。
+- **Velocity Smoother** 把每個速度和加速度限制在範圍內，減輕馬達和機器人載運物品的負擔。
+- **Collision Monitor** 直接讀取掃描，不讀 costmap。它把機器人的**覆蓋區** (footprint)，也就是機器人在地板上的外形，沿剛收到的速度往前推，最多推到 1.2 s 之後。如果有足夠的掃描點落在裡面，就把速度調低，預計碰撞的時間越近，調得越低。
 
-**Collision Monitor** 直接讀取掃描，不讀 costmap。預設做法是取機器人的**覆蓋區** (footprint)，也就是機器人在地板上的外形，依剛收到的速度指令，沿 $v$ 與 $\omega$ 決定的圓弧往前移，每步 0.1 s，最遠到 1.2 s 之後。找出最早有至少 6 個掃描點落在覆蓋區內的那一步，這一步的時間減去 0.1 s 就是**碰撞時間** (time to collision)。碰撞時間小於 1.2 s 時，Collision Monitor 把速度乘上一個比例：碰撞時間除以 1.2 s。每個指令都會和最新的掃描比對，每秒 20 次。所以機器人越接近，比例就越小；連第一步（0.1 s 之後）都碰到時，比例會降到零。圖中機器人減速到約 6 cm/s；人走開的那一刻，機器人離人最近，只剩 3 cm。
-
-Collision Monitor 排在最後，它削減的速度不會被後面的節點改掉；不過這些削減也不經過平滑，速度的變化可能超過上面的加速度上限。Controller Server 不會收到通知，繼續送出原本的速度，Collision Monitor 也繼續削減，如串接圖下方的曲線所示。機器人受阻太久時，Controller Server 會察覺：預設 10 s 內前進不到 0.5 m，`FollowPath` 就失敗，交由第 7 節處理。
-
-圖中有人走到機器人前面。這個場景刻意不把人放進局部 costmap，好單獨看出 Collision Monitor 的作用。在真實的機器人上，局部 costmap 也會有這個人，Controller Server 會繞過去。出現得太快、來不及繞過的東西，由 Collision Monitor 做最後一道檢查：既不等每秒更新 5 次的局部 costmap，也不等 Controller Server 反應。按下**關閉**，就沒有節點削減速度。不過 Collision Monitor 只看得到掃描平面上的東西，遇到比光達低的紙箱不會停車。
-
-這兩個節點的細節見<L to="collision-monitor" cap />。
+圖中有人走到機器人前方。這裡刻意不把人放進局部 costmap，所以 Controller Server 不會繞開，只有 Collision Monitor 在作用：機器人減速到幾乎停下，直到人走過。按下**關閉**，就沒有節點調低速度。Collision Monitor 排在最後，後面的節點就無法抵銷它調低的速度；它負責處理來得太快、costmap 來不及反映的東西。兩個節點的細節見<L to="collision-monitor" />。
 
 </Section>
 
@@ -140,24 +111,11 @@ Collision Monitor 排在最後，它削減的速度不會被後面的節點改�
 
 ## 由誰決定下一步
 
-到目前為止的 server，都是收到要求才做一件工作。總要有程式依正確順序提出要求，並在某個 server 失敗時決定怎麼辦。在 B 的點擊，以 `NavigateToPose` 型別 action 的 goal 送到 **BT Navigator**。BT Navigator 不規劃路徑，也不計算速度，而是執行一棵**行為樹**，名稱中的 BT 就是行為樹：由許多小步驟組成的樹。每個步驟執行時回報三種情況之一：仍在執行、已成功、已失敗；樹的每個分支點再依下方步驟的回報，決定接著執行哪一個。
+到目前為止的 server，都是收到要求才做一件工作。總要有程式依正確順序提出要求，並在某個 server 失敗時決定怎麼辦。在 B 的點擊，以 `NavigateToPose` 型別 action 的 goal 送到 **BT Navigator**。BT Navigator 不規劃路徑，也不計算速度，而是執行一棵**行為樹**，名稱中的 BT 就是行為樹：由許多小步驟組成的樹，每個步驟回報自己仍在執行、已成功或已失敗。
 
-預設的樹畫在走廊下方，分成兩部分：導航與脫困。**導航**同時執行兩個步驟：一是第 5 節的路徑檢查，每秒一次，需要新路徑時呼叫 `ComputePathToPose`；二是 `FollowPath`，以最新的路徑持續執行。導航失敗、而且失敗的原因可能靠脫困解決時，例如找不到路徑，樹的頂端就執行下一個**脫困動作** (recovery)，然後再執行導航。
+預設的樹畫在走廊下方，分成兩部分。**導航**在需要新路徑時執行 `ComputePathToPose`，並用最新的路徑執行 `FollowPath`。導航失敗時，例如找不到路徑，樹就執行下一個**脫困動作** (recovery)，然後再次導航。脫困動作輪流執行：清除 costmap、原地旋轉 90°、等待 5 s、後退 30 cm。原地旋轉、等待和後退是 **Behavior Server**（行為 server）的 action。
 
-按下**路被擋住**：在 2.35 s，機器人距離推車 2.5 m 以內時，推車堵住椅子兩側的通道，costmap 也記下了推車。下一次檢查時，到目標的路徑還剩 4 m 以上，所以樹照樣要一條新路徑，Planner Server 找到從環形走廊另一側繞過去的路。這一趟花了 46 s，而不是 22 s。
-
-按下**棧板壓在目標上**：機器人距離目標 2.5 m 以內時，也就是 11.5 s，一個高 1 m 的載貨棧板放到目標上。圖中的 costmap 記下整個棧板，所以沒有路徑。目標無法抵達時，Navfn 可以改停在離目標 $x$ 與 $y$ 方向各 0.5 m 以內的格子；但目標在棧板內，這個範圍的每一格也都在棧板內。真實的 costmap 只會記下光達看過的棧板側面，要等這些側面把目標圍住，規劃器才會失敗。舊路徑已經被擋住，所以樹要求新路徑，`ComputePathToPose` 失敗。在導航內部，`ComputePathToPose` 這一步會先清除全域 costmap，再要求一次；圖中省略這一步。清除丟掉的是掃描標記的東西，不是存下地圖上的牆，而掃描馬上又標出棧板，所以這次也失敗。
-
-導航失敗了。樹停止 `FollowPath`，機器人因此停下，接著改做脫困動作，每失敗一次執行一個：
-
-- 清除兩張 costmap，以防舊的標記擋住去路；
-- 原地旋轉 90°；
-- 等待 5 s，讓障礙物有時間移開；
-- 後退 30 cm。
-
-每做完一個，再執行一次導航。原地旋轉、等待、後退是 **Behavior Server**（行為 server）提供的 action；原地旋轉和後退的速度，也經過第 6 節的兩道檢查。這裡棧板在 22 s 移走，正是第五個脫困動作進行時，下一次嘗試就找到了路徑。用掉 6 個脫困動作仍未成功，也就是四個依序做完、再做前兩個，樹就放棄，`NavigateToPose` 以失敗結束。機器人每移動 3 m，計數就從頭算起。
-
-行為樹的各個節點怎麼運作，見<L to="bt-navigator" cap />。
+按下**路被擋住**：推車擋住椅子兩側的通道，下一次路徑檢查要求新路徑，Planner Server 找到從環形走廊另一側繞過去的路。按下**棧板壓在目標上**：有人把棧板放在目標上，找不到路徑，導航失敗，機器人停下。樹依序嘗試一個又一個脫困動作，直到棧板被移走，下一次就找到路徑。連續 6 個脫困動作都沒有成功，樹就放棄。行為樹怎麼運作，見<L to="bt-navigator" />。
 
 </Section>
 
@@ -215,7 +173,7 @@ Collision Monitor 排在最後，它削減的速度不會被後面的節點改�
 | Nav2 一直沒啟動完成，也沒有 map → odom | AMCL 沒有初始位姿 | 第 3 節、<L to="localization" /> |
 | 掃描沒有落在牆上 | 位姿有誤：AMCL 或里程計 | 第 3 節、<L to="localization" /> |
 | 路徑離東西太近，或穿過東西 | costmap 的各層或膨脹層 | 第 4 節、<L to="costmap" /> |
-| 找不到路徑 | 目標或機器人位在成本 253 以上的格子裡；若不是，查規劃器的設定 | 第 4 與第 7 節、<L to="planner-server" /> |
+| 找不到路徑 | 目標或機器人位在 costmap 的障礙物上；若不是，查規劃器的設定 | 第 4 與第 7 節、<L to="planner-server" /> |
 | 機器人左右搖擺或偏離路徑 | Controller Server 的外掛 | 第 5 節、<L to="controller-server" /> |
 | 加速或減速太緩或太猛 | Velocity Smoother 的限制 | 第 6 節 |
 | 前方看起來沒東西，機器人卻停下 | Collision Monitor 在覆蓋區內發現掃描點；不是的話，可能是樹放棄了（第 7 節），或節點都關閉了（第 8 節） | 第 6 節、<L to="collision-monitor" /> |

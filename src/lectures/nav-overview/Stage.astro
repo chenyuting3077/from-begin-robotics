@@ -8,9 +8,10 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
 ---
 <div class="panel map ovmap"><canvas id="ovMap" role="img" aria-label={t("The parts of Nav2: the Planner Server, the Controller Server, the Velocity Smoother and the Collision Monitor in a row, the velocity going from the Controller Server through the two checks to the wheels; BT Navigator above calls the Planner Server, the Controller Server and the Behavior Server; below, map, TF and scan are read by the servers, and the Lifecycle Manager brings all of them up. From the Behavior Server, too, velocities go through the two checks. Each box carries the number of its section; the one this section explains is lit", lang)}></canvas></div>
 <div class="panel snug" id="goalPanel">
-  <div class="scene3d" id="goalFig" style="aspect-ratio:2" role="img" aria-label={t("The corridor in 3D: the robot at A, the chair in the way, and at B an arrow on the floor, the goal", lang)}><canvas class="ov" id="goalFigOv"></canvas></div>
-  <canvas class="fill" id="goalTime" style="--ar:4.4" role="img" aria-label={t("The first three seconds of the trip: the goal is given once, at the start; v and ω go to the wheels 20 times a second", lang)}></canvas>
-  <p class="cap"><b>{t("The goal is one pose, given once; the wheels need a velocity 20 times a second.", lang)}</b></p>
+  <div class="scene3d" id="goalFig" style="aspect-ratio:2" role="img" aria-label={t("The corridor in 3D: first a click at B and a drag set the goal, an arrow on the floor that then stays fixed; the robot drives from A to B, and on it a straight arrow for v and an arc for ω change every 0.05 s; at B, v falls to zero and the robot turns on the spot to the goal's heading", lang)}><canvas class="ov" id="goalFigOv"></canvas></div>
+  <canvas class="fill" id="goalTime" style="--ar:4.6" role="img" aria-label={t("The whole trip on one time line: the goal is given once, at 0 s; a pair of v and ω goes to the wheels every 0.05 s until the end", lang)}></canvas>
+  <div class="now"><button class="play" data-play="goalPanel" aria-label={t("Pause", lang)} set:html={PAUSE} /></div>
+  <p class="cap"><b>{t("The goal is one pose, given once; the wheels need a new velocity every 0.05 s.", lang)}</b> {t("The velocities are simulated.", lang)}</p>
 </div>
 <div class="panel snug" id="aimPanel" hidden>
   <div class="scene3d" id="aimFig" style="aspect-ratio:2" role="img" aria-label={t("Driving straight at the goal, the robot runs into the chair; driving along a path, it goes round the chair to the goal", lang)}><canvas class="ov" id="aimFigOv"></canvas></div>
@@ -42,7 +43,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
 </div>
 <div class="panel snug" id="treePanel" hidden>
   <div class="scene3d" id="treeFig" style="aspect-ratio:1.55" role="img" aria-label={t("The whole ring corridor from above. When carts close both sides of the chair, the path turns the other way round the ring. When a loaded pallet is left on the goal, no path is found; the robot stops and tries one recovery after the other until the pallet is taken away", lang)}><canvas class="ov" id="treeFigOv"></canvas></div>
-  <canvas class="fill" id="treeDiag" style="--ar:2.5" role="img" aria-label={t("The default behavior tree in short: Navigate, made of ComputePathToPose when needed and FollowPath; if Navigate fails, the next recovery: clear costmaps, spin 90 degrees, wait 5 s, back up 30 cm; then Navigate again", lang)}></canvas>
+  <canvas class="fill" id="treeDiag" style="--ar:2.1" role="img" aria-label={t("The default behavior tree in short: Navigate, made of ComputePathToPose and FollowPath; an arrow shows that if Navigate fails, the next recovery runs: clear costmaps, spin 90 degrees, wait 5 s, back up 30 cm, each with a small picture; another arrow leads back to Navigate", lang)}></canvas>
   <div class="now"><button class="play" data-play="treePanel" aria-label={t("Pause", lang)} set:html={PAUSE} /><div class="choice"><button id="treeBlocked" aria-pressed="true">{t("Way blocked", lang)}</button><button id="treeParked" aria-pressed="false">{t("Pallet on the goal", lang)}</button></div></div>
   <p class="cap"><b>{t("BT Navigator plans nothing itself: it asks the servers, and when one fails, it picks what to try next.", lang)}</b></p>
 </div>
