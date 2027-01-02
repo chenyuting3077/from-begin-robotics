@@ -42,7 +42,8 @@ export function createDuck(mj: MainModule, gains?: { kp?: number; kv?: number; f
   const low = jnt.map(j => model.jnt_range[2 * j] + 0.001), high = jnt.map(j => model.jnt_range[2 * j + 1] - 0.001);
   const force6 = new mj.DoubleBuffer(6), jp = new mj.DoubleBuffer(3 * nv), jr = new mj.DoubleBuffer(3 * nv);
   // orientation of each foot site when the robot stands straight: IK keeps the soles in it
-  pose.qpos[3] = 1; mj.mj_kinematics(model, pose);
+  pose.qpos[2] = 0; pose.qpos[3] = 1; mj.mj_kinematics(model, pose);
+  const zero = { xpos: Float64Array.from(pose.xpos as ArrayLike<number>), xquat: Float64Array.from(pose.xquat as ArrayLike<number>) };
   const flat = feet.map(s => Array.from(pose.site_xmat.slice(9 * s, 9 * s + 9) as ArrayLike<number>));
   let command = new Array(JOINTS.length).fill(0);
 
@@ -93,6 +94,8 @@ export function createDuck(mj: MainModule, gains?: { kp?: number; kv?: number; f
 
   return {
     model, data, feet, soles, qadr, JOINTS,
+    /** Where every body is with all joints at zero and the base at the origin: duck.glb is drawn in this pose. */
+    zero,
     get command() { return command; },
     com,
     ik,

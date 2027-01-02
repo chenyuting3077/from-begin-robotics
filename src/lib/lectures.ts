@@ -10,7 +10,7 @@ export const lectures: Lecture[] = [
   { slug: 'walking', was: ['5-walking'], zh: true, title: 'Walking' },
   { slug: 'reference-motion', was: ['6-reference-motion'], zh: true, title: 'Reference motion' },
   { slug: 'mpc', was: ['7-mpc'], zh: true, title: 'MPC' },
-  { slug: 'walk-with-mpc', soon: true, title: 'Walk with MPC' },
+  { slug: 'walk-with-mpc', zh: true, title: 'Walk with MPC' },
   { slug: 'rl', was: ['8-rl', '9-rl'], title: 'Reinforcement learning' },
   { slug: 'walk-when-pushed', soon: true, title: 'Walk when pushed' },
 ];

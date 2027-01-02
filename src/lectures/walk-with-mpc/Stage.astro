@@ -1,0 +1,66 @@
+---
+import Slider from '../../components/Slider.astro';
+import { t, type Lang } from '../../lib/i18n';
+import { num } from '../../lib/lectures';
+import '../../styles/figures.css';
+import './zh';
+import './wwm.css';
+import { BODY, FOOT, OTHER, OUTSIDE } from './colors';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const FIVE = num('mujoco', 'walking');
+const legend = (text: string, color: string, dash = false) => `<span class="legend${dash ? ' dash' : ''}" style="--c:${color}"><i></i>${t(text, lang)}</span>`;
+/** The blocks of the loop: position, name, what it gives, how often, the sections that explain it. */
+const BLOCKS: [number, number, string, string, string, string][] = [
+  [0, 10, 'Footsteps', `of lecture ${FIVE}`, '', '2, 5'], [150, 10, 'MPC', 'path of c', 'every 20 ms', '4, 5'], [300, 10, 'IK', 'joint angles', 'every 10 ms', '3'],
+  [450, 10, 'Position motors', 'torques', 'every 2 ms', '4'], [450, 120, 'MuJoCo', 'physics', 'every 2 ms', '4'], [150, 120, 'Measure', 'the feet', 'every 2 ms', '3, 5'],
+];
+---
+<div class="panel" id="goalPanel">
+  <h3>{t('The Open Duck walks on its own motors in MuJoCo, computed live in your browser', lang)}</h3>
+  <div class="view scene" id="goalView"><p class="msg" id="goalMsg">{t('Loading the robot…', lang)}</p><span class="hint">{t('↻ drag to turn', lang)}</span></div>
+  <svg class="flow loop" viewBox="0 0 600 206" role="img" aria-label={t('The loop: footsteps, MPC, IK, position motors, MuJoCo, and the measured feet back to the footsteps and to IK', lang)}>
+    <defs><marker id="loopHead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#fff" /></marker></defs>
+    {BLOCKS.map(([x, y, a, b, r, n]) => (
+      <g>
+        <rect x={x} y={y + 14} width="128" height="66" rx="6" />
+        <text class="name" x={x + 64} y={y + 36}>{t(a, lang)}</text><text x={x + 64} y={y + 55}>{t(b, lang)}</text>{r && <text class="rate" x={x + 64} y={y + 72}>{t(r, lang)}</text>}
+        <rect class="badge" x={x + 4} y={y} width={n.length > 1 ? 40 : 24} height="24" rx="12" /><text class="badgeText" x={x + 4 + (n.length > 1 ? 20 : 12)} y={y + 17}>{n}</text>
+      </g>
+    ))}
+    <path d="M130 57H146" /><path d="M280 57H296" /><path d="M430 57H446" /><path d="M514 92V128" />
+    <path d="M448 167H282" /><path d="M148 167H64V96" /><path d="M250 132V112H364V96" />
+  </svg>
+  <div class="now"><p id="goalNow" aria-live="polite"></p></div>
+</div>
+<div class="panel" id="gaitPanel" hidden>
+  <h3>{t(`The same loop with two gaits: the gait of lecture ${FIVE} falls, a slower one walks`, lang)}<br /><small>{t('Both start again every 8 s.', lang)}</small></h3>
+  <div class="view scene" id="gaitView"><p class="msg" id="gaitMsg">{t('Loading the robot…', lang)}</p><span class="hint">{t('↻ drag to turn', lang)}</span></div>
+  <div class="now"><p id="gaitNow" aria-live="polite"></p></div>
+</div>
+<div class="panel" id="ikPanel" hidden>
+  <h3>{t('Seen from above, at half the real speed; click to pause', lang)}<br /><Fragment set:html={legend('sole on the floor', FOOT) + legend('sole in the air', OTHER) + legend('where a sole landed', FOOT, true) + legend('centre of mass c', BODY)} /></h3>
+  <h4>{t('IK told where the plan put the foot on the floor: the feet twist, the robot turns and falls', lang)}</h4>
+  <canvas class="fill pause" id="ikPlanned" role="img" aria-label={t('From above: the soles on the floor twist and the trunk turns', lang)}></canvas>
+  <h4>{t('IK told where the foot on the floor really is: the feet stay put', lang)}</h4>
+  <canvas class="fill pause" id="ikMeasured" role="img" aria-label={t('From above: the soles stay where they landed and the robot walks straight', lang)}></canvas>
+</div>
+<div class="panel" id="pushPanel" hidden>
+  <h3>{t('The body follows its planned path, late; the floor pushes near the outer edge of the foot, not at the planned ZMP', lang)}<br /><small>{t('Side to side against time, measured in MuJoCo after 8 s of walking, at a quarter of the real speed; click to pause. Green: a sole on the floor, as wide as the sole.', lang)}</small></h3>
+  <canvas class="fill pause" id="pushLane" role="img" aria-label={t('Side-to-side position against time: the planned ZMP on the inner part of each foot, the centre of pressure at its outer edge, and the centre of mass close to its planned path', lang)}></canvas>
+  <div class="now"><p>{t('MPC sets the path of c. The motors make the body follow it, and the centre of pressure goes wherever that path needs.', lang)}</p></div>
+</div>
+<div class="panel" id="feedPanel" hidden>
+  <h3>{t('Which measurement goes where: from above, at half the real speed; click to pause', lang)}<br /><Fragment set:html={legend('foothold of the plan', OTHER, true) + legend('sole on the floor', FOOT) + legend('centre of mass c', BODY) + legend('fall', OUTSIDE)} /></h3>
+  <canvas class="fill pause" id="feedTop" role="img" aria-label={t('From above: the footholds of the plan and the real soles', lang)}></canvas>
+  <div class="now"><p>{t('Measure where the feet landed, and plan from there. Starting MPC from the measured body makes it fall.', lang)}</p><div class="choice"><button id="feedFollow">{t('Follow the feet', lang)}</button><button id="feedFixed">{t('Fixed footholds', lang)}</button><button id="feedMeasured">{t('Measured body', lang)}</button></div></div>
+</div>
+<div class="panel" id="allPanel" hidden>
+  <h3>{t('The whole loop, live; a shove pushes the trunk to the left for 0.1 s', lang)}</h3>
+  <div class="view scene" id="allView"><p class="msg" id="allMsg">{t('Loading the robot…', lang)}</p><span class="hint">{t('↻ drag to turn', lang)}</span></div>
+  <Slider id="strength" label={t('Shove', lang)} min={5} max={80} step={5} value={20} />
+  <div class="now"><p id="allNow" aria-live="polite"></p><button id="shove">{t('Shove to the left', lang)}</button></div>
+</div>
+<script>
+  import './stage';
+</script>

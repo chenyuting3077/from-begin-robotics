@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/walk-with-mpc/Stage.astro';
+import Text from '../../../lectures/walk-with-mpc/text.zh.mdx';
+---
+<Lecture title="用 MPC 行走：Open Duck 用自己的馬達走路" lang="zh" other="/mujoco/walk-with-mpc/" lead="把前三講的落腳點、MPC 與 IK，連同馬達和 MuJoCo 的物理，接成一個迴圈。步態放慢、迴圈改量腳落在哪裡之後，Open Duck 就能靠這個迴圈在瀏覽器裡即時走路。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講改編自 <a href="https://github.com/morrisx28">morrisx28</a> 的 <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo 課程</a><a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/midterm">期中考</a>。題目取自期中考：Open Duck 在 MuJoCo 裡用線性倒單擺的 MPC 與 IK 走路；各部分的更新頻率、IK 的權重、馬達與接觸的參數、每次落地時重新對齊計畫，以及倒下的判斷，也都取自期中考。機器人模型是 <a href="https://github.com/apirrone/Open_Duck_Mini/tree/b23317a485b3cec7d8417f352478778b3475173c">apirrone/Open_Duck_Mini</a> 的 Open Duck Mini v2（Apache-2.0），把網格換成腳底的方塊。步態的實驗、把量到的腳交給 IK、量測壓力中心、與從量到的身體開始 MPC 的比較，以及在瀏覽器裡跑的迴圈，是我們增加的內容。文字、圖與程式碼都是我們自己寫的。本頁與原課程無關。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>

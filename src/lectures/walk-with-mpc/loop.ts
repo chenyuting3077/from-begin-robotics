@@ -47,7 +47,10 @@ export function createWalk(mj: MainModule, { gait = DUCK_GAIT, anchor: moveFeet 
   }
 
   const standError = duck.stand({ com: [0, 0, gait.height], feet: feetAt(0) });
-  let ticks = 0, plan: Plan | undefined, planAt = 0, model: State = [0, 0, 0, 0], fell = '', asked = duck.command.slice(), ikError = 0;
+  let ticks = 0, plan: Plan | undefined, planAt = 0, model: State = [0, 0, 0, 0], fell = '', asked = duck.command.slice(), ikError = 0, shoveUntil = 0, shove = 0;
+  /** Computer time spent in each part (ms). */
+  const cost = { mpc: 0, ik: 0, physics: 0 };
+  const clock = () => performance.now();
   const log: Sample[] = [];
 
   function bodyOnPlan(t: number): Point {
@@ -63,6 +66,11 @@ export function createWalk(mj: MainModule, { gait = DUCK_GAIT, anchor: moveFeet 
     get plan() { return plan; },
     get fell() { return fell; },
     get ikError() { return ikError; },
+    cost,
+    /** After a fall: one physics step with the motors holding their last angles. */
+    coast() { duck.step(asked); },
+    /** Pushes the trunk to the left with `newtons` for 0.1 s. */
+    shove(newtons: number) { shove = newtons; shoveUntil = duck.time + 0.1; },
     tick() {
       if (fell) return;
       const t = ticks * duck.model.opt.timestep, { k } = s.phase(t);
@@ -76,10 +84,12 @@ export function createWalk(mj: MainModule, { gait = DUCK_GAIT, anchor: moveFeet 
         lifted = duck.site(side(k + 1));
       }
       lastK = k;
+      let t0 = clock();
       if (ticks % MPC_EVERY === 0) {
         const { at, v } = duck.com();
         plan = control(measureBody ? [at[0], at[1], v[0], v[1]] : model, t, place); planAt = t;
         model = [plan.body[1][0], plan.body[1][1], plan.speed[1][0], plan.speed[1][1]];
+        const t1 = clock(); cost.mpc += t1 - t0; t0 = t1;
       }
       if (ticks % IK_EVERY === 0) {
         const c = bodyOnPlan(t), feet = feetAt(t), yaw: [number, number] = [0, 0];
@@ -89,8 +99,11 @@ export function createWalk(mj: MainModule, { gait = DUCK_GAIT, anchor: moveFeet 
         }
         const r = duck.ik({ com: [c[0], c[1], gait.height], feet, yaw });
         asked = r.angles; ikError = r.error;
+        const t1 = clock(); cost.ik += t1 - t0; t0 = t1;
       }
+      duck.data.xfrc_applied[7] = duck.time < shoveUntil ? shove : 0;
       duck.step(asked);
+      cost.physics += clock() - t0;
       ticks++;
       const { at } = duck.com(), { on, other } = duck.contacts(), tilt = duck.tilt();
       if (ticks % 5 === 0) {

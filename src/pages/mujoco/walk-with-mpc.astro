@@ -1,0 +1,12 @@
+---
+import Lecture from '../../layouts/Lecture.astro';
+import Stage from '../../lectures/walk-with-mpc/Stage.astro';
+import Text from '../../lectures/walk-with-mpc/text.mdx';
+---
+<Lecture title="Walk with MPC: the Open Duck on its own motors" other="/zh/mujoco/walk-with-mpc/" lead="The footsteps, the MPC and the IK of the last three lectures, closed into one loop with the motors and the physics of MuJoCo. The Open Duck walks with it, live in the browser, once the gait is slower and the loop measures where the feet land.">
+  <Stage slot="stage" />
+  <Text />
+  <Fragment slot="credit">
+    Adapted from the <a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/midterm">midterm</a> of the <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo course</a> by <a href="https://github.com/morrisx28">morrisx28</a>, which provides the task: the Open Duck walking in MuJoCo with MPC on the linear inverted pendulum and IK, with its rates, the IK weights, the motor and contact parameters, the re-anchoring of the plan at each landing and the tests for a fall. The robot model is the Open Duck Mini v2 of <a href="https://github.com/apirrone/Open_Duck_Mini/tree/b23317a485b3cec7d8417f352478778b3475173c">apirrone/Open_Duck_Mini</a> (Apache-2.0), with the meshes replaced by boxes under the soles. The gait experiments, the measured feet given to IK, the measured centre of pressure, the comparison with MPC from the measured body and the in-browser loop are additions. The text, figures and code are our own. This page is not affiliated with the course.
+  </Fragment>
+</Lecture>
