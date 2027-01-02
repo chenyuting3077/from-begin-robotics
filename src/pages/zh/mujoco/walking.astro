@@ -1,0 +1,13 @@
+---
+import { link } from '../../../lib/link';
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/walking/Stage.astro';
+import Text from '../../../lectures/walking/text.zh.mdx';
+---
+<Lecture title="步行：何時踏步、踏在哪裡" lang="zh" other="/mujoco/walking/" lead="機器人走路時，撐住身體的腳不斷輪替。本講規劃每一步，以及配合這些步伐的身體運動。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講改編自 <a href="https://github.com/morrisx28">morrisx28</a> 的 <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo 課程</a><a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/lecture5">第 5 講</a>，步行模型與預設步態取自該課程。原課程用 <a href="https://github.com/Rhoban/placo">Placo</a> 規劃，本頁使用我們自己寫的規劃器。機器人是 Antoine Pirrone 與貢獻者的 <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini</a>（<a href={link('/open-duck-mini/LICENSE')}>Apache-2.0</a>），本頁使用<a href={link('/open-duck-mini/README.md')}>簡化過的版本</a>。文字、圖與程式碼都是我們自己寫的。本頁與這些專案無關。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>

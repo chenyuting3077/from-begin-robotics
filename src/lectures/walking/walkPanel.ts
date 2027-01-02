@@ -1,8 +1,9 @@
 /** Sections 1 and 10: the planned walk in 3D, and the same walk from above. */
 import * as THREE from 'three';
 import { $, input } from '../../lib/dom';
+import { t } from '../../lib/i18n';
 import { createDuckScene } from './duckScene';
-import { DEFAULT, HEIGHT, stepTime, walk, type Gait } from './gait';
+import { HEIGHT, stepTime, walk, type Gait } from './gait';
 import { SHOWN, SLOW, drawTop } from './panels';
 
 export function createWalkPanel() {
@@ -16,23 +17,21 @@ export function createWalkPanel() {
     return mesh;
   };
   const body = mark(new THREE.SphereGeometry(0.009, 24, 16), 0xffffff), push = mark(new THREE.SphereGeometry(0.009, 24, 16), 0x4a8fe7);
-  view.tag('centre of mass', body, 'body');
-  view.tag('ground pushes here', push, 'push');
+  view.tag(t('centre of mass c'), body, 'body');
+  view.tag(t('ZMP p'), push, 'push');
 
   let gait: Gait = SHOWN, test = false, time = 0;
   const choose = () => {
-    const chosen: Gait = { ...DEFAULT, step: +input('allStep').value / 100, single: +input('allSingle').value / 100, lift: +input('allLift').value / 100 };
-    $('allStepv').textContent = `${input('allStep').value} cm`;
+    const chosen: Gait = { ...SHOWN, single: +input('allSingle').value / 100 };
     $('allSinglev').textContent = `${chosen.single.toFixed(2)} s`;
-    $('allLiftv').textContent = `${input('allLift').value} cm`;
     const next = test ? chosen : SHOWN;
     // the same place in the step, so that the robot does not jump
     const part = time / stepTime(gait), sway = Math.max(...Array.from({ length: 60 }, (_, i) => Math.abs(walk(next, (i / 60) * stepTime(next)).body.y)));
     time = (part % 2) * stepTime(next);
     gait = next;
-    $('allNow').textContent = `Speed ${((100 * gait.step) / stepTime(gait)).toFixed(0)} cm/s. The body sways ${(100 * sway).toFixed(1)} cm to each side.`;
+    $('allNow').textContent = t(`Speed ${((100 * gait.step) / stepTime(gait)).toFixed(0)} cm/s. The body sways ${(100 * sway).toFixed(1)} cm to each side.`);
   };
-  for (const id of ['allStep', 'allSingle', 'allLift']) input(id).oninput = choose;
+  input('allSingle').oninput = choose;
   choose();
 
   return {

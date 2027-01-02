@@ -5,16 +5,16 @@ import L from '../../components/L.astro';
 
 ## 1. The goal
 
-The robot of <L to="lqr" /> had wheels, and stayed above them. This one has feet. To walk, it must lift a foot, and then only the other foot carries it (green).
+The robot of <L to="lqr" /> stood on wheels that never leave the ground, so it only had to keep its balance in one place. To get somewhere on legs, a robot must step, so we switch to a robot with feet, the Open Duck Mini V2: 2 kg, with its centre of mass 20 cm above the ground.
 
-On one foot, the robot starts to fall. The next foot must land in time, in the right place, to catch it. So we plan the walk first:
+To walk, the robot lifts one foot, and then the other foot alone carries it. On one foot the robot starts to fall, and the ground can only push where the foot is. So the next foot must land in time and in the right place, and the body must move so that it never falls too far. This lecture plans all of that before the robot moves, in four parts (the blocks under the robot, with their section numbers):
 
-1. When does each foot carry the robot?
-2. Where can the ground push?
-3. How must the body move?
-4. How does the free foot get to its next place?
+1. When each foot is on the ground.
+2. Where the ground can push.
+3. How the body moves.
+4. How the swing foot gets to its next place.
 
-The figure shows such a plan. The robot is the Open Duck Mini: 2 kg, with its centre of mass 20 cm above the ground.
+The robot in the figure follows such a plan. Green soles are on the ground. The white ball is the centre of mass $c$, and the blue dot is the place $p$ where the ground pushes; sections 3 and 5 define both.
 
 </Section>
 
@@ -22,216 +22,174 @@ The figure shows such a plan. The robot is the Open Duck Mini: 2 kg, with its ce
 
 ## 2. Which foot carries the robot
 
-A walk repeats two phases:
+A walk repeats two **support phases**, shown from above and against time:
 
-- **Single support**: one foot carries the robot. The other one swings forward.
-- **Double support**: both feet are on the ground. The load moves from one foot to the other.
+- **Single support**: one foot, the **stance foot**, carries the robot, while the other, the **swing foot**, moves forward to its next place. It lasts $T_s$.
+- **Double support**: both feet are on the ground, and the load moves from one to the other. It lasts $T_d$.
 
-You choose how long each phase takes, $T$, and how far a step goes. The speed follows:
+One step is one single support and one double support, so it lasts $T = T_s + T_d$. (The course this lecture follows writes $T$ for two steps, one of each foot; here $T$ is always one step.) Each step moves the robot forward by the **step length** $L$, from one footprint to the next one of the other foot. The speed is
 
 $$
-\text{speed} = \frac{\text{step}}{T_{\text{single}} + T_{\text{double}}}
+v = \frac{L}{T_s + T_d}
 $$
 
-Set **Time on both feet** to 0. Now the load must jump from one foot to the other.
+The figures use the times of the course, $T_s = 0.17$ s and $T_d = 0.034$ s, and a step length of 4 cm instead of its 2 cm, so that the footprints do not cover each other.
+
+Drag **Time on both feet** to 0: the light bands disappear, and the load must jump from one foot to the other in an instant. Section 4 shows what the double support is for.
 
 </Section>
 
 <Section step={3}>
 
-## 3. On one foot, the body falls
+## 3. Where the ground pushes
 
-Keep the body at the same height. Then only one thing decides its acceleration: how far it is ahead of the place where the ground pushes.
+Only the ground can keep the robot from falling, and it pushes on the stance foot. That push is spread over the whole sole: each part of the sole is pressed up with its own **pressure** $q(x)$, where $x$ is measured forward from the ankle. ($q$ is a force per length of sole, since we look along one line.) The arrows in the figure are $q(x)$; their shape is made up, and only their total and their weighted average below matter.
 
-$$
-\ddot{c} = g\,\frac{c - p}{h}
-$$
-
-- $c$: where the body is, measured at its centre of mass. $\ddot{c}$ is its acceleration.
-- $p$: where the ground pushes
-- $h$: the height of the body
-- $g$: gravity, 9.8 m/s²
-
-Drag the body forward: it accelerates forward. Press **Let go**: the further it is, the faster it leaves.
-
-This is a simpler version of the pole of <L to="lqr" />, the **linear inverted pendulum**. To catch it, the robot must move $p$: a little under the foot, or further with the next step.
-
-How fast it falls has a short name, $\omega$:
+The motion of a rigid body depends only on the total force on it and the total moment, so all the small pushes can be replaced by one. About the ankle, the small pushes turn the foot with the moment $\int x\, q(x)\, dx$. One push of the same total size $\int q(x)\, dx$, at a place $p$, turns it with $p \int q(x)\, dx$. The two are equal when
 
 $$
-\ddot{c} = \omega^2\,(c - p), \qquad \omega = \sqrt{\frac{g}{h}}
+p = \frac{\int x\, q(x)\, dx}{\int q(x)\, dx}
 $$
 
-Change **Height**. A low body has a larger $\omega$: it falls faster, as a short stick is harder to balance than a long one. A high body leaves more time for the next step. But a slower fall alone does not make a walk stable.
+This weighted average is the **centre of pressure** (CoP). About $p$, the push of the ground has no moment around any horizontal axis, none that would tip the robot (it may still twist the foot about the vertical), which is why robotics calls it the **zero moment point** (ZMP). The two names come from different definitions, which give the same point on flat ground, the only case in this course; we write $p$ and call it the ZMP.
 
-<details>
-<summary>Where does the equation come from?</summary>
-
-Two forces act on the robot: gravity, and the push of the ground. The push has a part that points up, $F_z$, and a part that points forward, $F_x$. $m$ is the mass of the robot.
-
-1. The body stays at the same height, so the ground carries all of the weight: $F_z = mg$.
-2. Only $F_x$ accelerates the body forward: $F_x = m\,\ddot{c}$.
-3. The robot does not start to spin, so the push points from $p$ straight at the centre of mass: $\dfrac{F_x}{F_z} = \dfrac{c - p}{h}$.
-
-Put 1 and 2 into 3. The mass cancels:
-
-$$
-\frac{\ddot{c}}{g} = \frac{c - p}{h}
-$$
-
-So the equation is only true on flat ground, while the feet stay on it, the height stays the same, and the robot hardly swings its arms or its body.
-
-</details>
+When more of the load is under the toes, $p$ moves toward them; the robot shifts the load by pressing with its ankle. Drag **ZMP p**. The ground can push but not pull, so $q(x) \ge 0$ everywhere, and a weighted average with no negative weights lies between the heel and the toe. At the toe, all the load is under the edge, and $p$ cannot move further.
 
 </Section>
 
 <Section step={4}>
 
-## 4. The speed that does not fall
+## 4. The support polygon
 
-Now the body starts 3 cm behind the foot, and moves toward it. Change **Start speed**:
+Section 3 looked at one foot from the side. From above, $p$ has a forward and a sideways coordinate, and it must stay inside one area, the **support polygon**:
 
-- **Too slow**: it turns around, and falls backward.
-- **Too fast**: it passes over the foot, and falls forward.
-- **Just right**: it gets slower and slower, and stops above the foot.
+- **On one foot**: the sole.
+- **On both feet**: the smallest area without dents that holds both soles, their **convex hull**, including the ground between them.
 
-Why is there only one right speed? The motion is the sum of two parts:
-
-$$
-c - p = \underbrace{a\,e^{\omega t}}_{\text{grows}} + \underbrace{b\,e^{-\omega t}}_{\text{fades}}
-$$
-
-- $t$: the time since the start
-- $a$, $b$: how large each part is at the start. The start position and speed decide this.
-
-If $a$ is not 0, the growing part wins in the end, and the body falls. The right speed makes $a = 0$:
+Nothing touches the ground between the feet, yet $p$ can be there. With a total push $F_1$ at $p_1$ under one sole and $F_2$ at $p_2$ under the other, $p$ is their weighted average, which lies on the line between $p_1$ and $p_2$:
 
 $$
-\dot{c} = -\omega\,(c - p)
+p = \frac{F_1 p_1 + F_2 p_2}{F_1 + F_2}
 $$
 
-The further the body is from the foot, the faster it must come.
+Choose **Both feet**, and put $p$ between them. Then choose **Left foot**: the same $p$ is now outside. Before the robot lifts the right foot, $p$ must move onto the left one. The double support of section 2 is the time for that.
 
-<details>
-<summary>Compute the next moment</summary>
-
-Add up the two parts to get the position and the speed after a time $\Delta t$:
+The **margin** $\mu$ says how far $p$ is from an edge, over which the foot would tip. Each edge $i$ has an arrow $\mathbf{a}_i$ of length 1 that points out of the polygon, its **outward unit normal** (drawn on the edge that sets $\mu$), and a number $b_i$, so that the points $\mathbf{x}$ on the line of edge $i$ are those with $\mathbf{a}_i^T \mathbf{x} = b_i$. From here on $p$ is a point on the ground, with a forward and a sideways coordinate. $\mathbf{a}_i^T p$ is how far $p$ lies along $\mathbf{a}_i$; moving $p$ by a distance $\ell$ along $\mathbf{a}_i$ changes it by exactly $\ell$, because $\mathbf{a}_i$ has length 1. So $b_i - \mathbf{a}_i^T p$ is the distance from $p$ to the line of edge $i$: positive on the inside, since $\mathbf{a}_i$ points out, and negative on the outside. $p$ is inside when this is at least 0 for every edge, and the margin is the smallest of them:
 
 $$
-\begin{aligned}
-c^+ &= p + \cosh(\omega\Delta t)\,(c - p) + \frac{\sinh(\omega\Delta t)}{\omega}\,\dot{c} \\
-\dot{c}^+ &= \omega\sinh(\omega\Delta t)\,(c - p) + \cosh(\omega\Delta t)\,\dot{c}
-\end{aligned}
+\mu = \min_i\,(b_i - \mathbf{a}_i^T p)
 $$
 
-$\cosh$ and $\sinh$ are short names for half the sum and half the difference of $e^x$ and $e^{-x}$.
-
-The integrators of <L to="integrators" /> make a small error in each step. This has none, as long as $p$ stays in the same place during $\Delta t$.
-
-</details>
+Inside, $\mu$ is the distance from $p$ to the nearest edge. A negative $\mu$ means that $p$ is outside, where the ground cannot push; then $-\mu$ is how far $p$ is past the edge it crosses most, which near a corner is not its distance to the polygon. A large margin does not make a walk safe: the feet can still slip, and the motors can still be too weak.
 
 </Section>
 
 <Section step={5}>
 
-## 5. Where the ground pushes
+## 5. On one foot, the body falls
 
-When you stand, the ground pushes up on your whole sole. Lean forward, and it pushes harder under your toes.
+Sections 3 and 4 said where the ground can push. This section finds what that push does to the body, with one simplification: the centre of mass stays at the same height $h$. The figure shows one moment from the side. $c$ is the forward position of the centre of mass, and $p$ the forward coordinate of the ZMP.
 
-We replace all of this by one push at one point: the average place, where harder pushes count more. This is $p$, the **zero moment point** (ZMP).
+Two forces act on the robot: gravity $mg$ at the centre of mass, where $m$ is the mass, and the push of the ground at $p$, with an upward part $F_z$ and a forward part $F_x$.
 
-The robot moves $p$ with its ankles. When an ankle presses the toes down, $p$ moves toward the toes. When it lets them go, $p$ moves back to the heel.
-
-Move **Push**, and see how it steers the body:
-
-- $p$ behind the body: it accelerates forward.
-- $p$ ahead of the body: it accelerates backward.
-
-But the ground can only push where there is a foot, so $p$ stops at the heel and at the toe. With both feet down, it can also be between them.
-
-### Try it
-
-Move the body past the toe, 5 cm ahead. Can the push still bring it back?
-
-<details>
-<summary>Does the robot fall forward, or push itself forward?</summary>
-
-Both, and they belong together. Only the ground can push the robot forward: the foot pushes the ground back, and the ground pushes the robot forward. On ice, this does not work.
-
-But the push points at the body. So it only points forward when the body is ahead of $p$, and then the body also falls forward. To start a walk:
-
-1. Move $p$ back toward the heel. Now the body is ahead of it.
-2. The body falls forward, and the ground pushes it forward.
-3. The next foot lands in front, and catches it.
-
-Try it in the figure: put the body above the foot, at 0 cm, and move the push to the heel.
-
-People also push off with their toes. This model leaves that out, because it keeps the body at the same height.
-
-</details>
-
-<details>
-<summary>Where must the ground push?</summary>
-
-To get the acceleration you want, turn the equation of section 3 around:
+1. The height stays the same, so the upward forces cancel: $F_z = mg$.
+2. Forward only $F_x$ acts, so $F_x = m\ddot{c}$.
+3. Assume that the robot does not start to spin faster or slower: its angular momentum about the centre of mass stays constant. The moment about the centre of mass equals the rate of change of that angular momentum, so the total moment is 0. Gravity acts at the centre of mass and has no moment about it, so the push has none either: it points along the line from $p$ to the centre of mass. That line goes $c - p$ forward for $h$ up, so the two parts of the push are in the same ratio:
 
 $$
-p = c - h\,\frac{\ddot{c}}{g}
+\frac{F_x}{F_z} = \frac{c - p}{h}
 $$
 
-If this $p$ is outside the foot, the foot tips over its edge.
+Put 1 and 2 into 3, so that the mass cancels, then multiply by $g$:
 
-</details>
+$$
+\begin{aligned}
+\frac{\ddot{c}}{g} &= \frac{c - p}{h} \\
+\ddot{c} &= \omega^2 (c - p), \qquad \omega = \sqrt{\frac{g}{h}}
+\end{aligned}
+$$
 
-<details>
-<summary>ZMP or centre of pressure?</summary>
+$g$ is the gravitational acceleration, 9.81 m/s², and $\omega$ is in s⁻¹; for the robot's $h = 20$ cm, $\omega = 7.0$ s⁻¹. It collects $g$ and $h$ into the one rate that section 6 needs. This is the **linear inverted pendulum model** (LIPM): a mass held above the point $p$, like the cart-pole of <L to="lqr" />. There $\sin\theta$ made the model nonlinear, and we had to linearize it; here the two assumptions, fixed height and constant angular momentum, make it linear with no small-angle step. The simplification is in the assumptions, not in the algebra. The same equation holds sideways, with the sideways coordinates of $c$ and $p$.
 
-You will read both names. They ask two different questions:
+$\ddot{c}$ has the same sign as $c - p$: the body always accelerates away from $p$, and the faster the further it is. The figure draws the two parts of the push, $F_x$ and $F_z$, and the weight $mg$: the push and the line from $p$ to $c$ form similar triangles. Drag **Body c**: the acceleration grows with $c - p$. Drag **Height h**: a lower body has a larger $\omega$, and accelerates faster at the same $c - p$.
 
-- **Centre of pressure** (CoP): what is the average place of the push?
-- **Zero moment point** (ZMP): around which point does the push not try to tip the robot?
+Turned around, the equation says where the ground must push to give the body an acceleration:
 
-On flat ground, the answer is the same point.
+$$
+p = c - \frac{\ddot{c}}{\omega^2}
+$$
 
-</details>
+So seen from above, the centre of mass may be outside the support polygon while $p$ is inside it. It is the acceleration that decides where $p$ is.
+
+The model holds only on flat ground, while the feet stay on it, the height stays the same, and the angular momentum about the centre of mass hardly changes.
 
 </Section>
 
 <Section step={6}>
 
-## 6. How far from the edge
+## 6. The speed that does not fall
 
-From above, the push must stay inside one area, the **support polygon**:
+Section 5 gave the acceleration at one moment. Now follow the body over time: it starts 3 cm behind the middle of the foot and moves toward it, while $p$ stays at the middle. Choose a start speed:
 
-- **On one foot**: the sole
-- **On both feet**: both soles, and everything between them, as if a rubber band went around both feet
+- **Too slow**: it stops short of the foot, and falls backward.
+- **Too fast**: it passes over the foot, and falls forward.
+- **Just right**: it gets slower and slower, and comes ever closer to resting above the foot.
 
-So $p$ can be between the feet, where nothing touches the ground. It is only the average of two pushes.
+To see why only one speed works, solve $\ddot{c} = \omega^2 (c - p)$ with $p$ constant, so that $c - p$ has the same second derivative as $c$. The functions whose second derivative is $\omega^2$ times themselves are $e^{\omega t}$ and $e^{-\omega t}$, and an equation of second order has exactly two free constants, fixed by the start position and speed. So every motion is a sum of these two **modes**:
 
-The **margin** is the distance from $p$ to the nearest edge. With a large margin, a small mistake does no harm. With no margin, the robot is about to tip over the edge.
+$$
+c - p = \underbrace{a\,e^{\omega t}}_{\text{grows}} + \underbrace{b\,e^{-\omega t}}_{\text{decays}}
+$$
 
-### Try it
+$t$ is the time since the start. At $t = 0$ this gives the start position $c_0$ and speed $\dot{c}_0$:
 
-Choose **Both feet**, and put the push between them. Then choose **Left foot**. What must the robot do before it lifts a foot?
+$$
+\begin{aligned}
+c_0 - p &= a + b \\
+\dot{c}_0 &= \omega a - \omega b
+\end{aligned}
+$$
+
+Adding and subtracting the two lines, with the second divided by $\omega$:
+
+$$
+\begin{aligned}
+a &= \frac{1}{2}\Big(c_0 - p + \frac{\dot{c}_0}{\omega}\Big) \\
+b &= \frac{1}{2}\Big(c_0 - p - \frac{\dot{c}_0}{\omega}\Big)
+\end{aligned}
+$$
+
+If $a$ is not 0, the growing part wins in the end, and the body falls in the direction of the sign of $a$. The right speed makes $a = 0$: $\dot{c}_0 = -\omega\,(c_0 - p)$.
+
+### The divergent component of motion
+
+$a$ depends on position and speed only through one combination:
+
+$$
+\xi = c + \frac{\dot{c}}{\omega}
+$$
+
+$\xi$ is a position, the yellow mark on the ground, and $a = \frac{1}{2}(\xi_0 - p)$. It is called the **divergent component of motion** (DCM). Differentiate it and put in $\ddot{c} = \omega^2 (c - p)$:
+
+$$
+\dot{\xi} = \dot{c} + \frac{\ddot{c}}{\omega} = \dot{c} + \omega (c - p) = \omega\,(\xi - p)
+$$
+
+So $\xi$ runs away from $p$ by itself, faster the further it is. The centre of mass only follows $\xi$: solving the definition for $\dot{c}$ gives $\dot{c} = \omega\,(\xi - c)$, which moves $c$ toward $\xi$ and never grows by itself. The body falls exactly when $\xi$ runs away. The right speed puts $\xi$ on $p$, where it stays, and the body comes ever closer to resting above $p$. Because a foot set down at $\xi$, which puts $p$ there, brings the body to rest this way, $\xi$ is also called the **instantaneous capture point**: instantaneous, because it is computed from $c$ and $\dot{c}$ at this moment.
 
 <details>
-<summary>Compute the margin</summary>
+<summary>The position and speed after a time Δt</summary>
 
-Each edge $i$ has an arrow $a_i$ of length 1 that points out of the area. $p$ is inside if, for every edge,
-
-$$
-a_i^T p \le b_i
-$$
-
-$b_i$ says where the edge is. The margin is the smallest distance that is left:
+Put $a$ and $b$ into the sum at $t = \Delta t$. The terms with $c_0 - p$ collect $\frac{1}{2}(e^{\omega\Delta t} + e^{-\omega\Delta t}) = \cosh(\omega\Delta t)$, those with $\dot{c}_0$ collect $\frac{1}{2}(e^{\omega\Delta t} - e^{-\omega\Delta t}) = \sinh(\omega\Delta t)$. The speed is the derivative:
 
 $$
-\mu = \min_i\,(b_i - a_i^T p)
+\begin{aligned}
+c &= p + \cosh(\omega\Delta t)\,(c_0 - p) + \frac{\sinh(\omega\Delta t)}{\omega}\,\dot{c}_0 \\
+\dot{c} &= \omega\sinh(\omega\Delta t)\,(c_0 - p) + \cosh(\omega\Delta t)\,\dot{c}_0
+\end{aligned}
 $$
 
-A negative $\mu$ means that $p$ is outside.
-
-A good margin is not enough for a good walk. The feet can still slip, and the motors can still be too weak.
+Unlike the integrators of <L to="integrators" />, this has no step error, as long as $p$ stays in the same place during $\Delta t$.
 
 </details>
 
@@ -239,95 +197,91 @@ A good margin is not enough for a good walk. The feet can still slip, and the mo
 
 <Section step={7}>
 
-## 7. Plan more than one step
+## 7. Plan the body over many steps
 
-In section 4, the body stopped above the foot. In a walk it does not stop: it passes over the foot, and then the next foot takes over.
+In section 6 the body stopped above the foot. In a walk it must not stop: it passes over the stance foot, and before it falls too far, the next foot lands ahead and $p$ moves there. This section finds the motion of the body that keeps this up step after step.
 
-Again, only one start speed is right. Change **Start speed** by half a percent. The first steps look fine, but the error keeps growing. This is the growing part of section 4.
+Only $\xi$ can run away, so the plan is a plan for $\xi$; the centre of mass then follows by $\dot{c} = \omega\,(\xi - c)$. To find where $\xi$ must be now, move $\omega\xi$ to the left, $\dot{\xi} - \omega\xi = -\omega p$, and multiply by $e^{-\omega t}$. The left side becomes a derivative:
 
-So one good step is not enough. The planner looks at many steps together, and finds the motion that works for all of them.
+$$
+\begin{aligned}
+\frac{d}{dt}\big(e^{-\omega t}\xi\big) &= e^{-\omega t}\big(\dot{\xi} - \omega\xi\big) \\
+&= -\omega\,e^{-\omega t}\,p(t)
+\end{aligned}
+$$
+
+$p(t)$ is where the ground pushes at time $t$, which the footsteps fix. Integrate from now, $t$, to a later time $t_1$:
+
+$$
+\begin{aligned}
+&e^{-\omega t_1}\xi(t_1) - e^{-\omega t}\xi(t) \\
+&\quad = -\omega \int_t^{t_1} e^{-\omega s}\,p(s)\,ds
+\end{aligned}
+$$
+
+If the robot keeps walking, $\xi$ keeps up with the feet, which advance at a constant average speed, and $e^{-\omega t_1}$ shrinks faster than that grows, so $e^{-\omega t_1}\xi(t_1)$ goes to 0 as $t_1$ grows. Let $t_1$ go to infinity and multiply by $e^{\omega t}$:
+
+$$
+\xi(t) = \omega \int_t^{\infty} e^{-\omega (s - t)}\,p(s)\,ds
+$$
+
+The weights add up to 1, $\int_t^\infty \omega e^{-\omega(s - t)}\,ds = \big[-e^{-\omega(s-t)}\big]_t^\infty = 1$, so $\xi$ now is a weighted average of where the ground will push from now on. The weight falls to $1/e$ of its first value after the **time constant** $1/\omega$ (the shaded strip under the chart, starting at the moment shown). So $\xi$, and with it the body, depends on the next steps, not only on the foot on the ground now.
+
+### Steps that repeat
+
+When every step is the same, a **periodic gait**, the average gives one number. Take first a walk without double support: $p$ stays at the stance foot for a whole step $T$, then jumps $L$ ahead to the next foot. If the walk repeats, $\xi$ starts every step the same distance $d$ ahead of the stance foot. During the step $p$ does not move, so $\xi - p = d\,e^{\omega t}$, from $\dot{\xi} = \omega(\xi - p)$, grows $e^{\omega T}$ times: at the end of the step, $\xi$ is $e^{\omega T} d$ ahead of the old foot. The new foot is $L$ ahead of the old one, and $\xi$ must again be $d$ ahead of it:
+
+$$
+e^{\omega T} d = L + d
+\quad\Longrightarrow\quad
+d = \frac{L}{e^{\omega T} - 1}
+$$
+
+With double support, we let $p$ slide at constant speed from one foot to the next during $T_d$; the same condition, with that slide, gives a slightly different $d$, which the figure uses. The course makes its reference motion with Placo, a planning library for robots, which solves an optimization over the coming footsteps instead of this closed form. By $\dot{c} = \omega(\xi - c)$ the centre of mass moves toward $\xi$, and any difference from the repeating path decays like $e^{-\omega t}$, so it settles on one path that repeats too. It lags behind $\xi$: while $\xi$ starts each step $d$ ahead of the stance foot, $c$ starts 1.6 cm behind it, and passes over it during the step.
 
 </Section>
 
 <Section step={8}>
 
-## 8. A step that repeats by itself
+## 8. A repeating walk is not stable
 
-In section 7, a small error grew with every step. It does not have to.
+The walk of section 7 repeats exactly, if it starts exactly as planned. Change **Error in the start speed**: 1% too fast, and the first steps still look right, but then $\xi$ runs away from the feet, and the body falls forward after it.
 
-The simplest walker is a wheel without its rim. It rolls down a slope, and each spoke is one step:
-
-- **It gains speed** because it rolls downhill.
-- **It loses speed** each time a spoke hits the ground.
-
-Change **Start speed**. If the wheel is too fast, it loses more than it gains. If it is too slow, it gains more. So it always ends at the same speed, where both are equal.
-
-Then each step ends exactly as it began. This is a **fixed point**: not a pose that stays the same, but a step that does.
-
-### Repeating is not the same as stable
-
-Our planned walk repeats too, if it starts exactly right. The difference shows when the start is a little wrong:
-
-- **The wheel** comes back to its speed, like a ball at the bottom of a bowl. It is **stable**.
-- **Our walk** gets further and further away, like a ball on top of a hill. It is not stable.
-
-A real robot is always a little wrong. So it must measure its error and correct it all the time, with feedback as in <L to="lqr" />.
-
-<details>
-<summary>From one step to the next</summary>
-
-Between two hits, the wheel falls around the spoke on the ground, as the body does in section 3:
+Let $\delta\xi$ be how far $\xi$ is from its plan. Both the planned and the real $\xi$ obey $\dot{\xi} = \omega\,(\xi - p)$ with the same planned $p$. Subtracting the two leaves
 
 $$
-\ddot{\theta} = \frac{g}{l}\sin\theta
+\delta\dot{\xi} = \omega\,\delta\xi
 $$
 
-- $\theta$: how far this spoke leans from straight up
-- $l$: the length of a spoke
+so $\delta\xi$ grows $e^{\omega T}$ times in every step (the orange marks and their sizes). From one step to the next, $\delta\xi_{k+1} = e^{\omega T}\delta\xi_k$, so $e^{\omega T}$ is the pole of this step-to-step map, as in <L to="lqr" />: with a size above 1 the error grows, below 1 it would die out. $e^{\omega T} > 1$ for every height and every step time, so a planned walk never corrects itself.
 
-When the next spoke hits the ground, only a part of the speed is left:
-
-$$
-\dot{\theta}^+ = \cos(2\alpha)\,\dot{\theta}^-
-$$
-
-$2\alpha$ is the angle between two spokes. $-$ and $+$ mean just before and just after the hit.
-
-Both together give the speed $v_{n+1}$ after the next hit from the speed $v_n$ after this one. $\gamma$ is the angle of the slope:
-
-$$
-v_{n+1} = \cos(2\alpha)\,\sqrt{v_n^2 + 4\,\frac{g}{l}\sin\alpha\,\sin\gamma}
-$$
-
-This is only true while the wheel is fast enough to get over each spoke.
-
-</details>
+A real robot always starts a little off, so it must measure $\xi$ and move $p$ inside the support polygon to push the error back. If $p$ is moved by $\delta p$ from its plan, then $\delta\dot{\xi} = \omega(\delta\xi - \delta p)$, and a $\delta p$ beyond $\delta\xi$, on the same side, makes the error shrink. This is feedback, as in <L to="lqr" />. The method that plans with such limits while looking ahead is <L to="mpc" />.
 
 </Section>
 
 <Section step={9}>
 
-## 9. Move the free foot
+## 9. Move the swing foot
 
-The free foot has the time of one single support to reach its next place. It must clear the ground, and land softly.
+While the stance foot carries the robot, the swing foot has the time $T_s$ to travel from its old place to its next one, $2L$ ahead, because it passes the stance foot, which is $L$ ahead of it. It must clear the ground, and land without hitting it. Let $u = t/T_s$ go from 0 at lift-off to 1 at landing, and write the part of the way done as $s(u)$ and the height as $z(u)$, with the highest point $H$.
 
-Compare the two:
-
-- **Constant speed**: the simplest plan. The foot lands at full speed, and hits the ground.
-- **Smooth**: the foot starts and lands with no speed. It moves faster in the middle.
-
-<details>
-<summary>The smooth path</summary>
-
-$u$ goes from 0 at lift-off to 1 at landing. The part of the way that is done, and the height, are
+- **Constant speed**: $s = u$ and $z = 4Hu(1-u)$. The foot lands at full forward speed, and still moving down: $dz/du = -4H$ at $u = 1$, and $dz/dt = (dz/du)/T_s$, so at $4H/T_s$.
+- **Smooth**:
 
 $$
 s = 3u^2 - 2u^3, \qquad z = 16\,H\,u^2(1-u)^2
 $$
 
-$H$ is the lift. Both have no speed at $u = 0$ and $u = 1$.
+Their derivatives are
 
-</details>
+$$
+\begin{aligned}
+\frac{ds}{du} &= 6u(1-u) \\
+\frac{dz}{du} &= 32\,H\,u(1-u)(1-2u)
+\end{aligned}
+$$
+
+Both are 0 at $u = 0$ and $u = 1$, so the foot lifts off and lands with no speed. $z$ is highest at $u = \frac{1}{2}$, where it is $16H/16 = H$. The price is a higher speed in the middle: forward, $ds/du$ peaks at 1.5, so the foot moves 1.5 times faster than at constant speed (the faint line). This is the course's teaching curve; Placo builds its own.
 
 </Section>
 
@@ -335,13 +289,23 @@ $H$ is the lift. Both have no speed at $u = 0$ and $u = 1$.
 
 ## 10. Put it together
 
-Now all parts run together. Look from above:
+Now all parts run together, in 3D and from above:
 
-- The **push** stays on the foot that carries, and crosses over while both are down.
-- The **body** does not go over the feet. It sways between them.
+- $p$ stays on the stance foot during single support, and slides to the next foot during double support.
+- Sideways, $c$ does not go over the feet. It sways between them.
 
-Raise **Time on one foot**. The body has more time to fall to the side, so it must sway further. Quick steps need less sway.
+The sway is section 7 sideways. With the feet a distance $S$ apart (16 cm in the course), the stance foot is at $+S/2$ and $-S/2$ in turn. Take again no double support, and call $\xi_0$ where $\xi$ starts a step, on the side of the stance foot. During the step $\xi - S/2$ grows $e^{\omega T}$ times, and the next step must start as the mirror image, at $-\xi_0$:
 
-This is only a plan. It does not check if the feet slip, or if the motors are strong enough. The knees even bend further here than the real robot allows. How to find the joint angles is <L to="reference-motion" />.
+$$
+\begin{aligned}
+-\xi_0 - \frac{S}{2} &= e^{\omega T}\Big(\xi_0 - \frac{S}{2}\Big) \\
+\xi_0\,(e^{\omega T} + 1) &= \frac{S}{2}\,(e^{\omega T} - 1) \\
+\xi_0 &= \frac{S}{2}\,\frac{e^{\omega T} - 1}{e^{\omega T} + 1} = \frac{S}{2}\tanh\Big(\frac{\omega T}{2}\Big)
+\end{aligned}
+$$
+
+$\tanh$ is the hyperbolic tangent, $\tanh x = \sinh x / \cosh x$; dividing the top and bottom of the fraction by $e^{\omega T/2}$ gives it. It grows from 0 toward 1. So $\xi_0$ is less than $S/2$, between the feet, so $\xi$ (yellow) runs away from the stance foot toward the other one, and the body follows. It sways less than $\xi$, because it only follows. Raise **Time on one foot**, which makes $T$ longer: $\tanh$ comes closer to 1, $\xi$ starts closer to the stance foot, and the body sways further.
+
+This is only a plan: where $c$, $p$ and both feet are at every moment. It does not check friction or motor torques, and it has no joint angles yet. Turning it into joint angles is <L to="reference-motion" />.
 
 </Section>

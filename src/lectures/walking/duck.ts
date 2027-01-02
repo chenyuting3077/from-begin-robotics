@@ -7,7 +7,8 @@ import type { walk } from './gait';
 import { COM, FOOT, HIP, LEG_X, LIMB, ROLL_Y, legPose } from './legs';
 
 type Moment = ReturnType<typeof walk>;
-const SIDES = ['left', 'right'], GREEN = new THREE.Color(0x76b900), YELLOW = '#f9b500', OUTSIDE = -0.12;
+// the soles are yellow in the model; a lifted one is drawn grey, because yellow is the DCM in this lecture
+const SIDES = ['left', 'right'], GREEN = new THREE.Color(0x76b900), YELLOW = '#f9b500', LIFTED = '#8a8a8a', OUTSIDE = -0.12;
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 
 const turn = (axis: THREE.Vector3, angle: number, x: number, y: number, z: number) =>
@@ -47,7 +48,7 @@ export async function loadDuck(scene: THREE.Scene) {
         M('knee').copy(M('hip_pitch')).multiply(turn(Y, shank - thigh, LEG_X, 0, -LIMB));
         // the leg has no joint that rolls the foot; it is drawn flat, as it is planned
         M('ankle').makeTranslation(x - FOOT.x, y - FOOT.y[i], z - FOOT.z);
-        soles[i].forEach(m => { if (foot.down) m.color.copy(GREEN); else m.color.set(YELLOW); });
+        soles[i].forEach(m => { if (foot.down) m.color.copy(GREEN); else m.color.set(LIFTED); });
       });
       head.position.set(top.x - 0.02, 0, top.z - 0.12).add(base.position);
       centre.position.set(COM.x, 0, COM.z).add(base.position);
