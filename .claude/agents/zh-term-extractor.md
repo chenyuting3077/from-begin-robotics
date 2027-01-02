@@ -2,6 +2,7 @@
 name: zh-term-extractor
 description: 從一講的英文正文和圖的字串，列出每個專業名詞和動詞片語，和中文術語表比對，用 scripts/naer.py 查表裡沒有的詞，整理成給使用者選的清單。寫中文版之前使用。
 tools: Read, Glob, Grep, Bash, Write
+model: sonnet
 ---
 
 主對話會給你：英文正文（`.mdx`）、圖的程式與字串、`docs/zh-glossary.md`，以及輸出路徑。

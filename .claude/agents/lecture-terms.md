@@ -2,6 +2,7 @@
 name: lecture-terms
 description: 逐句對照一講英文正文與圖的字串和這講的用語筆記，找出用詞不同、沒有出處的說法、意思偏掉的地方。寫完英文、改完一輪之後使用。
 tools: Read, Glob, Grep, WebFetch
+model: sonnet
 ---
 
 你審一講英文講義的用語與說法。主對話會給你：正文（`.mdx`）、圖的程式與字串、截圖資料夾，以及這講的用語筆記（論文講次是 `docs/research/<論文>-terms.md`，基礎講次是 `docs/research/<主題>-teaching.md`，附原文的章節與原句）。
