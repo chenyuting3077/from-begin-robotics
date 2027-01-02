@@ -1,0 +1,91 @@
+---
+import '../../styles/figures.css';
+import { t, type Lang } from '../../lib/i18n';
+import './zh';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>';
+---
+<div class="panel map ovmap" id="ovPanel" hidden><canvas id="ovMap" role="img" aria-label={t("The parts of Nav2: the Planner Server, the Controller Server, the Velocity Smoother and the Collision Monitor in a row, the velocity going from the Controller Server through the two checks to the wheels; BT Navigator above calls the Planner Server, the Controller Server and the Behavior Server; below, map, TF and scan are read by the servers, and the Lifecycle Manager brings all of them up. From the Behavior Server, too, velocities go through the two checks. Each box carries the number of its section; the one this section explains is lit", lang)}></canvas></div>
+<div class="panel snug" id="goalPanel">
+  <div class="scene3d" id="goalFig" style="aspect-ratio:2" role="img" aria-label={t("The corridor in 3D: first a click at B and a drag set the goal, an arrow on the floor that then stays fixed; the robot drives from A to B, and on it a straight arrow for v and an arc for ω change every 0.05 s; at B, v falls to zero and the robot turns on the spot to the goal's heading", lang)}><canvas class="ov" id="goalFigOv"></canvas></div>
+  <canvas class="fill" id="goalTime" style="--ar:4.6" role="img" aria-label={t("The whole trip on one time line: the goal is given once, at 0 s; a pair of v and ω goes to the wheels every 0.05 s until the end", lang)}></canvas>
+  <div class="now"><button class="play" data-play="goalPanel" aria-label={t("Pause", lang)} set:html={PAUSE} /></div>
+  <p class="cap"><b>{t("The goal is one pose, given once; the wheels need a new velocity every 0.05 s.", lang)}</b> {t("The velocities are simulated.", lang)}</p>
+</div>
+<div class="panel snug" id="aimPanel" hidden>
+  <div class="scene3d" id="aimFig" style="aspect-ratio:2" role="img" aria-label={t("Driving straight at the goal, the robot runs into the chair; driving along a path, it goes round the chair to the goal", lang)}><canvas class="ov" id="aimFigOv"></canvas></div>
+  <div class="now"><button class="play" data-play="aimPanel" aria-label={t("Pause", lang)} set:html={PAUSE} /><div class="choice"><button id="aimStraight" aria-pressed="true">{t("Straight at the goal", lang)}</button><button id="aimPath" aria-pressed="false">{t("Along a path", lang)}</button></div></div>
+  <p class="cap"><b>{t("To get round the chair, something has to find a path.", lang)}</b></p>
+</div>
+<div class="panel snug" id="framesPanel" hidden>
+  <div class="scene3d" id="framesFig" style="aspect-ratio:1.75" role="img" aria-label={t("What Nav2 reads, one layer at a time: the saved map on the floor, light grey with black where something was, and no chair; the scan, white points at the LiDAR's height, some of them on the chair; the frames map, odom and base_link, joined by two transforms, map to odom from AMCL and odom to base_link from odometry; then all three together. The scan lies on the map's walls", lang)}><canvas class="ov" id="framesFigOv"></canvas></div>
+  <div class="now"><div class="choice"><button id="framesMap" aria-pressed="true">{t("Map", lang)}</button><button id="framesScan" aria-pressed="false">{t("Scan", lang)}</button><button id="framesOdometry" aria-pressed="false">{t("Odometry", lang)}</button><button id="framesAmcl" aria-pressed="false">{t("AMCL", lang)}</button><button id="framesAll" aria-pressed="false">{t("All", lang)}</button></div></div>
+  <p class="cap"><b>{t("Nav2 reads three kinds of data: the map from Map Server, the scan from the topic scan, and the robot's position from TF.", lang)}</b> {t("The gap between map and odom is drawn much larger than a real robot's.", lang)}</p>
+</div>
+<div class="panel snug" id="planPanel" hidden>
+  <div class="scene3d" id="planFig" style="aspect-ratio:2" role="img" aria-label={t("The global costmap on the floor of the corridor, in the colours RViz uses: magenta on the walls and the furniture, cyan where the robot would touch them, then blue to red as the cost rises, and the red path from A to the goal, away from them", lang)}><canvas class="ov" id="planFigOv"></canvas></div>
+  <canvas class="fill" id="planSeq" style="--ar:2.6" role="img" aria-label={t("BT Navigator sends the Planner Server the goal pose in a ComputePathToPose goal; the Planner Server sends the path back as the result, and also publishes a copy on the topic plan, for RViz and other nodes; BT Navigator then sends the path to the Controller Server in a FollowPath goal", lang)}></canvas>
+  <div class="now"><button class="play" data-play="planPanel" aria-label={t("Pause", lang)} set:html={PAUSE} /></div>
+  <p class="cap"><b>{t("The path goes back to BT Navigator, which hands it on; the topic plan is only a copy.", lang)}</b> {t("Here the costmap holds every obstacle from the start, and the path is our own search over it, not Navfn's.", lang)}</p>
+</div>
+<div class="panel snug" id="drivePanel" hidden>
+  <div class="scene3d" id="driveFig" style="aspect-ratio:2" role="img" aria-label={t("The robot drives along the path to the goal, with the 3 m square of the local costmap round it and the goal checker's 0.25 m circle at B", lang)}><canvas class="ov" id="driveFigOv"></canvas></div>
+  <canvas class="fill" id="driveTime" style="--ar:3.3" role="img" aria-label={t("The whole trip on one time line: a circle each second, filled while the Planner Server makes a new path and open once less than 4 m of path is left and the old path, still free, is kept; below, a tick for every velocity command, 20 a second", lang)}></canvas>
+  <div class="now"><button class="play" data-play="drivePanel" aria-label={t("Pause", lang)} set:html={PAUSE} /></div>
+  <p class="cap"><b>{t("A new path about once a second, a new velocity 20 times a second.", lang)}</b> {t("The velocities come from a simple follower, not MPPI.", lang)}</p>
+</div>
+<div class="panel snug" id="guardPanel" hidden>
+  <div class="scene3d" id="guardFig" style="aspect-ratio:1.6" role="img" aria-label={t("A person steps into the corridor in front of the robot; footprints show where the robot would be over the next 1.2 s, and the first one that holds enough points of the scan is red. With the Collision Monitor the robot slows almost to a stop, 3 cm short, until the person has passed; without it, it runs into the person", lang)}><canvas class="ov" id="guardFigOv"></canvas></div>
+  <canvas class="fill" id="guardChain" style="--ar:2.2" role="img" aria-label={t("The velocity passes the Controller Server, the Velocity Smoother and the Collision Monitor, on the topics cmd_vel_nav, cmd_vel_smoothed and cmd_vel. Below, the forward velocity over time, into the Collision Monitor and out of it to the wheels: with the monitor on, the outgoing velocity falls almost to zero while the incoming one stays up", lang)}></canvas>
+  <div class="now"><button class="play" data-play="guardPanel" aria-label={t("Pause", lang)} set:html={PAUSE} /><div class="choice"><button id="guardOn" aria-pressed="true">{t("Collision Monitor on", lang)}</button><button id="guardOff" aria-pressed="false">{t("Switched off", lang)}</button></div></div>
+  <p class="cap"><b>{t("The Collision Monitor reads the scan itself, and cuts the velocity when the scan shows a collision ahead.", lang)}</b> {t("Here the person is left out of the local costmap, so that the Collision Monitor acts alone.", lang)}</p>
+</div>
+<div class="panel snug" id="treePanel" hidden>
+  <div class="scene3d" id="treeFig" style="aspect-ratio:1.55" role="img" aria-label={t("The whole ring corridor from above. When carts close both sides of the chair, the path turns the other way round the ring. When a loaded pallet is left on the goal, no path is found; the robot stops and tries one recovery after the other until the pallet is taken away", lang)}><canvas class="ov" id="treeFigOv"></canvas></div>
+  <canvas class="fill" id="treeDiag" style="--ar:2.1" role="img" aria-label={t("The default behavior tree in short: Navigate, made of ComputePathToPose and FollowPath; an arrow shows that if Navigate fails, the next recovery runs: clear costmaps, spin 90 degrees, wait 5 s, back up 30 cm, each with a small picture; another arrow leads back to Navigate", lang)}></canvas>
+  <div class="now"><button class="play" data-play="treePanel" aria-label={t("Pause", lang)} set:html={PAUSE} /><div class="choice"><button id="treeBlocked" aria-pressed="true">{t("Way blocked", lang)}</button><button id="treeParked" aria-pressed="false">{t("Pallet on the goal", lang)}</button></div></div>
+  <p class="cap"><b>{t("BT Navigator plans nothing itself: it asks the servers, and when one fails, it picks what to try next.", lang)}</b></p>
+</div>
+<div class="panel snug" id="lifePanel" hidden>
+  <canvas class="fill" id="lifeDiag" style="--ar:1.15" role="img" aria-label={t("A table of nine Nav2 nodes and the states unconfigured, inactive and active. Starting up, each node is configured in the order of the list, then each is activated. Each active node sends a heartbeat. When planner_server crashes, after 4 s without its heartbeat the nodes are deactivated from the last one up to planner_server, where the manager stops; the nodes before planner_server stay active", lang)}></canvas>
+  <div class="now"><button class="play" data-play="lifePanel" aria-label={t("Pause", lang)} set:html={PAUSE} /><div class="choice"><button id="lifeStart" aria-pressed="true">{t("Start up", lang)}</button><button id="lifeFail" aria-pressed="false">{t("A server crashes", lang)}</button></div></div>
+  <p class="cap"><b>{t("All are configured before any is activated; 4 s without one node's heartbeat, and Nav2 stops taking goals.", lang)}</b> {t("Nine of the 17 nodes the default launch starts, each in its own process; the transitions are slowed down, the 4 s wait is real.", lang)}</p>
+</div>
+<div class="panel snug" id="runPanel" hidden>
+  <div class="scene3d" id="runFig" style="aspect-ratio:2" role="img" aria-label={t("The Lifecycle Manager starts Nav2, then the robot drives from A round the chair to the goal, with its scan and its path; at the top, each part of Nav2 lights up while it acts", lang)}><canvas class="ov" id="runFigOv"></canvas></div>
+  <div class="now"><button class="play" data-play="runPanel" aria-label={t("Pause", lang)} set:html={PAUSE} /></div>
+  <p class="cap"><b>{t("The loop runs until the robot is at the goal: a path now and then, a velocity every 1/20 s.", lang)}</b> {t("At the top, a box that stays lit acts in every cycle; one that flashes, once a second.", lang)}</p>
+</div>
+<style is:global>
+  .ovmap canvas{aspect-ratio:3.1!important;min-height:130px}
+  .stage:has(.panel.map.ovmap:not([hidden])) .scene3d{max-height:calc(100vh - 500px);min-height:200px}
+</style>
+<script>
+  import './zh';
+  import { $ } from '../../lib/dom';
+  import { t } from '../../lib/i18n';
+  import { runStage } from '../../lib/stage';
+  import { drawAim, drawDrive, drawFlow, drawFrames, drawGoal, drawGuard, drawLife, drawPlanner, drawRun, drawTree, restartDrive, restartRun, setAim, setLayer, setGuard, setJam, setLife } from './figure';
+  const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>', PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z"/></svg>';
+  let section = 1;
+  const paused = new Set<string>();
+  document.querySelectorAll<HTMLButtonElement>('[data-play]').forEach(b => {
+    b.onclick = () => { const id = b.dataset.play!, on = !paused.has(id); if (on) paused.add(id); else paused.delete(id); b.innerHTML = on ? PLAY : PAUSE; b.setAttribute('aria-label', t(on ? 'Play' : 'Pause')); };
+  });
+  const choose = (ids: string[], act: (k: number) => void) => ids.forEach((id, k) => { $(id).onclick = () => { ids.forEach((o, i) => $(o).setAttribute('aria-pressed', String(i === k))); act(k); }; });
+  choose(['aimStraight', 'aimPath'], k => setAim(k ? 'path' : 'straight'));
+  choose(['guardOn', 'guardOff'], k => setGuard(k === 0));
+  choose(['treeBlocked', 'treeParked'], k => setJam(k ? 'parked' : 'blocked'));
+  choose(['framesMap', 'framesScan', 'framesOdometry', 'framesAmcl', 'framesAll'], k => setLayer((['map', 'scan', 'odometry', 'amcl', 'all'] as const)[k]));
+  choose(['lifeStart', 'lifeFail'], k => setLife(k ? 'fail' : 'start'));
+  const flow = (id: string, draw: (passed: number) => void) => (passed: number) => { drawFlow(section); draw(paused.has(id) ? 0 : passed); };
+  const draws: Record<string, (passed: number) => void> = { goalPanel: drawGoal, aimPanel: drawAim, framesPanel: drawFrames, planPanel: drawPlanner, drivePanel: drawDrive, guardPanel: drawGuard, treePanel: drawTree, lifePanel: drawLife, runPanel: drawRun };
+  runStage(
+    Object.keys(draws),
+    Object.fromEntries(Object.entries(draws).map(([id, d]) => [id, flow(id, d)])),
+    n => { section = n; $('ovPanel').hidden = n === 1; if (n === 5) restartDrive(); if (n === 9) restartRun(); },
+    0.35,
+    330,
+  );
+</script>

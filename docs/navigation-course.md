@@ -14,7 +14,7 @@
 主要介紹 Nav2 的元件，每講一個。
 
 ```text
-需要知道什麼：1 Nav2 全貌 ─→ 2 TF 與定位 ─→ 3 Costmap 2D ←┄ 補充：nvblox
+需要知道什麼：1 Nav2 架構 ─→ 2 TF 與定位 ─→ 3 Costmap 2D ←┄ 補充：nvblox
                                               │ 規劃和控制都用
 怎麼走過去：  4 Planner Server ─→ 5 Controller Server ─→ 6 Collision Monitor ─→ 7 BT Navigator ─→ 到達目標（終點）
               ↑ 路被擋住：第 7 講決定重新規劃
@@ -24,7 +24,7 @@
 
 | 講 | 為什麼要學（少了它會怎樣） | 拿到什麼 | 交出什麼 | 誰會用到 |
 |---|---|---|---|---|
-| 1 Nav2 全貌 | 不知道每個程式接在哪裡 | — | 從目標到輪子轉動的整條流程 | 全部 |
+| 1 Nav2 架構 | 不知道每個程式接在哪裡 | — | 從目標到輪子轉動的整條流程，各程式怎麼接起來 | 全部 |
 | 2 TF 與定位 | 不知道自己在地圖上的哪裡 | 地圖、里程計、LiDAR | 機器人位姿 | 3 到 7、nvblox |
 | 3 Costmap 2D | 路徑貼著障礙物，車身會撞到 | Map Server 的地圖、LiDAR 或 nvblox 的障礙物 | 每格的成本 | 4、5 |
 | 4 Planner Server（A*） | 知道哪裡能走，還沒有路 | costmap、目標 | 一條平順的路徑 | 5 |
@@ -39,7 +39,7 @@
 
 | 講 | Nav2 元件 | 官方教學 |
 |---|---|---|
-| 1 Nav2 全貌 | [Lifecycle Manager](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_lifecycle_manager/) | [Navigation Concepts](https://docs.nav2.org/rolling/getting_started/navigation_concepts/) |
+| 1 Nav2 架構 | [Lifecycle Manager](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_lifecycle_manager/) | [Navigation Concepts](https://docs.nav2.org/rolling/getting_started/navigation_concepts/) |
 | 2 TF 與定位 | [AMCL](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/others/configuring_amcl/) | [Mapping and Localization](https://docs.nav2.org/rolling/configuration_and_development/first_time_robot_setup_guide/sensors/mapping_localization/) |
 | 3 Costmap 2D | [Map Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/map_server/), [Costmap 2D](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/costmap_2d/) | [Navigating with Keepout Zones](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_keepout_filter/navigation2_with_keepout_filter/) |
 | 4 Planner Server | [Planner Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_planner_server/), [Smoother Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_smoother_server/) | [Writing a New Planner Plugin](https://docs.nav2.org/rolling/tutorials/plugin_tutorials/writing_new_planner_plugin/writing_new_planner_plugin/), [Adding a Smoother to a BT](https://docs.nav2.org/rolling/tutorials/general_tutorials/adding_smoother/adding_smoother/) |
@@ -114,16 +114,22 @@
 
 ### 顏色
 
-| 角色 | 用在 |
-|---|---|
-| 空的 | TSDF 正值 |
-| 表面 | $d = 0$ 附近 |
-| 後面 | 深灰：TSDF 負值 |
-| 沒看過 | 灰，全講一致 |
-| 障礙物 | 灰白：實體體素、2D 格子、costmap |
-| 離障礙物近、成本高 | 紅；越遠越偏藍紫，ESDF 和 costmap 同方向 |
-| 機器人會碰到 | 青，只用在 costmap，所以 ESDF 的漸層不含青色 |
-| 機器人與路徑 | AMR、路徑 |
+RViz 畫得出來的角色用 Nav2 預設畫面（`nav2_bringup/rviz/nav2_default_view.rviz`）的顏色，其餘自訂，值在 `src/lectures/nav-overview/colors.ts`。
+
+| 角色 | 顏色 | 來源 |
+|---|---|---|
+| costmap | 0 不上色，1–252 藍到紅，253 青，254 洋紅 | RViz costmap 配色；全域 alpha 0.6（RViz 0.3，深色地板上對不上顏色），局部 0.7 |
+| 路徑 | 紅 | RViz Path（topic `plan`） |
+| 車身輪廓 | 綠 | RViz Polygon（`published_footprint`） |
+| 掃描 | 白 | RViz LaserScan |
+| frame 的座標軸 | x 紅、y 綠、z 藍 | RViz TF（z 的純藍在深色背景太暗，同色相調亮） |
+| 目標 | 金 | 自訂 |
+| 速度、`cmd_vel` 系列 | 橘 | 自訂 |
+| 座標轉換與 frame 名稱的標籤 | 藍 | 自訂 |
+| 碰到、失敗 | 紅（#ff3b30） | 自訂；第 2 節直線改用淺灰，不和紅色路徑混淆 |
+| 節點方塊 | 淺灰 | 自訂 |
+| 脫困動作 | 灰 | 自訂 |
+| lifecycle 三個狀態 | 暗灰到白 | 只用亮度分 |
 
 ### 對照實驗
 
@@ -133,6 +139,72 @@
 ### 資料
 
 虛構場景：走廊加一張桌子、一張椅子，深度由程式算出並加上誤差。不下載資料檔，也沒有公開授權的問題。
+
+## 第 1 講 Nav2 架構：故事線
+
+主旨：**從點下目標到輪子轉動，Nav2 把一件事拆給幾個 server，前一個的輸出接成下一個的輸入，各有節奏，由 Lifecycle Manager 依序啟動。**
+
+出處與用詞見 [research/nav2-overview-teaching.md](research/nav2-overview-teaching.md)。同一趟：共用場景的 A 開到 B，繞過椅子。
+
+```text
+goal ─→ BT Navigator（7）───────────────→ Behavior Server（7）
+          ↕ ComputePathToPose   ↕ FollowPath        ↓
+        Planner Server（4）  Controller Server（5）─→ Velocity Smoother ─→ Collision Monitor（6）─→ 輪子
+          ↑                    ↑                                           ↑
+        Map、TF、scan（3）：各 server 都讀
+Lifecycle Manager（8）先全部 configure，再全部 activate；跑一次（9）
+```
+
+流程圖上 Planner Server 和 Controller Server 之間不畫箭頭：路徑經 BT Navigator 轉交。
+
+上方的架構橫條從第 2 節才出現：第 1 節的 Nav2 還是一個黑盒子，第 2 節列出工作時才拆成方塊。
+
+第 3–7 節只講每個程式收到什麼、交出什麼、被誰呼叫；costmap 的成本值、AMCL 的門檻、碰撞時間的算法、脫困動作的細節留給各自的講次，這講不重複。
+
+| 節 | 主旨 | 畫面 |
+|---|---|---|
+| 1 背景 | 目標是一個位姿、給一次；輪子每 0.05 s 要一組速度；中間的落差由 Nav2 補上 | 上方「目標：位姿 → Nav2 → 輪子：速度」；先點擊拖出 B 的目標箭頭，車上畫 v 與 ω；下方整趟時間軸：菱形一次，速度每 0.05 s |
+| 2 問題 | 直接朝目標開會撞椅子，要先有路徑 | 按鈕切「直接開」「照路徑」 |
+| 3 輸入 | 各 server 只讀三種資料：Map Server 的地圖、主題 scan 的掃描、TF 的位置（map→odom 來自 AMCL，odom→base_link 來自里程計） | RViz 式的俯視；按鈕切地圖、掃描、里程計、AMCL、全部，各只顯示一種資料與來源；椅子只在掃描裡 |
+| 4 Planner Server | action 送目標、回傳路徑；路徑經 BT Navigator 交給 Controller Server | costmap 上的路徑；三條 lifeline 的時序圖 |
+| 5 Controller Server | 路徑約每秒一條，速度每秒 20 次；離目標不到 4 m 就沿用舊路徑 | 車沿路徑走，帶 local costmap 方框；整趟的時間軸 |
+| 6 兩關 | Velocity Smoother 限速與加速度；Collision Monitor 直接讀 scan，預測 1.2 s 內會碰到就降速 | 有人走出來；按鈕切開關；速度鏈與進出 Collision Monitor 的速度曲線 |
+| 7 BT Navigator | 只呼叫 server、看成敗；沒有路徑時輪流做四個恢復動作 | 整圈俯視；按鈕切「路被擋」「棧板在目標上」；簡化的行為樹 |
+| 8 Lifecycle Manager | 先全部 configure 再依序 activate；心跳斷 4 s 就全部降下 | 九個 node 的狀態表；按鈕切啟動與停掉一個 |
+| 9 跑一次 | 整條迴圈重複到抵達；出問題時看哪一講 | 車從 A 開到 B，上方流程圖照實際動作亮 |
+
+### 要點破的誤解
+
+- `odom→base_link` 不是 Nav2 算的（第 3 節）。
+- 路徑透過 action 的結果交給 BT Navigator，再放進 `FollowPath` 的目標；Controller Server 不訂閱 topic `plan`（第 4 節，讀 `controller_server.cpp` 與預設行為樹得知）。
+- Collision Monitor 預設讀 scan，不讀 costmap（第 6 節）。
+- BT Navigator 不規劃路徑（第 7 節）；inactive 不是壞掉（第 8 節）。
+
+### 顏色
+
+| 角色 | 用在 |
+|---|---|
+| 綠 | 機器人、路徑、流程圖方塊 |
+| 青 | 目標 |
+| 橘 | 速度、`cmd_vel` 系列、預測的車身外框 |
+| 藍 | frame、TF、action 與 topic 訊息 |
+| 黃 | LiDAR 掃描點 |
+| 洋紅 | costmap（原本的紫太接近藍色的訊息） |
+| 紅 | 碰到、失敗 |
+| 淺灰 | 恢復動作（不是錯誤，不用紅） |
+| 暗灰到白 | lifecycle 的三個狀態，只用亮度分，不借其他角色的色相 |
+
+### 對照實驗
+
+- **直接朝目標開會撞椅子**：沿 y = 1.3 直線前進，x = 5.80 m 第一次碰到椅子，離 A 3.3 m；照路徑開，全程 0 步碰到東西。
+- **Collision Monitor 讓車在人前面幾乎停下**：掃描取 LiDAR 高度的 2D 平面、至少 6 點落進外框才算；有 Collision Monitor 時全程沒碰到人，輸出速度最低 6 cm/s（t = 5.7 s），最小間隙 3 cm（t = 6.15 s），沒有真的降到 0，關掉後 t = 5.6 s 撞上。人走開時 `cmd_vel` 一步跳回，加速度 5.7 m/s²，超過 Velocity Smoother 的 3 m/s²：Collision Monitor 的降速與放行不經平滑。
+- **沿用舊路徑**：正常一趟前 9 s 每秒重新規劃一次，之後離目標不到 4 m，路徑沿用到抵達。
+- **路被擋會改走另一邊**：車離推車 2.5 m 時（t = 2.35 s，scan 標進 costmap 的距離）兩台推車擋住椅子兩側，路徑改繞整圈，抵達時間從 21.7 s 變 45.7 s。換路是因為目標還在 4 m 外、樹本來就每秒重新規劃，不是因為路徑被擋。
+- **沒有路徑才會做恢復動作**：1 m 高的棧板在車離它 2.5 m 時（t = 11.5 s）放上目標；離目標不到 4 m、舊路徑被擋，要新路徑失敗。依序清 costmap（12.0 s）、轉 90°（12.5 s）、等 5 s（14.9 s）、後退（19.9 s），第五次又清 costmap（21.9 s）；棧板 22 s 移走，22.4 s 重新找到路徑，32.2 s 抵達。
+
+### 資料
+
+虛構：共用場景、路徑搜尋和控制器都在網頁裡算。costmap 一開始就含全部障礙物，不等 scan（Nav2 的 global costmap 是存下的地圖加 scan 在 2.5 m 內看到的）；推車和棧板因此安排在車離它們 2.5 m 時才出現。路徑搜尋是同一份 costmap 上的 A*，不是 Navfn；控制器是追前方 0.6 m 一點的簡單跟隨，不是 MPPI；抵達判準是 5 cm，不是 goal checker 的 0.25 m。頁面都有標明。不下載資料檔。
 
 ## 還不確定
 
