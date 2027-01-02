@@ -132,9 +132,17 @@ In the figure, a person steps out in front of the robot. Here the person is left
 
 Each server so far does one job when asked. Something has to ask them, in the right order, and decide the next step when one fails. The click at B reaches **BT Navigator** as the goal of an action of type `NavigateToPose`. BT Navigator plans nothing and computes no velocity: it runs a **behavior tree**, hence the BT, a tree of small steps, each of which reports that it is running, has succeeded or has failed.
 
-The default tree, drawn under the corridor, has two parts. **Navigate** runs `ComputePathToPose` when a new path is needed, and `FollowPath` with the latest path. If Navigate fails, for instance because no path is found, the tree runs the next **recovery**, then Navigate again. The recoveries take turns: clear the costmaps, spin 90°, wait 5 s, back up 30 cm. Spin, wait and back up are actions of the **Behavior Server**.
+The default tree, drawn under the corridor, has two parts:
 
-Press **Way blocked**: carts close both sides of the chair, the next path check asks for a new path, and the Planner Server finds the way round the other side of the ring. Press **Pallet on the goal**: no path is found, Navigate fails and the robot stops; the tree tries the recoveries in turn, and once the pallet is taken away the next try finds a path. After 6 recoveries without success, it gives up. <L to="bt-navigator" cap /> explains how the tree works.
+- **Navigate** runs `ComputePathToPose` when a new path is needed, and `FollowPath` with the latest path.
+- A **recovery** runs when Navigate fails, for instance because no path is found; then Navigate runs again. The recoveries take turns: clear the costmaps, spin 90°, wait 5 s, back up 30 cm. Spin, wait and back up are actions of the **Behavior Server**.
+
+The figure's two buttons:
+
+- **Way blocked**: carts close both sides of the chair, the next path check asks for a new path, and the Planner Server finds the way round the other side of the ring.
+- **Pallet on the goal**: no path is found, Navigate fails and the robot stops; the tree tries the recoveries in turn, and once the pallet is taken away the next try finds a path.
+
+After 6 recoveries without success, the tree gives up. <L to="bt-navigator" cap /> explains how the tree works.
 
 </Section>
 
@@ -150,11 +158,19 @@ A node whose process is running is not yet ready to work. So every Nav2 node, th
 - **inactive**: it has read its settings and made what it needs; the Planner Server, for example, has loaded Navfn and built its costmap. It does no work yet, and refuses goals. This is a normal step on the way, not a fault.
 - **active**: it does its work.
 
-A **transition** moves a node between states: **configure** takes it from unconfigured to inactive, **activate** from inactive to active; **deactivate** takes it back from active to inactive, and **cleanup** from inactive to unconfigured.
+A **transition** moves a node between states:
 
-The **Lifecycle Manager** gets a list of nodes from the **launch file**, the script that starts Nav2's processes. Press **Start up**: it configures each node in the order of the list, and only then activates each, in the same order. So no node starts working until every node has read its settings. If any transition fails, the manager stops.
+- **configure**: unconfigured → inactive;
+- **activate**: inactive → active;
+- **deactivate**: active → inactive;
+- **cleanup**: inactive → unconfigured.
 
-Then it keeps watching. Each active node sends it a **heartbeat** four times a second, over a connection Nav2 calls a **bond**. Press **A server crashes**: the Planner Server's node, planner_server, stops. After 4 s without its heartbeat, the manager takes all nodes down, not only the one: it deactivates each, then cleans up each, in reverse order of the list. Nav2 does not start the crashed node again itself; if something starts it within 10 s, such as a launch file set to restart crashed nodes, the manager brings them all back up. That is with each node in its own process; by default Nav2 loads them all into one, and then a crash takes them all down at once.
+The **Lifecycle Manager** gets a list of nodes from the **launch file**, the script that starts Nav2's processes, and keeps watching them: each active node sends it a **heartbeat** four times a second, over a connection Nav2 calls a **bond**. The figure's two buttons:
+
+- **Start up**: the manager configures each node in the order of the list, and only then activates each, in the same order. So no node starts working until every node has read its settings. If any transition fails, the manager stops.
+- **A server crashes**: the Planner Server's node, planner_server, stops. After 4 s without its heartbeat, the manager takes all nodes down, not only the one: it deactivates each, then cleans up each, in reverse order of the list.
+
+Nav2 does not start the crashed node again itself; if something starts it within 10 s, such as a launch file set to restart crashed nodes, the manager brings them all back up. That is with each node in its own process; by default Nav2 loads them all into one, and then a crash takes them all down at once.
 
 The default launch file, with a saved map as here, gives one Lifecycle Manager 17 nodes; the figure shows nine. The others handle routes, waypoints, docking, following, and keepout and speed zones. smoother_server, in the figure, smooths paths, though the default tree does not call it. After a crash, every node in the figure is left unconfigured; whether the nodes share a process or not, no active BT Navigator is left to take a goal. So when Nav2 refuses a goal, first check whether all of its nodes are active.
 

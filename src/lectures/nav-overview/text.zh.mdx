@@ -132,9 +132,17 @@ Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowP
 
 前面的 server 都是收到要求才做一件工作，要有程式依正確順序提出要求，並在 server 失敗時決定下一步。在 B 的點擊，以 `NavigateToPose` action 的 goal 送到 **BT Navigator**。BT Navigator 不規劃路徑也不計算速度，而是執行一棵**行為樹**（名稱中的 BT）：由小步驟組成的樹，每個步驟回報執行中、成功或失敗。
 
-走廊下方是預設的樹，分兩部分。**導航**在需要新路徑時執行 `ComputePathToPose`，用最新路徑執行 `FollowPath`。導航失敗時，例如找不到路徑，樹執行下一個**脫困動作** (recovery)，再重新導航。脫困動作輪流為清除 costmap、原地旋轉 90°、等待 5 s、後退 30 cm；原地旋轉、等待和後退是 **Behavior Server**（行為 server）的 action。
+走廊下方是預設的樹，分兩部分：
 
-按下**路被擋住**：推車擋住椅子兩側的通道，下一次路徑檢查要求新路徑，Planner Server 找到從環形走廊另一側繞過去的路徑。按下**棧板壓在目標上**：找不到路徑，導航失敗，機器人停下；樹依序嘗試脫困動作，棧板移走後再次找到路徑。連續 6 個脫困動作都失敗，樹就放棄。行為樹怎麼運作，見<L to="bt-navigator" />。
+- **導航**：需要新路徑時執行 `ComputePathToPose`，用最新路徑執行 `FollowPath`。
+- **脫困動作** (recovery)：導航失敗時，例如找不到路徑，執行下一個脫困動作，再重新導航。脫困動作輪流為清除 costmap、原地旋轉 90°、等待 5 s、後退 30 cm；原地旋轉、等待和後退是 **Behavior Server**（行為 server）的 action。
+
+圖的兩個按鈕：
+
+- **路被擋住**：推車擋住椅子兩側的通道，下一次路徑檢查要求新路徑，Planner Server 找到從環形走廊另一側繞過去的路徑。
+- **棧板壓在目標上**：找不到路徑，導航失敗，機器人停下；樹依序嘗試脫困動作，棧板移走後再次找到路徑。
+
+連續 6 個脫困動作都失敗，樹就放棄。行為樹怎麼運作，見<L to="bt-navigator" />。
 
 </Section>
 
@@ -150,11 +158,19 @@ Controller Server 裡的 **goal checker**（到達判定）負責結束 `FollowP
 - **inactive**（未啟用）：已讀取設定並建好所需元件，例如 Planner Server 已載入 Navfn、建好 costmap；還不工作，也拒絕 goal。inactive 是正常的中間階段，不是故障。
 - **active**（啟用中）：執行工作。
 
-**狀態轉移** (transition) 有四種：**configure**（設定）從 unconfigured 到 inactive，**activate**（啟用）從 inactive 到 active；**deactivate**（停用）從 active 回到 inactive，**cleanup**（清理）從 inactive 回到 unconfigured。
+**狀態轉移** (transition) 有四種：
 
-**Lifecycle Manager** 從**啟動檔** (launch file)，即啟動 Nav2 各行程的腳本，取得節點清單。按下**啟動**：Lifecycle Manager 依清單順序逐一 configure，全部完成後才依同樣順序逐一 activate，所以所有節點讀完設定前，沒有節點開始工作。任一狀態轉移失敗，Lifecycle Manager 就停止。
+- **configure**（設定）：unconfigured → inactive；
+- **activate**（啟用）：inactive → active；
+- **deactivate**（停用）：active → inactive；
+- **cleanup**（清理）：inactive → unconfigured。
 
-之後 Lifecycle Manager 持續監看：每個 active 的節點透過名為 **bond** 的連線，每秒送四次**心跳訊號** (heartbeat) 給 Lifecycle Manager。按下**一個 server 當機**：Planner Server 的節點 planner_server 停止運作。4 s 收不到心跳訊號後，Lifecycle Manager 關閉所有節點，不只當機的節點：依清單反向順序，先逐一 deactivate，再逐一 cleanup。Nav2 不會重啟當機的節點；若有其他程式在 10 s 內重啟，例如設定成會重啟當機節點的啟動檔，Lifecycle Manager 就讓所有節點重新上線。以上是每個節點各有一個行程的情況；Nav2 預設把所有節點載入同一個行程，一個節點當機，所有節點同時關閉。
+**Lifecycle Manager** 從**啟動檔** (launch file)，即啟動 Nav2 各行程的腳本，取得節點清單，並持續監看：每個 active 的節點透過名為 **bond** 的連線，每秒送四次**心跳訊號** (heartbeat) 給 Lifecycle Manager。圖的兩個按鈕：
+
+- **啟動**：Lifecycle Manager 依清單順序逐一 configure，全部完成後才依同樣順序逐一 activate，所以所有節點讀完設定前，沒有節點開始工作。任一狀態轉移失敗，Lifecycle Manager 就停止。
+- **一個 server 當機**：Planner Server 的節點 planner_server 停止運作。4 s 收不到心跳訊號後，Lifecycle Manager 關閉所有節點，不只當機的節點：依清單反向順序，先逐一 deactivate，再逐一 cleanup。
+
+Nav2 不會重啟當機的節點；若有其他程式在 10 s 內重啟，例如設定成會重啟當機節點的啟動檔，Lifecycle Manager 就讓所有節點重新上線。以上是每個節點各有一個行程的情況；Nav2 預設把所有節點載入同一個行程，一個節點當機，所有節點同時關閉。
 
 本講用預設啟動檔並載入存下的地圖，一個 Lifecycle Manager 管理 17 個節點，圖中畫了九個；其他節點負責路線、路徑點、停靠、跟隨，以及禁止進入區與限速區。圖中的 smoother_server 負責平滑路徑，但預設的樹不呼叫 smoother_server。當機後每個節點都留在 unconfigured；不論是否在同一個行程，都沒有 active 的 BT Navigator 接收 goal。所以 Nav2 拒絕目標時，先檢查所有節點是否都在 active。
 
