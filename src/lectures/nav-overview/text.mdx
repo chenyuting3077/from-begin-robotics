@@ -13,7 +13,7 @@ The ring corridor has pillars, a table and a carton; since the map was saved, so
 
 The wheels take velocities instead: a motor driver takes the **linear velocity** $v$ and the **angular velocity** $\omega$. As the robot moves, its pose and what lies ahead change, so the velocity must be worked out again: a new pair goes out every 0.05 s until the robot is at the goal.
 
-The click gives one pose, once; the wheels need velocities, again and again. **Nav2** is the set of programs that closes that gap. Without knowing what each of its programs does, you cannot tell why the robot stopped. This lecture follows one trip from A to B, to show what each program takes in and which one it hands its result to; the strip at the top lists them.
+The click gives one pose, once; the wheels need velocities, again and again. **Nav2** is the set of programs that closes that gap. Without knowing what each of its programs does, you cannot tell why the robot stopped. This lecture follows one trip from A to B, to show what each program takes in and which one it hands its result to.
 
 </Section>
 
@@ -27,13 +27,13 @@ The simplest program would turn the robot towards B and drive. Press **Straight 
 
 So something has to find a **path**, a line of poses from A to B that keeps clear of every obstacle the robot knows about. Press **Along a path**: now the robot goes round the chair. One path at the start is not enough: obstacles move, and the robot sees new ones as it drives, so while the goal is still far a fresh path is found about once a second.
 
-A path is still not a velocity. These are the jobs, each done by its own program, each a box in the strip:
+A path is still not a velocity. These are the jobs, each done by its own program, each a box in the strip now at the top:
 
-- find a path: the Planner Server (§ 4);
-- turn the path into velocities, 20 times a second: the Controller Server (§ 5);
-- keep the velocities within limits, and slow or stop the robot when a person steps out in front of it: the Velocity Smoother and the Collision Monitor (§ 6);
-- decide what to do next, for instance when no path can be found: BT Navigator, BT for behavior tree (§ 7);
-- bring all of them up, in an order that works: the Lifecycle Manager (§ 8).
+- find a path: the Planner Server (§4);
+- turn the path into velocities, 20 times a second: the Controller Server (§5);
+- keep the velocities within limits, and slow or stop the robot when a person steps out in front of it: the Velocity Smoother and the Collision Monitor (§6);
+- decide what to do next, for instance when no path can be found: BT Navigator, BT for behavior tree (§7);
+- bring all of them up, in an order that works: the Lifecycle Manager (§8).
 
 Each of these programs is a **node**: a program that exchanges messages with other nodes through **ROS 2**, the framework Nav2 is built on. The nodes that take jobs from others, in the way section 4 shows, are called **servers**. Split this way, each node runs at its own pace, and one can be replaced or tuned without touching the rest. Section 3 first looks at the data they read.
 

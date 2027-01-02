@@ -157,6 +157,8 @@ Lifecycle Manager（8）先全部 configure，再全部 activate；跑一次（9
 
 流程圖上 Planner Server 和 Controller Server 之間不畫箭頭：路徑經 BT Navigator 轉交。
 
+上方的架構橫條從第 2 節才出現：第 1 節的 Nav2 還是一個黑盒子，第 2 節列出工作時才拆成方塊。
+
 第 3–7 節只講每個程式收到什麼、交出什麼、被誰呼叫；costmap 的成本值、AMCL 的門檻、碰撞時間的算法、脫困動作的細節留給各自的講次，這講不重複。
 
 | 節 | 主旨 | 畫面 |

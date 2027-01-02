@@ -6,7 +6,7 @@ interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
 const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>';
 ---
-<div class="panel map ovmap"><canvas id="ovMap" role="img" aria-label={t("The parts of Nav2: the Planner Server, the Controller Server, the Velocity Smoother and the Collision Monitor in a row, the velocity going from the Controller Server through the two checks to the wheels; BT Navigator above calls the Planner Server, the Controller Server and the Behavior Server; below, map, TF and scan are read by the servers, and the Lifecycle Manager brings all of them up. From the Behavior Server, too, velocities go through the two checks. Each box carries the number of its section; the one this section explains is lit", lang)}></canvas></div>
+<div class="panel map ovmap" id="ovPanel" hidden><canvas id="ovMap" role="img" aria-label={t("The parts of Nav2: the Planner Server, the Controller Server, the Velocity Smoother and the Collision Monitor in a row, the velocity going from the Controller Server through the two checks to the wheels; BT Navigator above calls the Planner Server, the Controller Server and the Behavior Server; below, map, TF and scan are read by the servers, and the Lifecycle Manager brings all of them up. From the Behavior Server, too, velocities go through the two checks. Each box carries the number of its section; the one this section explains is lit", lang)}></canvas></div>
 <div class="panel snug" id="goalPanel">
   <div class="scene3d" id="goalFig" style="aspect-ratio:2" role="img" aria-label={t("The corridor in 3D: first a click at B and a drag set the goal, an arrow on the floor that then stays fixed; the robot drives from A to B, and on it a straight arrow for v and an arc for ω change every 0.05 s; at B, v falls to zero and the robot turns on the spot to the goal's heading", lang)}><canvas class="ov" id="goalFigOv"></canvas></div>
   <canvas class="fill" id="goalTime" style="--ar:4.6" role="img" aria-label={t("The whole trip on one time line: the goal is given once, at 0 s; a pair of v and ω goes to the wheels every 0.05 s until the end", lang)}></canvas>
@@ -84,7 +84,7 @@ const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" w
   runStage(
     Object.keys(draws),
     Object.fromEntries(Object.entries(draws).map(([id, d]) => [id, flow(id, d)])),
-    n => { section = n; if (n === 5) restartDrive(); if (n === 9) restartRun(); },
+    n => { section = n; $('ovPanel').hidden = n === 1; if (n === 5) restartDrive(); if (n === 9) restartRun(); },
     0.35,
     330,
   );
