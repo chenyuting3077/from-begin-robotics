@@ -1,11 +1,11 @@
 /** One trip of the AMR from A to B through the stages of Nav2, worked out in the page: costmap, planner, controller, Velocity Smoother and Collision Monitor. Usage: const trip = drive({ person: true }) */
-import { A, B, LENGTH, NX, NY, RES, WIDTH, cast, cell, middle, occupancy, touches, type Box, type Pose } from '../nav-world/world';
+import { A, B, LAYER, LENGTH, MOUNT, NX, NY, RES, WIDTH, cast, cell, middle, occupancy, touches, type Box, type Pose } from '../nav-world/world';
 const { abs, min, max, floor, hypot, cos, sin, atan2, exp, sqrt, PI } = Math;
 export type P2 = [number, number];
 
 /** Nav2's defaults: costmap inflation, controller and smoother rates, and the smoother's and Collision Monitor's limits. */
 export const INSCRIBED_R = WIDTH / 2, INFLATION = 0.7, SCALING = 3.0, LETHAL = 254, INSCRIBED = 253;
-export const RATE = 20, DT = 1 / RATE, PLAN_EVERY = 1, V_MAX = 0.5, W_MAX = 2.0, ACCEL = 3.0, ALPHA = 3.5, BEFORE = 1.2, SIM_STEP = 0.1;
+export const RATE = 20, DT = 1 / RATE, PLAN_EVERY = 1, V_MAX = 0.5, W_MAX = 2.0, ACCEL = 3.0, ALPHA = 3.5, BEFORE = 1.2, SIM_STEP = 0.1, MIN_POINTS = 6;
 
 /** The cost of a cell `d` metres from the nearest obstacle, as the inflation layer writes it. */
 export const costAt = (d: number) => (d === 0 ? LETHAL : d <= INSCRIBED_R ? INSCRIBED : d > INFLATION ? 0 : floor((INSCRIBED - 1) * exp(-SCALING * (d - INSCRIBED_R))));
@@ -81,20 +81,20 @@ const limit = (want: number, had: number, step: number) => had + max(-step, min(
 const move = ([x, y, h]: Pose, [v, w]: P2, dt: number): Pose => [x + v * cos(h) * dt, y + v * sin(h) * dt, h + w * dt];
 const inside = ([x, y, h]: Pose, [px, py]: P2) => { const u = (px - x) * cos(h) + (py - y) * sin(h), v = -(px - x) * sin(h) + (py - y) * cos(h); return abs(u) <= LENGTH / 2 && abs(v) <= WIDTH / 2; };
 
-/** The scan the Collision Monitor reads: points where the beams meet something from 0.15 m up, the people included. */
+/** The 2D scan at the LiDAR's height, as the Collision Monitor reads it: the person and the placed boxes tall enough included. */
 export function points([x, y, h]: Pose, walker?: P2, placed: Box[] = [], n = 180): P2[] {
   const out: P2[] = [];
   for (let k = 0; k < n; k++) {
     const a = h + (2 * PI * k) / n, dx = cos(a), dy = sin(a);
-    let r = cast(x, y, a, { lo: 0.15, hi: 2 });
+    let r = cast(x, y, a, LAYER);
     if (walker) { const fx = x - walker[0], fy = y - walker[1], b = fx * dx + fy * dy, c = fx * fx + fy * fy - PERSON.r ** 2, q = b * b - c; if (q >= 0 && -b - sqrt(q) > 0) r = min(r, -b - sqrt(q)); }
-    for (const b of placed) { const tx = [(b.x0 - x) / dx, (b.x1 - x) / dx], ty = [(b.y0 - y) / dy, (b.y1 - y) / dy], t0 = max(min(...tx), min(...ty)), t1 = min(max(...tx), max(...ty)); if (t1 >= max(t0, 0) && t0 > 0) r = min(r, t0); }
+    for (const b of placed.filter(b => b.z1 >= MOUNT)) { const tx = [(b.x0 - x) / dx, (b.x1 - x) / dx], ty = [(b.y0 - y) / dy, (b.y1 - y) / dy], t0 = max(min(...tx), min(...ty)), t1 = min(max(...tx), max(...ty)); if (t1 >= max(t0, 0) && t0 > 0) r = min(r, t0); }
     if (r < 8) out.push([x + r * dx, y + r * dy]);
   }
   return out;
 }
 
-/** The trip, one step every 1/20 s, as the default behavior tree runs it: plan once a second, follow the path, and when no path is found, one recovery after the other; every speed then passes the Velocity Smoother and, with `monitor`, the Collision Monitor, which slows down so as not to reach an obstacle within 1.2 s. */
+/** The trip, one step every 1/20 s, as the default behavior tree runs it: plan once a second, follow the path, and when no path is found, one recovery after the other; every speed then passes the Velocity Smoother and, with `monitor`, the Collision Monitor, which slows down so as not to reach an obstacle within 1.2 s. The costmap holds every obstacle, placed ones from their `from` time, without waiting for the scan. */
 export function drive({ person = false, monitor = true, carts = [] as Placed[], until = 60 } = {}) {
   const occ = occupancy(), maps = new Map<string, Uint8Array>();
   const costs = (t: number) => {
@@ -124,7 +124,7 @@ export function drive({ person = false, monitor = true, carts = [] as Placed[], 
     const smoothed: P2 = [limit(nav[0], had[0], ACCEL * DT), limit(nav[1], had[1], ALPHA * DT)];
     const walker = person ? PERSON.at(t) : undefined, seen = points(pose, walker, placed), ahead: Pose[] = [];
     let stop = Infinity;
-    for (let s = SIM_STEP, q = pose; s <= BEFORE + 1e-9; s += SIM_STEP) { q = move(q, smoothed, SIM_STEP); ahead.push(q); if (stop === Infinity && seen.some(p => inside(q, p))) stop = s; }
+    for (let s = SIM_STEP, q = pose; s <= BEFORE + 1e-9; s += SIM_STEP) { q = move(q, smoothed, SIM_STEP); ahead.push(q); if (stop === Infinity && seen.filter(p => inside(q, p)).length >= MIN_POINTS) stop = s; }
     const scale = monitor && stop < Infinity ? max(0, (stop - SIM_STEP) / BEFORE) : 1, out: P2 = [smoothed[0] * scale, smoothed[1] * scale];
     const arrived = doing === 'follow' && hypot(B[0] - pose[0], B[1] - pose[1]) < 0.05 && abs(out[0]) < 1e-3 && abs(out[1]) < 1e-3 && k > 0;
     steps.push({ t, pose, nav, smoothed, out, path, planned, replanned, failed, doing: arrived ? 'arrived' : doing, ahead, stop, person: walker, placed });

@@ -3,10 +3,10 @@ import Lecture from '../../layouts/Lecture.astro';
 import Stage from '../../lectures/nav-overview/Stage.astro';
 import Text from '../../lectures/nav-overview/text.mdx';
 ---
-<Lecture title="Nav2, all of it" other="/zh/navigation/overview/" lead="Between a click on the map and the turning wheels run a dozen programs. This lecture follows one trip through all of them: what each gets, what it passes on, and who starts them.">
+<Lecture title="Nav2, all of it" other="/zh/navigation/overview/" lead="A click on the map gives a goal; the wheels need a velocity 20 times a second. This lecture follows one trip through the Nav2 programs in between: what each gets, what it passes on, and who starts them.">
   <Stage slot="stage" />
   <Text />
   <Fragment slot="credit">
-    How Nav2 behaves was read from its source, <a href="https://github.com/ros-navigation/navigation2/tree/60cc8ca07214f81c9211b518a387fc3b09abc0e6">Navigation2</a> (the launch files, the default settings, the default behavior tree and the Lifecycle Manager). For more, see Nav2's pages on the <a href="https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_lifecycle_manager/">Lifecycle Manager</a> and on <a href="https://docs.nav2.org/rolling/getting_started/navigation_concepts/">Navigation Concepts</a>. The corridor, the trips and the speeds are simulated in the page, not recorded; the path search and the controller are simple stand-ins for Navfn and MPPI. The text, the figures and the code are our own. This page is not affiliated with the Nav2 project.
+    How Nav2 behaves was read from its source, <a href="https://github.com/ros-navigation/navigation2/tree/60cc8ca07214f81c9211b518a387fc3b09abc0e6">Navigation2</a> (the launch files, the default settings, the default behavior tree and the Lifecycle Manager). For more, see Nav2's pages on the <a href="https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_lifecycle_manager/">Lifecycle Manager</a> and on <a href="https://docs.nav2.org/rolling/getting_started/navigation_concepts/">Navigation Concepts</a>. The corridor, the trips and the velocities are simulated in the page, not recorded: the costmap holds every obstacle without waiting for the scan, the path search and the controller are simple stand-ins for Navfn and MPPI, and a trip ends within 5 cm of the goal rather than at the goal checker's 0.25 m. The text, the figures and the code are our own. This page is not affiliated with the Nav2 project.
   </Fragment>
 </Lecture>

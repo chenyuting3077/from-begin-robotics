@@ -141,10 +141,15 @@
 出處與用詞見 [research/nav2-overview-teaching.md](research/nav2-overview-teaching.md)。同一趟：共用場景的 A 開到 B，繞過椅子。
 
 ```text
-Map、TF、scan（3）─→ Planner Server（4）─→ Controller Server（5）─→ Velocity Smoother ─→ Collision Monitor（6）─→ 輪子
-                        ↑______ BT Navigator（7）每秒檢查路徑、失敗時選恢復動作 ______↑
-Lifecycle Manager（8）先全部 configure，再依序 activate；跑一次（9）
+goal ─→ BT Navigator（7）───────────────→ Behavior Server（7）
+          ↕ ComputePathToPose   ↕ FollowPath        ↓
+        Planner Server（4）  Controller Server（5）─→ Velocity Smoother ─→ Collision Monitor（6）─→ 輪子
+          ↑                    ↑                                           ↑
+        Map、TF、scan（3）：各 server 都讀
+Lifecycle Manager（8）先全部 configure，再全部 activate；跑一次（9）
 ```
+
+流程圖上 Planner Server 和 Controller Server 之間不畫箭頭：路徑經 BT Navigator 轉交。
 
 | 節 | 主旨 | 畫面 |
 |---|---|---|
@@ -152,8 +157,8 @@ Lifecycle Manager（8）先全部 configure，再依序 activate；跑一次（9
 | 2 問題 | 直接朝目標開會撞椅子，要先有路徑 | 按鈕切「直接開」「照路徑」 |
 | 3 輸入 | map→odom 來自 AMCL，odom→base_link 來自里程計 | 三個 frame；按鈕切有沒有 AMCL 的修正 |
 | 4 Planner Server | action 送目標、回傳路徑；路徑經 BT Navigator 交給 Controller Server | costmap 上的路徑；三條 lifeline 的時序圖 |
-| 5 Controller Server | 路徑約每秒一條，速度每秒 20 次；離目標不到 4 m 就沿用舊路徑 | 車沿路徑走；兩條時間軸 |
-| 6 兩關 | Velocity Smoother 限速與加速度；Collision Monitor 直接讀 scan，預測 1.2 s 內會碰到就降速 | 有人走出來；按鈕切開關；速度鏈 |
+| 5 Controller Server | 路徑約每秒一條，速度每秒 20 次；離目標不到 4 m 就沿用舊路徑 | 車沿路徑走，帶 local costmap 方框；整趟的時間軸 |
+| 6 兩關 | Velocity Smoother 限速與加速度；Collision Monitor 直接讀 scan，預測 1.2 s 內會碰到就降速 | 有人走出來；按鈕切開關；速度鏈與進出 Collision Monitor 的速度曲線 |
 | 7 BT Navigator | 只呼叫 server、看成敗；沒有路徑時輪流做四個恢復動作 | 整圈俯視；按鈕切「路被擋」「棧板在目標上」；簡化的行為樹 |
 | 8 Lifecycle Manager | 先全部 configure 再依序 activate；心跳斷 4 s 就全部降下 | 九個 node 的狀態表；按鈕切啟動與停掉一個 |
 | 9 跑一次 | 整條迴圈重複到抵達；出問題時看哪一講 | 車從 A 開到 B，上方流程圖照實際動作亮 |
@@ -174,21 +179,22 @@ Lifecycle Manager（8）先全部 configure，再依序 activate；跑一次（9
 | 橘 | 速度、`cmd_vel` 系列、預測的車身外框 |
 | 藍 | frame、TF、action 與 topic 訊息 |
 | 黃 | LiDAR 掃描點 |
-| 紫 | costmap |
-| 紅 | 碰到、失敗、恢復動作 |
+| 洋紅 | costmap（原本的紫太接近藍色的訊息） |
+| 紅 | 碰到、失敗 |
+| 淺灰 | 恢復動作（不是錯誤，不用紅） |
 | 暗灰到白 | lifecycle 的三個狀態，只用亮度分，不借其他角色的色相 |
 
 ### 對照實驗
 
 - **直接朝目標開會撞椅子**：沿 y = 1.3 直線前進，x = 5.80 m 第一次碰到椅子，離 A 3.3 m；照路徑開，全程 0 步碰到東西。
-- **Collision Monitor 讓車停在人前面**：有 Collision Monitor 時全程沒碰到人，關掉後 t = 5.6 s 撞上。
+- **Collision Monitor 讓車在人前面幾乎停下**：掃描取 LiDAR 高度的 2D 平面、至少 6 點落進外框才算；有 Collision Monitor 時全程沒碰到人，輸出速度最低 6 cm/s（t = 5.7 s），最小間隙 3 cm（t = 6.15 s），沒有真的降到 0，關掉後 t = 5.6 s 撞上。人走開時 `cmd_vel` 一步跳回，加速度 5.7 m/s²，超過 Velocity Smoother 的 3 m/s²：Collision Monitor 的降速與放行不經平滑。
 - **沿用舊路徑**：正常一趟前 9 s 每秒重新規劃一次，之後離目標不到 4 m，路徑沿用到抵達。
-- **路被擋會改走另一邊**：兩台推車擋住椅子兩側，路徑改繞整圈，抵達時間從 21.7 s 變 43.3 s。
-- **沒有路徑才會做恢復動作**：棧板蓋住目標時依序清 costmap、轉 90°、等 5 s、後退；棧板 13.5 s 移走，14.3 s 重新找到路徑。後退時車尾接近柱子，Collision Monitor 也把後退速度降下來。
+- **路被擋會改走另一邊**：車離推車 2.5 m 時（t = 2.35 s，scan 標進 costmap 的距離）兩台推車擋住椅子兩側，路徑改繞整圈，抵達時間從 21.7 s 變 45.7 s。換路是因為目標還在 4 m 外、樹本來就每秒重新規劃，不是因為路徑被擋。
+- **沒有路徑才會做恢復動作**：1 m 高的棧板在車離它 2.5 m 時（t = 11.5 s）放上目標；離目標不到 4 m、舊路徑被擋，要新路徑失敗。依序清 costmap（12.0 s）、轉 90°（12.5 s）、等 5 s（14.9 s）、後退（19.9 s），第五次又清 costmap（21.9 s）；棧板 22 s 移走，22.4 s 重新找到路徑，32.2 s 抵達。
 
 ### 資料
 
-虛構：共用場景、路徑搜尋和控制器都在網頁裡算。路徑搜尋是同一份 costmap 上的 A*，不是 Navfn；控制器是追前方 0.6 m 一點的簡單跟隨，不是 MPPI；頁面都有標明。不下載資料檔。
+虛構：共用場景、路徑搜尋和控制器都在網頁裡算。costmap 一開始就含全部障礙物，不等 scan（Nav2 的 global costmap 是存下的地圖加 scan 在 2.5 m 內看到的）；推車和棧板因此安排在車離它們 2.5 m 時才出現。路徑搜尋是同一份 costmap 上的 A*，不是 Navfn；控制器是追前方 0.6 m 一點的簡單跟隨，不是 MPPI；抵達判準是 5 cm，不是 goal checker 的 0.25 m。頁面都有標明。不下載資料檔。
 
 ## 還不確定
 
