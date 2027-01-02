@@ -3,6 +3,7 @@ import { addZh } from '../../lib/i18n';
 import '../zh';
 
 addZh({
+  "The three lifecycle states in a row, unconfigured, inactive and active. configure and activate lead right, from unconfigured to inactive and from inactive to active; deactivate and cleanup lead back left.": "lifecycle 的三個狀態排成一列：unconfigured、inactive、active。configure 和 activate 往右，從 unconfigured 到 inactive、從 inactive 到 active；deactivate 和 cleanup 往左退回。",
   "The parts of Nav2: the Planner Server, the Controller Server, the Velocity Smoother and the Collision Monitor in a row, the velocity going from the Controller Server through the two checks to the wheels; BT Navigator above calls the Planner Server, the Controller Server and the Behavior Server; below, map, TF and scan are read by the servers, and the Lifecycle Manager brings all of them up. From the Behavior Server, too, velocities go through the two checks. Each box carries the number of its section; the one this section explains is lit": "Nav2 的各部分：Planner Server、Controller Server、Velocity Smoother、Collision Monitor 排成一列，速度從 Controller Server 經過兩道檢查送到輪子；上方的 BT Navigator 呼叫 Planner Server、Controller Server 和 Behavior Server；下方是各 server 讀取的地圖、TF 和掃描，以及讓全部 node 上線的 Lifecycle Manager。Behavior Server 送出的速度也經過兩道檢查。每個方塊標著講解方塊的節號，本節講解的方塊會亮起",
   "The corridor in 3D: first a click at B and a drag set the goal, an arrow on the floor that then stays fixed; the robot drives from A to B, and on it a straight arrow for v and an arc for ω change every 0.05 s; at B, v falls to zero and the robot turns on the spot to the goal's heading": "立體的走廊：先在 B 點一下再拖動，給出目標，也就是地板上的箭頭，之後箭頭固定不動；機器人從 A 開到 B，車上表示 v 的直箭頭和表示 ω 的弧形箭頭每 0.05 s 改變一次；到了 B，v 降到零，機器人原地轉到目標的朝向",
   "The whole trip on one time line: the goal is given once, at 0 s; a pair of v and ω goes to the wheels every 0.05 s until the end": "整趟行駛的時間軸：目標只在 0 s 給一次；v 和 ω 每 0.05 s 送一組到輪子，直到最後",
@@ -127,10 +128,6 @@ addZh({
   "inactive": "inactive",
   "active": "active",
   "heartbeat": "心跳訊號",
-  "configure →": "configure →",
-  "activate →": "activate →",
-  "← clean up": "← cleanup",
-  "← deactivate": "← deactivate",
   "configure each, in the order of the list": "依清單順序 configure 每個 node",
   "then activate each, in the same order": "再依同樣順序 activate 每個 node",
   "all active: Nav2 takes goals": "全部 active：Nav2 接受目標",

@@ -528,8 +528,6 @@ export function drawLife(passed: number) {
   clock += passed; if (clock > (story === 'start' ? 2 * NODES.length * STEP8 + 3 : CRASH + BEAT + 2 * NODES.length * STEP8 + 3)) clock = story === 'fail' ? 0.3 : 0;
   const c = canvas('lifeDiag'), g = c.g, left = 150, col = (c.w - left - 10) / 3, top = 62, row = (c.h - top - 56) / NODES.length, s = states(clock), crashed = story === 'fail' && clock >= CRASH;
   STATES.forEach((name, j) => { const x = left + col * (j + 0.5); label(g, name, [x + 8, 14], j === 0 ? INACTIVE : STATE_C[j], 'center', col - 24); stateDot(g, [x + 8 - g.measureText(t(name)).width / 2 - 12, 14], j, 5); });
-  ['configure →', 'activate →'].forEach((name, j) => label(g, name, [left + col * (j + 1), 33], QUIET, 'center', col));
-  ['← clean up', '← deactivate'].forEach((name, j) => label(g, name, [left + col * (j + 1), 50], QUIET, 'center', col));
   small(g, 'heartbeat', [left - 4, 50], QUIET, 'right');
   const beat = (clock * 4) % 1 < 0.4;
   NODES.forEach((name, i) => {

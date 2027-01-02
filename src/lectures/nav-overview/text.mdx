@@ -1,5 +1,7 @@
 import Section from '../../components/Section.astro';
 import L from '../../components/L.astro';
+import Svg from '../../components/Svg.astro';
+import { lifecycle } from './states';
 
 <Section step={1} fit>
 
@@ -160,21 +162,16 @@ A node whose process is running is not yet ready to work. So every Nav2 node, th
 - **inactive**: it has read its settings and made what it needs; the Planner Server, for example, has loaded Navfn and built its costmap. It does no work yet, and refuses goals. This is a normal step on the way, not a fault.
 - **active**: it does its work.
 
-A **transition** moves a node between states:
+A **transition** moves a node between states; there are four, **configure**, **activate**, **deactivate** and **cleanup**:
 
-- **configure**: unconfigured → inactive;
-- **activate**: inactive → active;
-- **deactivate**: active → inactive;
-- **cleanup**: inactive → unconfigured.
+<Svg figure={lifecycle()} />
 
-The **Lifecycle Manager** gets a list of nodes from the **launch file**, the script that starts Nav2's processes, and keeps watching them: each active node sends it a **heartbeat** four times a second, over a connection Nav2 calls a **bond**. The figure's two buttons:
+The **Lifecycle Manager** gets a list of nodes from the **launch file**, the script that starts Nav2's processes, and keeps watching them: each active node keeps sending it a **heartbeat** over a connection Nav2 calls a **bond**. The figure's two buttons:
 
 - **Start up**: the manager configures each node in the order of the list, and only then activates each, in the same order. So no node starts working until every node has read its settings. If any transition fails, the manager stops.
 - **A server crashes**: the Planner Server's node, planner_server, stops. After 4 s without its heartbeat, the manager takes all nodes down, not only the one: it deactivates each, then cleans up each, in reverse order of the list.
 
-Nav2 does not start the crashed node again itself; if something starts it within 10 s, such as a launch file set to restart crashed nodes, the manager brings them all back up. That is with each node in its own process; by default Nav2 loads them all into one, and then a crash takes them all down at once.
-
-The default launch file, with a saved map as here, gives one Lifecycle Manager 17 nodes; the figure shows nine. The others handle routes, waypoints, docking, following, and keepout and speed zones. smoother_server, in the figure, smooths paths, though the default tree does not call it. After a crash, every node in the figure is left unconfigured; whether the nodes share a process or not, no active BT Navigator is left to take a goal. So when Nav2 refuses a goal, first check whether all of its nodes are active.
+After a crash, every node is left unconfigured, and no active BT Navigator is left to take a goal. So when Nav2 refuses a goal, first check whether all of its nodes are active.
 
 </Section>
 

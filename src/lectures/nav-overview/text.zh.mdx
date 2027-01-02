@@ -1,5 +1,7 @@
 import Section from '../../components/Section.astro';
 import L from '../../components/L.astro';
+import Svg from '../../components/Svg.astro';
+import { lifecycle } from './states';
 
 <Section step={1} fit>
 
@@ -160,21 +162,16 @@ node 的**行程** (process) 在執行，不代表已準備好工作。所以每
 - **inactive**：已讀取設定並建好所需元件，例如 Planner Server 已載入 Navfn、建好 costmap；還不工作，也拒絕 goal。inactive 是正常的中間階段，不是故障。
 - **active**：執行工作。
 
-**transition** 有四種：
+**transition** 讓 node 換到另一個狀態，共有 **configure**、**activate**、**deactivate**、**cleanup** 四種：
 
-- **configure**：unconfigured → inactive；
-- **activate**：inactive → active；
-- **deactivate**：active → inactive；
-- **cleanup**：inactive → unconfigured。
+<Svg figure={lifecycle('zh')} />
 
-**Lifecycle Manager** 從 **launch file**，即啟動 Nav2 各行程的腳本，取得 node 清單，並持續監看：每個 active 的 node 透過名為 **bond** 的連線，每秒送四次**心跳訊號** (heartbeat) 給 Lifecycle Manager。圖的兩個按鈕：
+**Lifecycle Manager** 從 **launch file**，即啟動 Nav2 各行程的腳本，取得 node 清單，並持續監看：每個 active 的 node 透過名為 **bond** 的連線，持續送**心跳訊號** (heartbeat) 給 Lifecycle Manager。圖的兩個按鈕：
 
 - **啟動**：Lifecycle Manager 依清單順序逐一 configure，全部完成後才依同樣順序逐一 activate，所以所有 node 讀完設定前，沒有 node 開始工作。任一 transition 失敗，Lifecycle Manager 就停止。
 - **一個 server 當機**：Planner Server 的 node planner_server 停止運作。4 s 收不到心跳訊號後，Lifecycle Manager 關閉所有 node，不只當機的 node：依清單反向順序，先逐一 deactivate，再逐一 cleanup。
 
-Nav2 不會重啟當機的 node；若有其他程式在 10 s 內重啟，例如設定成會重啟當機 node 的 launch file，Lifecycle Manager 就讓所有 node 重新上線。以上是每個 node 各有一個行程的情況；Nav2 預設把所有 node 載入同一個行程，一個 node 當機，所有 node 同時關閉。
-
-本講用預設 launch file 並載入存下的地圖，一個 Lifecycle Manager 管理 17 個 node，圖中畫了九個；其他 node 負責路線、路徑點、停靠、跟隨，以及禁止進入區與限速區。圖中的 smoother_server 負責平滑路徑，但預設的樹不呼叫 smoother_server。當機後每個 node 都留在 unconfigured；不論是否在同一個行程，都沒有 active 的 BT Navigator 接收 goal。所以 Nav2 拒絕目標時，先檢查所有 node 是否都在 active。
+當機後每個 node 都留在 unconfigured，沒有 active 的 BT Navigator 接收 goal。所以 Nav2 拒絕目標時，先檢查所有 node 是否都在 active。
 
 </Section>
 
