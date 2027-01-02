@@ -1,8 +1,3 @@
 /* figures of the MPC lecture */
-.panel h4{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--mute)}
-canvas.lane{display:block;width:100%;height:230px}
-#lateBack{max-height:300px}
-#costFig{min-height:280px}
-.legend b{color:var(--c);font-size:22px;line-height:0;margin-right:6px}
 .panel h3 small{font-weight:400;color:var(--mute)}
-#allTop{max-height:400px}
+#costFig{display:block;width:100%;aspect-ratio:1.05;max-height:calc(100vh - 260px)}

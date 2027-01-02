@@ -4,64 +4,48 @@ import { t, type Lang } from '../../lib/i18n';
 import '../../styles/figures.css';
 import './zh';
 import './mpc.css';
-import { BODY, FOOT, OTHER, PUSH } from './colors';
+import { BODY, FOOT, OTHER, OUTSIDE, PUSH } from './colors';
 interface Props { lang?: Lang }
 const { lang = 'en' } = Astro.props;
 const key = (text: string, color: string, dash = false) => ({ text: t(text, lang), color, dash });
-const TOP = [key('body c', BODY), key('ZMP p', PUSH), key('foot on the ground', FOOT)];
+const KEY = [key('body c', BODY), key('ZMP p, one bar per 20 ms', PUSH), key('foot on the ground', FOOT)];
 ---
 <div class="panel" id="goalPanel">
-  <h3>{t('Same footsteps: LQR falls within half a second, MPC keeps walking', lang)}<br /><small>{t('Seen from above, at a quarter of the real speed; click to pause.', lang)}</small><br />{TOP.map(k => <span class="legend" style={`--c:${k.color}`}><i></i>{k.text}</span>)}</h3>
-  <h4>{t('LQR: brings the body to rest above the foot that carries it now', lang)}</h4>
-  <canvas class="fill" id="goalLqr" role="img" aria-label={t('From above: under LQR the body falls sideways', lang)}></canvas>
-  <h4>{t('MPC: knows the footsteps of the next 0.5 s', lang)}</h4>
-  <canvas class="fill" id="goalMpc" role="img" aria-label={t('From above: under MPC the body sways between the feet and walks on', lang)}></canvas>
-  <div class="now"><p>{t('LQR falls sideways at 0.50 s. MPC keeps walking.', lang)}</p></div>
+  <h3>{t('Same footsteps: under LQR the body stops between the feet and falls left after the right foot takes over; under MPC it swings between the feet', lang)}<br /><small>{t('At a quarter of the real speed; click to pause.', lang)}</small><br />{KEY.map(k => <span class={k.dash ? 'legend dash' : 'legend'} style={`--c:${k.color}`}><i></i>{k.text}</span>)}<span class="legend" style="--c:#5a5a5a"><i></i>{t('foot in the air', lang)}</span></h3>
+  <canvas class="fill" id="goalFig" role="img" aria-label={t('LQR and MPC side by side: under LQR the body stops between the feet and falls at 0.5 s; under MPC it swings between the two feet', lang)}></canvas>
 </div>
 <div class="panel" id="latePanel" hidden>
-  <h3>{t('LQR seen from behind, at a quarter of the real speed; click to pause', lang)}</h3>
-  <canvas class="fill" id="lateBack" role="img" aria-label={t('From behind: the body on top of the ZMP, with an arrow for its acceleration', lang)}></canvas>
-  <h3>{t('Side to side, against time. Green: a foot on the ground (upper band left foot, lower band right foot).', lang)}</h3>
-  <canvas id="lateLane" class="lane" role="img" aria-label={t('The side-to-side position of the body and of the ZMP under LQR', lang)}></canvas>
-  <div class="now"><p>{t('When the right foot takes over, the body is still left of it, and falls further left.', lang)}</p></div>
+  <h3>{t('When the right foot takes over, the body under LQR is at rest; under MPC it is already moving right', lang)}<br /><small>{t('The figure stops for a second when the left foot carries alone, when it lifts, and at the fall. Click to pause.', lang)}</small><br />{KEY.map(k => <span class={k.dash ? 'legend dash' : 'legend'} style={`--c:${k.color}`}><i></i>{k.text}</span>)}<span class="legend" style="--c:#5a5a5a"><i></i>{t('foot in the air', lang)}</span><span class="legend" style={`--c:${OUTSIDE}`}><i></i>{t('p that LQR asks for, outside the feet', lang)}</span><span class="legend dash" style={`--c:${OTHER}`}><i></i>{t('c under MPC', lang)}</span></h3>
+  <canvas class="fill" id="lateFig" role="img" aria-label={t('From behind and over time: under LQR the body stops between the feet, the right foot takes over, and the body falls left', lang)}></canvas>
 </div>
 <div class="panel" id="predictPanel" hidden>
-  <h3>{t('A plan of two ZMPs, and the body path the model predicts for it', lang)}<br /><span class="legend" style={`--c:${BODY}`}><i></i>{t('body c', lang)}</span><span class="legend" style={`--c:${PUSH}`}><i></i>{t('ZMP p', lang)}</span><span class="legend" style={`--c:${FOOT}`}><i></i>{t('foot on the ground', lang)}</span></h3>
-  <canvas class="fill" id="predictLane" role="img" aria-label={t('Side-to-side position against time: the path before now, and the path predicted for the chosen ZMPs', lang)}></canvas>
-  <Slider id="pRight" label={t('ZMP while the right foot carries', lang)} min={-14} max={2} step={0.5} value={-8} />
-  <Slider id="pLeft" label={t('ZMP while the left foot carries', lang)} min={-2} max={14} step={0.5} value={8} />
+  <h3>{t('A plan of two ZMPs, and the body path the model predicts for it', lang)}<br />{KEY.map(k => <span class={k.dash ? 'legend dash' : 'legend'} style={`--c:${k.color}`}><i></i>{k.text}</span>)}</h3>
+  <canvas class="fill" id="predictFig" role="img" aria-label={t('Side-to-side position, time running up: the path before now, and the path predicted for the chosen ZMPs', lang)}></canvas>
+  <Slider id="pRight" label={t('ZMP while the right foot carries', lang)} min={-2} max={14} step={0.5} value={8} />
+  <Slider id="pLeft" label={t('ZMP while the left foot carries', lang)} min={-14} max={2} step={0.5} value={-8} />
   <div class="now"><p id="planNow" aria-live="polite"></p><div class="choice"><button id="planOwn">{t('My plan', lang)}</button><button id="planBest">{t('MPC plan', lang)}</button></div></div>
 </div>
 <div class="panel" id="costPanel" hidden>
-  <h3>{t('The lowest cost lies outside the square of plans on the feet', lang)}<br /><small>{t('Each point is a plan of two ZMPs; plans on one grey ring cost the same, and the cost rises outward.', lang)}</small></h3>
-  <canvas class="fill" id="costFig" role="img" aria-label={t('Rings of equal cost around the lowest point, which lies outside the square of plans on the feet', lang)}></canvas>
-  <div class="now"><p>{t('Without constraints, the lowest cost puts both ZMPs between the feet, where nothing touches the ground.', lang)}</p></div>
+  <h3>{t('The lowest cost lies outside the square of plans on the feet', lang)}<br /><small>{t('Each point is a plan of two ZMPs. Seen from above, the cost is a bowl: darker is lower, and plans on one ring cost the same. The dashed ring touches the square.', lang)}</small></h3>
+  <canvas id="costFig" role="img" aria-label={t('Rings of equal cost around the lowest point, which lies outside the square of plans on the feet; the lowest cost on the square is on its edge', lang)}></canvas>
+  <div class="now"><p>{t('Without constraints, the lowest cost puts the second ZMP between the feet, where nothing touches the ground.', lang)}</p></div>
 </div>
 <div class="panel" id="limitPanel" hidden>
-  <h3>{t('Clipping moves only the first ZMP; constraints shape the whole plan', lang)}<br /><small>{t('The plan made when the right foot has just landed', lang)}</small></h3>
-  <canvas class="fill" id="limitPlan" role="img" aria-label={t('The ZMPs of the plan against time, with the parts outside the feet in orange', lang)}></canvas>
-  <h3>{t('The whole walk with this kind of plan', lang)}</h3>
-  <canvas id="limitRun" class="lane" role="img" aria-label={t('The side-to-side position of the body over the whole walk', lang)}></canvas>
-  <div class="now"><p id="limitNow" aria-live="polite"></p><div class="choice"><button id="noLimits">{t('Clip afterwards', lang)}</button><button id="withLimits">{t('Constraints in the plan', lang)}</button></div></div>
+  <h3>{t('Clipping moves only the first ZMP; constraints shape the whole plan', lang)}<br /><small>{t('Top: the plan made when the right foot has just landed. Bottom: the whole walk with this kind of plan.', lang)}</small><br />{KEY.map(k => <span class={k.dash ? 'legend dash' : 'legend'} style={`--c:${k.color}`}><i></i>{k.text}</span>)}<span class="legend" style={`--c:${OUTSIDE}`}><i></i>{t('p outside the feet', lang)}</span><span class="legend dash" style={`--c:${BODY}`}><i></i>{t('predicted c', lang)}</span></h3>
+  <canvas class="fill" id="limitFig" role="img" aria-label={t('Side by side: the clipped plan puts later ZMPs between the feet and the robot falls; the constrained plan keeps every ZMP on the feet and the robot walks', lang)}></canvas>
 </div>
 <div class="panel" id="replanPanel" hidden>
-  <h3>{t('A shove at 0.5 s: the old plan no longer fits, a new one does', lang)}<br /><small>{t('At a quarter of the real speed; click to pause. The faint line is the whole walk.', lang)}</small></h3>
-  <h4>{t('Follow the first plan', lang)}</h4>
-  <canvas class="fill" id="followLane" role="img" aria-label={t('After the shove, the body leaves the plan made at the start and falls', lang)}></canvas>
-  <h4>{t('Plan again every 20 ms', lang)}</h4>
-  <canvas class="fill" id="replanLane" role="img" aria-label={t('After the shove, a new plan starts from where the body is, and it walks on', lang)}></canvas>
-  <div class="now"><p>{t('The first plan was made before the shove. A new plan every 20 ms starts from the body as it is.', lang)}</p></div>
+  <h3>{t('A shove at 0.5 s: the old plan no longer starts at the body, a new one does', lang)}<br /><small>{t('At a quarter of the real speed; click to pause.', lang)}</small><br />{KEY.map(k => <span class={k.dash ? 'legend dash' : 'legend'} style={`--c:${k.color}`}><i></i>{k.text}</span>)}<span class="legend dash" style={`--c:${BODY}`}><i></i>{t('planned c', lang)}</span></h3>
+  <canvas class="fill" id="replanFig" role="img" aria-label={t('Side by side after a shove: the body leaves the plan made at the start and falls; a new plan every 20 ms starts from the body and it walks on', lang)}></canvas>
 </div>
 <div class="panel" id="aheadPanel" hidden>
-  <h3>{t('The horizon must show the next foot in time', lang)}<br /><small>{t('Side to side, against time, at a quarter of the real speed; click to pause. The light band is the horizon.', lang)}</small><br /><span class="legend" style={`--c:${BODY}`}><i></i>{t('body c', lang)}</span><span class="legend" style={`--c:${PUSH}`}><i></i>{t('ZMP p', lang)}</span><span class="legend" style={`--c:${FOOT}`}><i></i>{t('foot on the ground', lang)}</span></h3>
-  <canvas class="fill" id="aheadLane" role="img" aria-label={t('The side-to-side position under MPC, and the stretch of time that the plan sees', lang)}></canvas>
-  <div class="now"><p id="aheadNow" aria-live="polite"></p><div class="choice"><button id="ahead8">0.16 s</button><button id="ahead9">0.18 s</button><button id="ahead25">0.50 s</button></div></div>
+  <h3>{t('0.16 s falls, 0.18 s walks: one step more, and the plan sees the next foot when the old foot lifts', lang)}<br /><small>{t('The light band is what the plan sees. Each time a foot lifts, the figure stops for a second. Click to pause.', lang)}</small><br />{KEY.map(k => <span class={k.dash ? 'legend dash' : 'legend'} style={`--c:${k.color}`}><i></i>{k.text}</span>)}<span class="legend dash" style={`--c:${BODY}`}><i></i>{t('planned c', lang)}</span><span class="legend dash" style={`--c:${FOOT}`}><i></i>{t('foot beyond the horizon', lang)}</span></h3>
+  <canvas class="fill" id="aheadFig" role="img" aria-label={t('Two horizons side by side: with 0.16 s the plan does not see the next foot when the old one lifts and the robot falls; with 0.18 s it does and the robot walks', lang)}></canvas>
 </div>
 <div class="panel" id="allPanel" hidden>
-  <h3>{t('MPC walking, at a quarter of the real speed, with its plan', lang)}<br /><small>{t('The big blue dot is the ZMP in use; the small ones are the rest of the plan.', lang)}</small><br />{TOP.map(k => <span class="legend" style={`--c:${k.color}`}><i></i>{k.text}</span>)}<span class="legend dash" style={`--c:${BODY}`}><i></i>{t('planned c', lang)}</span><span class="legend" style={`--c:${PUSH}`}><b>•</b>{t('planned p', lang)}</span><span class="legend dash" style={`--c:${OTHER}`}><i></i>{t('plan before the shove', lang)}</span></h3>
-  <canvas class="fill" id="allTop" role="img" aria-label={t('From above: MPC walks, with the path it plans for the body and the ZMPs it plans', lang)}></canvas>
-  <Slider id="strength" label={t('Shove', lang)} min={2} max={40} value={6} />
-  <div class="now"><p id="allNow" aria-live="polite"></p><button id="pushIt">{t('Shove to the left', lang)}</button></div>
+  <h3>{t('MPC walking, with its plan above the line now', lang)}<br /><small>{t('At a quarter of the real speed; click to pause.', lang)}</small><br />{KEY.map(k => <span class={k.dash ? 'legend dash' : 'legend'} style={`--c:${k.color}`}><i></i>{k.text}</span>)}<span class="legend dash" style={`--c:${BODY}`}><i></i>{t('planned c', lang)}</span><span class="legend dash" style={`--c:${OTHER}`}><i></i>{t('plan before the shove', lang)}</span><span class="legend" style="--c:rgba(118,185,0,.4)"><i></i>{t('foot not yet down', lang)}</span></h3>
+  <canvas class="fill" id="allFig" role="img" aria-label={t('MPC walking, time running up: the path so far, and above the line now the plan for the body and its ZMPs', lang)}></canvas>
+  <div class="now"><p id="allNow" aria-live="polite"></p><div class="choice"><button id="shove6">{t('Shove left 6 cm/s', lang)}</button><button id="shove12">{t('Shove left 12 cm/s', lang)}</button><button id="shove30">{t('Shove left 30 cm/s', lang)}</button></div></div>
 </div>
 <script>
   import './stage';
