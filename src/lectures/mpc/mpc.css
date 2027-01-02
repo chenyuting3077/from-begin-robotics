@@ -1,13 +1,8 @@
 /* figures of the MPC lecture */
-#planTorque{display:block;width:100%;height:150px}
-#replanTilt,#aheadMove,#afterMove,#softMove{display:block;width:100%;height:200px}
-#last .slider{border:0;margin:0;padding:0;font-size:15px}
-#goal .now,#last .now{min-height:44px;flex-wrap:wrap;gap:10px 16px}
-#goal .now p,#last .now p{flex:0 0 100%;margin:0}
-#last .now .slider{flex:1}
-#rowEquation{margin:14px 0 0;font-size:18px;line-height:1.4;min-height:26px}
-#matrixPanel b{font-weight:600}
-#matrixPanel b.u{color:var(--g)}
-#matrixPanel sub{font-size:.65em;line-height:0}
-#matrixPanel .matrix{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-weight:700}
-#matrixFig .matrix{font-size:15px}
+.panel h4{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--mute)}
+canvas.lane{display:block;width:100%;height:230px}
+#lateBack{max-height:300px}
+#costFig{min-height:280px}
+.legend b{color:var(--c);font-size:22px;line-height:0;margin-right:6px}
+.panel h3 small{font-weight:400;color:var(--mute)}
+#allTop{max-height:400px}

@@ -1,168 +1,206 @@
-import Section from '../../components/Section.astro';
 import L from '../../components/L.astro';
+import Section from '../../components/Section.astro';
 
 <Section step={1}>
 
 ## 1. The goal
 
-The robot stands on a small table. Press **Push**. The controller is LQR from <L to="lqr" />.
+<L to="walking" cap /> planned a walk: when each foot carries the robot, where it lands, and how the body must move. That plan only works if the walk starts exactly right. Any error grows from step to step, so the robot must measure its body and correct it all the time, with feedback. The first choice is the LQR of <L to="lqr" />, but this section shows that it is not enough here.
 
-It does not fall over. But to stay upright, it rolls forward, and off the table.
+In this lecture the controller chooses the **zero moment point** (ZMP) $p$ of <L to="walking" />, the point where the ground pushes, and leaves to <L to="walk-with-mpc" /> how the legs make the ground push there. $p$ must stay inside the **support polygon** of <L to="walking" />: under the foot on the ground, or between the feet while both are down.
 
-LQR turns the state into a torque, $u = -Kx$. Nothing in that rule says where the table ends.
+The figure gives two controllers the footsteps of <L to="walking" />, but not the body motion planned there. Every 20 ms each one chooses $p$.
 
-Now press **MPC**, and push again. This controller knows about the table, and stops in time. The orange lines are the limit that it plans with.
+- **LQR** tries to bring the body to rest above the foot that carries it now. Its gain $K$ is computed once; it does not know where the next foot lands, and it does not know that $p$ has limits. It falls sideways within half a second.
+- **Model predictive control** (MPC) knows the footsteps of the next 0.5 s and the limits of $p$, and solves a new problem every 20 ms. It keeps walking.
 
-MPC is **model predictive control**. It repeats three steps, 50 times a second:
+Every 20 ms MPC does four things:
 
-1. Use the model to **predict** where the robot will go.
-2. Find the **best plan** that stays inside the limits.
-3. Do only the **first step** of that plan.
+1. Measure the body.
+2. With the linear inverted pendulum, predict where a list of 25 future ZMPs, one every 20 ms, takes the body (section 3).
+3. Find the list with the lowest cost that keeps every ZMP inside the support polygon; the cost prices how far the body strays from above the feet (sections 4 and 5).
+4. Use only the first ZMP of that list, then start again: the body never follows a prediction exactly, and 20 ms later a new measurement is there (section 6).
+
+In the figure, the faint line is the path of the body so far. Section 2 shows why LQR falls, section 7 how far MPC must look ahead, and section 8 shoves the walking robot.
+
+LQR does walk if it is given the body motion that <L to="walking" /> planned: then the look-ahead is in that plan. MPC does the look-ahead itself, from the footsteps alone.
 
 </Section>
 
 <Section step={2}>
 
-## 2. A plan is a list of torques
+## 2. LQR only sees the foot it stands on
 
-We go back to the cart-pole of <L to="lqr" />: the wheels are the cart, the body is the pole. Its model gives the state one step later:
+Side to side, the body moves as the linear inverted pendulum of <L to="walking" />:
 
 $$
-x_{i+1} = A_d\, x_i + B_d\, u_i
+\ddot{c} = \omega^2 (c - p)
 $$
 
-- $x_i$: the state after $i$ steps, that is position, tilt, and their speeds
-- $u_i$: the wheel torque during step $i$
+- $c$: where the body is, side to side, positive to the left; $\ddot{c}$ is its acceleration
+- $p$: the ZMP, side to side
+- $\omega = \sqrt{g/h} = 7.0\ \text{s}^{-1}$, with the body $h = 0.2$ m high
 
-One step, $\Delta t$, is 0.02 s. Use the model again and again, and it tells the future. So if you choose the torques, you know where the robot ends up, before it moves. The course calls this list of torques an **input sequence**.
+The body accelerates away from $p$. Forward and backward, the same equation holds. The two directions are independent, except that both coordinates of $p$ must lie in the same support polygon. We say the body has **fallen** when $|c - p|$ is larger than $h \tan 30° = 11.5$ cm, which is when the line from $p$ to the body leans more than 30°.
 
-### Try it
+The LQR here is the one of <L to="lqr" />, computed for this model: the state is $x = \begin{bmatrix} c & \dot{c} \end{bmatrix}^T$, and the input is $p$ instead of a torque. Its target is the foot that carries the robot now: with $\bar{p}$ under that foot and $r = \begin{bmatrix} \bar{p} & 0 \end{bmatrix}^T$, the body at rest above it,
 
-The robot leans 8° forward, and the table ends 8 cm from the middle. Choose two torques. At the end, the robot must be on the table, and closer to upright.
+$$
+p = \bar{p} - K\,(x - r)
+$$
 
-It is hard to find a pair that works. Then press **Best plan**: the computer chooses all 20 torques. The next section says how.
+While both feet are down, $\bar{p}$ moves from the old foot to the new one. If the $p$ it asks for is outside the support polygon, it is moved to the nearest point inside, which is called **clipping**.
 
-<details>
-<summary>How the course writes a prediction</summary>
+The lower figure follows the body side to side; the green bands are the feet, the upper one the left foot. For the first 0.2 s both feet are down, so $p$ can be right of the body, and the body starts moving left. Then the left foot carries alone, and LQR wants the body above it. To move the body further left, $p$ must be right of the body, which is outside the foot (orange), so $p$ is clipped to the inner edge of the foot. That edge is still left of the body, so the body is pushed right: it slows down and stops between the feet.
 
-The course writes $x_{k+i|k}$: the state at step $k+i$, predicted at step $k$. Here we just write $x_i$, and count from now.
+Then the right foot takes over, and $p$ can only be under it. The body is still left of it, and at rest. To move it right, $p$ would have to be left of it, under the left foot, which is now in the air. So the body accelerates further left and falls. In the upper figure, the arrow $\ddot{c}$ first points right, while the body slows down, and turns left when the right foot takes over. While both feet are down, for 34 ms, LQR asks for $p$ far to the left, but that is too short to start the body moving.
 
-</details>
+The grey dashed line is the body under MPC. MPC keeps $p$ on the left foot, left of the body, so the body is already moving toward the right foot when that foot takes over. At the new $p$ the ground pushes against that motion: it slows the body down, turns it around near the middle, and sends it back toward the left foot, which lands next. To have that speed in time, the body must start moving while the left foot still carries, when LQR is still pulling it left. So the controller must know where the next foot will be.
 
 </Section>
 
 <Section step={3}>
 
-## 3. The best plan inside the limits
+## 3. Predict with the model
 
-Many plans stay inside the limits: on the table, and within what the motors can do. The **best plan** is the one of them with the lowest cost. The usual name is the **optimal** input sequence.
-
-The cost is the one of LQR, with the same prices $Q$ and $R$, but only for the next $N$ steps:
+Knowing where the next foot lands tells the controller where $p$ may be later. To know where such a $p$ takes the body, it needs the model. <L to="walking" cap /> solved the model exactly for a $p$ held in place for a time $\Delta t$, as a zero-order hold does in <L to="lqr" />. After $\Delta t$, the position $c^+$ and the speed $\dot{c}^+$ are
 
 $$
-J = \sum_{i=0}^{N-1} \left( x_i^T Q\, x_i + u_i^T R\, u_i \right) + x_N^T P_f\, x_N
+\begin{aligned}
+c^+ &= p + \cosh(\omega\Delta t)\,(c - p) + \frac{\sinh(\omega\Delta t)}{\omega}\,\dot{c} \\
+\dot{c}^+ &= \omega\sinh(\omega\Delta t)\,(c - p) + \cosh(\omega\Delta t)\,\dot{c}
+\end{aligned}
 $$
 
-The last term is the price of the state where the plan ends. Section 7 is about it.
-
-New are the limits, or **bounds**:
+$\cosh$ and $\sinh$ are the hyperbolic cosine and sine, $\tfrac12(e^u + e^{-u})$ and $\tfrac12(e^u - e^{-u})$. Write $C = \cosh(\omega\Delta t)$ and $S = \sinh(\omega\Delta t)$, multiply out, $c^+ = p + C\,c - C\,p + \tfrac{S}{\omega}\,\dot{c}$, and collect the terms in $c$, $\dot{c}$ and $p$:
 
 $$
--u_\text{max} \le u_i \le u_\text{max}, \qquad -x_\text{max} \le x_i \le x_\text{max}
+\begin{aligned}
+c^+ &= C\,c + \frac{S}{\omega}\,\dot{c} + (1 - C)\,p \\
+\dot{c}^+ &= \omega S\,c + C\,\dot{c} - \omega S\,p
+\end{aligned}
 $$
 
-$u_\text{max}$ is the most that the motors give. $x_\text{max}$ has one limit for each state. Here, only the position has one: the edge of the table.
+With the state $x = \begin{bmatrix} c & \dot{c} \end{bmatrix}^T$ and $\Delta t = 0.02$ s, the 20 ms between two choices of $p$, one step is
 
-### Why not just clip the torque?
+$$
+x_{i+1} = A x_i + B p_i, \qquad
+A = \begin{bmatrix} C & S/\omega \\ \omega S & C \end{bmatrix}, \qquad
+B = \begin{bmatrix} 1 - C \\ -\omega S \end{bmatrix}
+$$
 
-The figure has a plan of only two torques, so every plan is a point. The white point has the lowest cost, but the motors cannot do it. They only reach the green square.
+With $\omega\Delta t = 0.14$, $C = 1.010$ and $S = 0.141$. Both numbers of $B$ are negative: moving $p$ left pushes the body right.
 
-With a limit of 1 Nm, only the first torque is too large:
+This is the form of the discrete model of <L to="lqr" />, $x_{k+1} = A_d x_k + B_d u_k$. There, $A_d$ and $B_d$ were approximate: the model was linearized, and each step was integrated with RK4. Here they are exact: the pendulum is already linear, and the formula above is its exact solution while $p$ stays in place.
 
-- **Clipping** lowers the first torque to 1 Nm, and leaves the second one as it was. The point moves straight to the left.
-- **Best plan** also chooses the second torque again. The first push is now too weak, so the second one has to be stronger. The point moves up.
+$i$ counts the steps of 20 ms from now, inside the prediction; $x_0$ is the state measured now. The model gives $x_1$ from $x_0$ and $p_0$, then $x_2$ from $x_1$ and $p_1$, and so on. So a list of ZMPs $p_0, \dots, p_{N-1}$ fixes the states $x_1, \dots, x_N$ before any of these ZMPs is used. Such a list is a **plan** (an input sequence), and $N$ is the number of steps it looks ahead. This lecture uses $N = 25$, 0.5 s.
 
-The rings show the cost: the green ring is inside the orange one, so the best plan costs less. Drag **Torque limit** to move the square.
+### Try it
 
-A quadratic cost with limits like these is a **quadratic program** (QP). Inside the limits, it has only one lowest point, and a computer finds it in milliseconds. That point is the best plan.
+The right foot has just landed; the grey line is the walk so far, under MPC, and $x_0$ is where it is now. The figure has a plan of only two numbers: the first is used while the right foot is on the ground, the second after it lifts, 0.2 s from now, while the left foot carries. Each dot is the position $c$ of a state $x_i$ that the model predicts, 20 ms apart. Find two ZMPs on the feet that keep the body between the middles of the two feet while each foot carries.
 
-From here on, "the plan" always means the best plan.
+The start, with each ZMP in the middle of its foot, is what LQR aims at, and it fails. ZMPs near the inner edges let the body drift toward the next foot, and the model shows it before any ZMP is used.
 
-<details>
-<summary>Is clipping really that bad?</summary>
-
-Often not. The course compares MPC with **clipped LQR**. LQR measures again at every step, so it corrects itself. With only a torque limit of 0.5 Nm, starting from 4° to 8°, the robot moved almost the same with both methods in our test.
-
-A limit on the **position** is different. No torque is too large there, so there is nothing to clip. The controller has to brake before it reaches the edge, and for that it must look ahead.
-
-</details>
+Then press **MPC plan**: MPC chooses 20 ZMPs for the same 0.4 s, one every 20 ms. The next two sections say how.
 
 </Section>
 
 <Section step={4}>
 
-## 4. Write it for a solver
+## 4. The cost of a plan
 
-The program that finds the best plan is a QP **solver**. It knows nothing about robots. It only solves this:
+Many plans are possible. As in <L to="lqr" />, a **cost** scores each one, the lower the better. It prices the steps of the plan, and the state at its end stands for everything after:
 
 $$
 \begin{aligned}
-& \min_z \;\; \tfrac{1}{2} z^T H z + f^T z \\
-& \text{subject to} \;\; \text{lower} \le G z \le \text{upper}
+J = &\sum_{i=1}^{N-1} (x_i - r_i)^T Q\, (x_i - r_i) \\
+&+ \sum_{i=0}^{N-1} R\, (p_i - \bar{p}_i)^2 \\
+&+ (x_N - r_N)^T P\, (x_N - r_N)
 \end{aligned}
 $$
 
-So we translate. All unknowns go into one column $z$, first the states, then the torques:
+The states start at $i = 1$: $x_0$ is measured, and no plan can change it.
+
+- $\bar{p}_i$: where the plan of <L to="walking" /> puts the ZMP at step $i$, side to side: on the foot that carries, and moving evenly to the next foot while both are down
+- $r_i = \begin{bmatrix} \bar{p}_i & 0 \end{bmatrix}^T$: the body above that point, at rest
+- $Q = \begin{bmatrix} 20 & 0 \\ 0 & 1 \end{bmatrix}$ and $R = 0.1$: the weights, chosen by hand as in <L to="lqr" />. With $c$ in m and $\dot{c}$ in m/s, $Q$ is in m⁻² and s²/m², and $R$ in m⁻². A position error costs 20 times as much as a speed error of the same size.
+- $P$: the cost-to-go of <L to="lqr" />, from the Riccati equation with this lecture's $A$, $B$, $Q$ and $R$
+
+$R$ keeps each ZMP near the plan of <L to="walking" />; it also makes the cost a bowl, below.
+
+In the cost, the targets $\bar{p}_i$ and $r_i$ are the only place where the next footsteps enter. The target of LQR is the foot of now; the plan's targets move to the next foot when it takes over.
+
+The last term, the **terminal cost**, prices the state where the plan ends. $P$ is the cost of reaching the target at rest, and the target $r_N$ is such a rest point: $A\, r_N + B\, \bar{p}_N = r_N$, as you can check with the $A$ and $B$ above. So the error $x - r_N$ moves as the state did in <L to="lqr" />, and $(x_N - r_N)^T P\, (x_N - r_N)$ is the cost of all the steps after the plan, if LQR took over there with the target of the last step. LQR falls in section 2 because its target changes feet; here $P$ only prices the end of the plan, and does not control the robot.
+
+### The cost is a bowl
+
+Every state is a term in $x_0$ plus terms in the ZMPs. Put $x_1$ into the model to get $x_2$:
 
 $$
-z = \begin{bmatrix} x_0 \\ \vdots \\ x_N \\ u_0 \\ \vdots \\ u_{N-1} \end{bmatrix}
+\begin{aligned}
+x_1 &= A x_0 + B p_0 \\
+x_2 &= A x_1 + B p_1 = A^2 x_0 + A B\, p_0 + B\, p_1 \\
+x_i &= A^i x_0 + \sum_{j=0}^{i-1} A^{i-1-j} B\, p_j
+\end{aligned}
 $$
 
-- $H$ and $f$ hold the cost.
-- $G$ has one row for each condition. **lower** and **upper** are the lowest and the highest value that the row may have.
+For $i = 2$, $j = 0$ gives $A B\, p_0$ and $j = 1$ gives $A^0 B\, p_1 = B\, p_1$. A ZMP only changes later states: $p_j$ appears in $x_i$ only for $i > j$. So every bracket in $J$ is a fixed vector, from $x_0$ and the targets, plus a sum of fixed vectors times ZMPs, and $J$ multiplies such brackets by themselves. The result is quadratic in the ZMPs: its highest terms are products of two ZMPs, such as $p_0^2$ or $p_0 p_1$.
 
-Every 0.02 s, the controller gives these to the solver. The solver gives back one $z$, and the torques in it are the best plan.
+A quadratic can also be a saddle. This one is not: the state terms are never negative, and since $R > 0$, every ZMP has its own square $R\,p_i^2$, so $J$ grows in every direction. It is a bowl with one lowest point, where the slope of $J$ in every ZMP is zero, and that point can be computed directly (see the details below).
 
-### What G is for
+The figure takes the two-number plan of section 3, so each plan is a point; $J$ still adds up every 20 ms step. Think of $J$ as a height above that plane: seen from above, the plans with the same cost lie on one ring, and the rings close in around the lowest point. The rings are long and thin, because the two ZMPs can make up for each other: a bit more of one and a bit less of the other moves the body almost the same way.
 
-The cost alone is not enough. The cheapest $z$ is all zeros: no tilt, and no torque. But the robot does lean, so that plan is not real.
-
-$G$ tells the solver which plans are real and allowed. The figure shows it: the unknowns of $z$ are on top, and every row is one condition. To read it, multiply each block by the unknown above it, and add them up.
-
-Drag **Row**. The figure writes out the condition of that row. There are three kinds:
-
-- **Start**: the plan begins where the robot is now.
-- **Motion**: each step must follow the model.
-- **Limits**: each unknown stays inside its limits. There is one row for each unknown.
-
-Start and Motion are equations, so there lower and upper are the same number.
-
-Most blocks are empty, because each step only touches the next one. Solvers use this to be fast.
+The lowest point puts both ZMPs between the feet, where nothing touches the ground (the green square holds the plans with both ZMPs on the feet). To keep the body above each foot, $p$ must sometimes be on the far side of the body, as in section 2, which is toward the middle. $Q$ wants the body above the foot and $R$ wants $p$ on it, and with 20 against 0.1, $Q$ wins: $p$ goes past the inner edge. So the lowest point alone is not enough; section 5 adds the support polygon.
 
 <details>
-<summary>The cost matrix</summary>
+<summary>The cost in matrices</summary>
 
-Each state and each torque has its own price, so $H$ only has blocks on its diagonal:
+Stack the states and the ZMPs in columns: $X = \begin{bmatrix} x_1^T & \cdots & x_N^T \end{bmatrix}^T$, with $2N$ numbers, and $U = \begin{bmatrix} p_0 & \cdots & p_{N-1} \end{bmatrix}^T$, with $N$. The sum above for every $x_i$ is
 
 $$
-H = 2 \begin{bmatrix} Q & & & & & \\ & \ddots & & & & \\ & & P_f & & & \\ & & & R & & \\ & & & & \ddots & \\ & & & & & R \end{bmatrix}
+X = F x_0 + L U
 $$
 
-The 2 cancels the $\tfrac{1}{2}$ of the solver. $f$ is zero, because the goal is the state zero. With another goal $r$, the price $(x - r)^T Q\, (x - r)$ adds $-2Qr$ to $f$.
+$F$ stacks $A, A^2, \dots, A^N$ in one column, so it has $2N$ rows and 2 columns. $L$ has $2N$ rows and $N$ columns: block row $i$, for $x_i$ from 1 to $N$, holds $A^{i-1-j}B$ in column $j$, for $p_j$ from 0 to $N-1$, when $j < i$, and zeros elsewhere. For $N = 3$:
 
-</details>
+$$
+L = \begin{bmatrix} B & 0 & 0 \\ AB & B & 0 \\ A^2 B & AB & B \end{bmatrix}
+$$
 
-<details>
-<summary>How many numbers</summary>
+With $\bar{Q}$ the block diagonal of $Q, \dots, Q, P$, $\bar{R} = R\,I$, $X_r = \begin{bmatrix} r_1^T & \cdots & r_N^T \end{bmatrix}^T$ and $U_r = \begin{bmatrix} \bar{p}_0 & \cdots & \bar{p}_{N-1} \end{bmatrix}^T$:
 
-A state has 4 numbers, and a torque 1. $N$ torques lead to $N + 1$ states, because the state now also counts. So $z$ has $4(N+1) + N$ numbers. For $N = 25$, that is 129.
+$$
+\begin{aligned}
+J &= (F x_0 + L U - X_r)^T \bar{Q}\, (F x_0 + L U - X_r) \\
+&\quad + (U - U_r)^T \bar{R}\, (U - U_r)
+\end{aligned}
+$$
 
-</details>
+Write $d = F x_0 - X_r$ and expand the first product:
 
-<details>
-<summary>Which solver</summary>
+$$
+(LU + d)^T \bar{Q}\, (LU + d) = U^T L^T \bar{Q} L\, U + U^T L^T \bar{Q}\, d + d^T \bar{Q} L\, U + d^T \bar{Q}\, d
+$$
 
-The course uses **OSQP**. This page has its own small solver that runs in the browser. On 27 test problems, both found the same torques.
+The two middle terms are single numbers, and a number equals its own transpose. $\bar{Q}$ is symmetric, so $(d^T \bar{Q} L U)^T = U^T L^T \bar{Q}\, d$: the two are equal and add up. The same holds for $\bar{R}$. Collect by powers of $U$; the terms without $U$ are called const, since they do not move the lowest point:
+
+$$
+\begin{aligned}
+J = &\; U^T (L^T \bar{Q} L + \bar{R})\, U \\
+&+ 2\, U^T \big( L^T \bar{Q}\, d - \bar{R}\, U_r \big) + \text{const}
+\end{aligned}
+$$
+
+Programs that find the lowest point, called **solvers**, take the form $\tfrac{1}{2} U^T H U + f^T U$, whose slope is simply $HU + f$. Matching the two forms, with $U^T f = f^T U$:
+
+$$
+\begin{aligned}
+H &= 2\,(L^T \bar{Q} L + \bar{R}) \\
+f &= 2\,\big( L^T \bar{Q} (F x_0 - X_r) - \bar{R}\, U_r \big)
+\end{aligned}
+$$
+
+Without limits, the lowest point is where the slope is zero: $H U = -f$. Only $f$ holds the measured state $x_0$. $H$ is the same every time the plan is made, so it can be computed once.
 
 </details>
 
@@ -170,118 +208,95 @@ The course uses **OSQP**. This page has its own small solver that runs in the br
 
 <Section step={5}>
 
-## 5. Do one step, then plan again
+## 5. Keep every ZMP inside the support polygon
 
-The solver gives us the best plan for a whole second. Why not just follow it?
+The ground cannot push where there is no foot, so the plan must respect **constraints**. At each step $i$, $p_i$ must lie in the support polygon of the feet on the ground at that time. As in <L to="walking" />, each edge $e$ of the polygon gives one inequality:
 
-Press **Follow the first plan**. At first, the robot does what the plan says. Then it drifts away, and falls.
+$$
+a_e^T p_i \le b_e
+$$
 
-The model is not exactly the robot: it is linear, and the robot is not. The first error is tiny. But this robot is unstable, so every error grows, and a fixed list of torques does not react.
+$a_e$ is the **outward unit normal** of the edge, and $b_e$ says where the edge is. A single foot gives 4 edges; both feet together give up to 6. Here the two directions of section 2 meet: an edge can limit forward and side to side at once, so from now on $p_i$ holds both directions, and $U$ holds $2N$ numbers. The cost does not mix the directions, so $H$ and $f$ hold one copy of section 4 for each.
 
-Now press **Plan again every step**. The controller does the first torque only, then measures, and asks the solver for the best plan from there. The measurement goes into the **Start** row of section 4, so every plan begins where the robot really is. The blue window moves along with the robot.
+A quadratic cost with linear inequality constraints is a **quadratic program** (QP). <L to="optimization" cap /> handled constraints that must hold with $=$. With $\le$, at the solution some constraints hold with $=$: the ZMP lies on an edge. The others do not matter there. In the figure of section 4, the lowest cost on the feet is on the smallest ring that touches the green square, at the edge of the square.
 
-How far a plan looks ahead is its **horizon**. Here that is one second, always counted from now. So the end of the plan keeps moving forward, and the robot never reaches it: a **receding horizon**.
+The bowl is convex, and so is each support polygon, so the QP has one solution. Here it always has one: only $p$ is constrained, and no polygon is empty. A **solver**, a program that knows nothing about robots, finds it in about 1 ms, well inside the 20 ms before the next ZMP is due. That is the **optimal** plan. The solver takes
+
+$$
+\begin{aligned}
+&\min_U \;\; \tfrac{1}{2} U^T H U + f^T U \\
+&\text{subject to} \;\; G U \le g
+\end{aligned}
+$$
+
+$G$ has one row for each edge at each step, with the two numbers of $a_e$ in the two columns of $p_i$ and zeros elsewhere, and $g$ holds the $b_e$.
+
+### Why not clip the ZMP?
+
+LQR clipped its $p$ in section 2. So could MPC: find the lowest point without constraints, and clip only its first ZMP. The figure compares the two at the moment of section 3:
+
+- **Clip afterwards**: the plan counts on later ZMPs between the feet (orange) to catch the body, so it puts its first ZMP far out on the right foot and beyond. Clipping moves that one ZMP back onto the foot, but it is still chosen for a future that cannot happen: it pushes the body too far left, every 20 ms the next plan does the same, the swing grows, and the robot falls.
+- **Constraints in the plan**: every ZMP of the plan is on the feet, so the first one, at the inner edge of the foot, is chosen for a future that can happen. The robot walks.
+
+Only where the constraints enter differs between the two. With these weights the optimal plan has a ZMP on an edge at about two of every three 20 ms steps, and clipping is needed almost all the time, so this matters here. With weights that keep $p$ near the middle of the foot, such as $Q = \mathrm{diag}(1, 0.1)$ and $R = 10$, clipping walks too.
+
+<details>
+<summary>The solver on this page</summary>
+
+This page has its own small solver that runs in the browser, an **interior-point method**: it gives every constraint a margin that must stay positive, and shrinks the product of each margin and its Lagrange multiplier toward zero, step by step, until the plan reaches the lowest point inside the constraints. These are the conditions of <L to="optimization" />, with inequalities. A plan of 25 steps, with 50 unknowns, takes about 1 ms.
+
+The original course solves the QP with OSQP (Operator Splitting Quadratic Program). It also looks 1 s ahead, prices every state with $Q$ instead of using $P$, and adds a small cost on changes of $p$.
+
+</details>
 
 </Section>
 
 <Section step={6}>
 
-## 6. How far to look ahead
+## 6. Use the first ZMP, then plan again
 
-The horizon is $N$ steps long. In seconds, that is the **window**, $N \Delta t$. Drag **Look ahead**:
+The simulated robot here is the same pendulum that the model predicts. So if one plan were made at the start, for the whole 2.4 s walk, following it would work, as long as nothing disturbs it. Real robots are never this exact. To show what goes wrong, at 0.5 s a shove from outside (a **disturbance**) gives the body 0.1 m/s toward the left.
 
-- **Up to 0.40 s**, it sees the edge too late. It is already too fast to stop, so no plan is left that stays on the table. The motors stop, and it falls.
-- **From 0.42 s**, it brakes early enough.
+- **Follow the first plan**: one plan for the whole walk, made at the start and then followed without measuring. Its ZMPs were chosen for a body without the extra 0.1 m/s. The difference between $c$ and the planned $c$ is the part that grows, $a\,e^{\omega t}$, of <L to="walking" />, and the robot falls.
+- **Plan again every 20 ms**: measure the body, put it in as $x_0$, and solve the QP again. The new plan starts from where the body really is. Only its first ZMP is used, and 20 ms later the next plan replaces it.
 
-It is like driving at night. You must see at least as far as you need to stop.
+The rest of each plan is never used. It is there so that the first ZMP is chosen with the next foot in view (sections 2 and 5). Before the shove, the two lanes already differ a little, because the first plan looks 2.4 s ahead instead of 0.5 s.
 
-But do not make the window longer than you need: every step adds 5 unknowns, and the plan must be ready before the next torque is due.
+$f$ holds the measured $x_0$ and $H$ does not change, so a new measurement changes the plan: this is feedback, as in <L to="lqr" />. But LQR turns the state into $p$ with one multiplication, $p = \bar{p} - K\,(x - r)$, while MPC solves a QP.
+
+In the lower lane, the dashed plan always starts at the line now and reaches 0.5 s ahead. As now moves on, so does the end of the plan, every 20 ms, and the robot never reaches it: a **receding horizon**.
 
 </Section>
 
 <Section step={7}>
 
-## 7. A short window puts things off
+## 7. How far to look ahead
 
-With **Only the window**, the robot rolls away. Every plan (dashed) ends even further out.
+The plan looks $N$ steps ahead. In seconds, $N \Delta t$ is its **horizon**, the look-ahead time of <L to="lqr" />. With $P$ as the terminal cost, the plan already counts the endless steps after it, so a longer horizon helps only by showing where the targets change or a constraint is reached: the next foot. The light band is the horizon at each moment. Watch it when a foot has just landed:
 
-Coming back costs torque now, but only pays off after the window. So every plan puts it off.
+- **0.16 s**: the robot falls. The plan sees the next foot too late to start the body toward it, so it still aims at the foot of now, as LQR does.
+- **0.18 s**: it walks. One step of 20 ms more, and the plan sees the next foot in time.
 
-The last term of the cost, the **terminal cost**, repairs this:
+Here the 0.18 s happens to be close to the 0.17 s that one foot carries alone, but the horizon does not have to reach the next foot at every moment: with single supports of 0.21 s, 0.18 s still walks. The shortest horizon depends on the gait: with single supports of 0.11 s, it is 0.30 s. The rest of the lecture uses 0.5 s, far from the limit.
 
-$$
-J = \underbrace{\sum_{i=0}^{N-1} \left( x_i^T Q\, x_i + u_i^T R\, u_i \right)}_{\text{inside the window}} + \underbrace{x_N^T P_f\, x_N}_{\text{after the window}}
-$$
+The terminal cost does not change this: with $Q$ in place of $P$, the shortest horizon that walks is the same. What matters is what the plan sees, not how it prices its end.
 
-- **Only the window**: $P_f = Q$. What comes later does not count.
-- **Add the cost-to-go**: $P_f = P$ from LQR. What comes later counts too, so the robot comes back.
+In <L to="lqr" />, looking further ahead changed $K$ until it settled. Here, if the targets stayed the same and no constraint were reached, the first ZMP of the plan would be the $p$ of LQR. $(x_N - r_N)^T P\, (x_N - r_N)$ is the lowest cost of all the steps after $N$. So the first $N$ steps chosen freely plus the best after them is the best over the whole endless sum, which is what LQR minimizes. MPC only acts differently where the targets change or a constraint is reached, and when walking, both happen at every footstep.
 
-### Try it
-
-With $P_f = P$ and no limits, MPC gives exactly the torque of LQR. Why?
-
-So you only need MPC when there are limits.
+A longer horizon costs time: each step adds two unknowns, the forward and the side-to-side ZMP. With 25 steps the QP takes about 1 ms, and it must be ready before the next ZMP is due, 20 ms later.
 
 </Section>
 
 <Section step={8}>
 
-## 8. When no plan fits
+## 8. Shove the walking robot
 
-This robot keeps a line 1 cm before the edge. With the **Hard limit**, its plans may never cross that line.
+Now everything runs together, every 20 ms, with a horizon of 0.5 s: measure, predict, solve the QP, use the first ZMP. The dashed line is where the plan takes the body. The big blue dot is the ZMP in use, and the small ones are the rest of the plan; some already lie on the next foot (dashed outline), which is not on the ground yet.
 
-Then a push comes. Now the robot is too fast to stop at the line, whatever it does. No plan fits: the QP is **infeasible**. The solver has no answer, and the motors stop.
+Section 6 shoved the body once, with a fixed strength. Here you choose when and how hard. Press **Shove to the left**: it adds the chosen speed to $\dot{c}$. The old plan (grey) is replaced by one that bends at once: its ZMPs move left, as far as the feet allow, and within one or two footsteps the body swings between the feet again.
 
-That makes no sense. It is better to cross the line a little than to give up. So we let the plan break the limit, for a price:
+Raise **Shove** until the robot falls. The strength it takes depends on when the shove comes, between about 9 and 27 cm/s to the left, and on the weights: at 0.8 s, the weights above catch at most 9 cm/s, but with a position weight of 200 instead of 20 the controller catches 27 cm/s and still walks without a shove. So in this range, the controller is what fails. The footsteps, though, are fixed: the next foot lands where the footstep plan of <L to="walking" /> puts it, and $p$ cannot leave the support polygon. Past some shove, the part that grows is too large for any ZMP on the feet to pull it back, whatever the weights.
 
-$$
-\begin{aligned}
-& \min \;\; J + \rho \sum_i \epsilon_i^2 \\
-& \text{subject to} \;\; {-x_\text{max}} - \epsilon_i \le x_i \le x_\text{max} + \epsilon_i
-\end{aligned}
-$$
-
-$\epsilon_i$ is how far the plan is over the line, called the **slack**. $\rho$ is its price. Press **Soft limit**: the robot crosses the line, but stays on the table.
-
-Only soften what you can really cross. The motors cannot give more torque at any price, so the torque limit stays hard. And the line is only useful because it is drawn before the edge.
-
-</Section>
-
-<Section step={9}>
-
-## 9. On the whole robot
-
-Back to the real table, which ends at 20 cm. We tell the plan exactly that. Press **Push**.
-
-The robot goes off the table. The plan was inside the limit, but the robot was not: the plan uses the cart-pole, and the whole robot rolls a few centimetres further.
-
-Lower **Limit in the plan** and push again. At 15 cm, it stays on.
-
-That gap between the limit in the plan and the real one is a **safety margin**. You need one whenever the model is simpler than the robot. And that is always.
-
-### Try it
-
-- What is the largest limit that still works?
-- The solver found a plan, and one push went well. Is the robot now safe from every push?
-
-### Do you need MPC to stand?
-
-Often not. On open floor, with small pushes, LQR is enough, and much simpler.
-
-Use MPC when the robot has to work close to a limit: a table edge, a wall, or a wheel that may slip.
-
-<details>
-<summary>LQR and MPC side by side</summary>
-
-| | LQR | MPC |
-| --- | --- | --- |
-| Limits | does not know them | part of the plan |
-| Before the start | compute one gain $K$ | compute the price $P_f$ |
-| At every step | one multiplication | solve one QP |
-| Can it have no answer? | no | yes |
-
-</details>
-
-A walking robot has such a limit all the time: the ground can only push inside the foot. The midterm of the course uses MPC for that.
+So MPC predicts with the model, keeps every ZMP of the plan inside the support polygon, and plans again every 20 ms. It beats LQR because it sees the next foot in time and plans only ZMPs the ground can give. Three things are still missing. This controller moves the body as a single point at a fixed height, while a real robot has legs, motors and feet; it is given the state of the body, which a real robot must measure; and it cannot move its footsteps. <L to="walk-with-mpc" cap /> puts this controller on the Open Duck, turning $p$ into joint motions and measuring the body. Moving the footsteps, to catch larger shoves, is not part of this lecture.
 
 </Section>

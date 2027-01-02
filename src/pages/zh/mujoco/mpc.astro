@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/mpc/Stage.astro';
+import Text from '../../../lectures/mpc/text.zh.mdx';
+---
+<Lecture title="MPC：往前看到下一隻腳" lang="zh" other="/mujoco/mpc/" lead="LQR 只看得到腳下那隻腳，走路不到半秒就倒下。先預測接下來半秒的 ZMP 會把身體帶到哪裡，讓每一個 ZMP 都落在腳上，只用第一個，然後重新規劃。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    本講改編自 <a href="https://github.com/morrisx28">morrisx28</a> 的 <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo 課程</a><a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/lecture7">第 7 講</a>與<a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/midterm">期中考</a>。QP 的形式取自第 7 講；以 ZMP 為輸入的線性倒單擺 MPC、消去狀態的寫法、權重，以及把未來各步的支撐多邊形當約束，取自期中考。腳步沿用第 5 講。與 LQR 的比較、事後拉回與預測時域的實驗、在瀏覽器裡跑的求解器是我們增加的內容。文字、圖與程式碼都是我們自己寫的。本頁與原課程無關。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>

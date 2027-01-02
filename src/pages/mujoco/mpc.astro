@@ -3,10 +3,10 @@ import Lecture from '../../layouts/Lecture.astro';
 import Stage from '../../lectures/mpc/Stage.astro';
 import Text from '../../lectures/mpc/text.mdx';
 ---
-<Lecture title="MPC: look ahead, then act" lead="LQR keeps the robot upright, but does not know where the table ends. Plan half a second ahead, do the first step, and plan again.">
+<Lecture title="MPC: look ahead at the next foot" other="/zh/mujoco/mpc/" lead="LQR only sees the foot it stands on, and falls within half a second of walking. Predict where the ZMPs of the next half second take the body, keep every one of them on the feet, use the first, and plan again.">
   <Stage slot="stage" />
   <Text />
   <Fragment slot="credit">
-    Adapted from <a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/lecture7">lecture 7</a> of the <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo course</a> by <a href="https://github.com/morrisx28">morrisx28</a>, which provides the cart-pole model, the weights, the form of the QP and the <a href="https://github.com/morrisx28/mujoco_course/blob/53f7390/robot/pineapple_v0/bipedwheel.xml">pineapple_v0 model</a>. The table and the tests on the whole robot are additions. The text, figures and code are our own. This page is not affiliated with the course.
+    Adapted from <a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/lecture7">lecture 7</a> and the <a href="https://github.com/morrisx28/mujoco_course/tree/53f7390/midterm">midterm</a> of the <a href="https://github.com/morrisx28/mujoco_course">NTUT MuJoCo course</a> by <a href="https://github.com/morrisx28">morrisx28</a>. Lecture 7 provides the form of the QP; the midterm provides MPC on the linear inverted pendulum with the ZMP as input, the condensed form, the weights and the support polygons of future steps as constraints. The footsteps are those of lecture 5. The comparison with LQR, the clipping and horizon experiments and the in-browser solver are additions. The text, figures and code are our own. This page is not affiliated with the course.
   </Fragment>
 </Lecture>
