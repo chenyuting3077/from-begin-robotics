@@ -1,0 +1,12 @@
+---
+import Lecture from '../../../layouts/Lecture.astro';
+import Stage from '../../../lectures/nav-overview/Stage.astro';
+import Text from '../../../lectures/nav-overview/text.zh.mdx';
+---
+<Lecture title="Nav2 全貌" lang="zh" other="/navigation/overview/" lead="在地圖上點一下，給的是一個目標；輪子每秒要 20 次速度。本講跟著一趟行駛，走過中間的 Nav2 程式：每個收到什麼、交出什麼，以及誰讓它們上線。">
+  <Stage slot="stage" lang="zh" />
+  <Text />
+  <Fragment slot="credit">
+    Nav2 的行為讀自原始碼 <a href="https://github.com/ros-navigation/navigation2/tree/60cc8ca07214f81c9211b518a387fc3b09abc0e6">Navigation2</a>（啟動檔、預設設定、預設行為樹和 Lifecycle Manager）。想知道更多，可以看 Nav2 關於 <a href="https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_lifecycle_manager/">Lifecycle Manager</a> 和 <a href="https://docs.nav2.org/rolling/getting_started/navigation_concepts/">Navigation Concepts</a> 的頁面。走廊、每一趟和速度都由網頁模擬，不是實際錄製的資料：costmap 不等掃描就含有所有障礙物，路徑搜尋和控制器是 Navfn 與 MPPI 的簡單替代，一趟在離目標 5 cm 內結束，而不是 goal checker 的 0.25 m。文字、圖和程式碼都是我們自己寫的。本頁與 Nav2 專案無關。術語依 <a href="https://github.com/chenyuting3077/from-begin-robotics/blob/main/docs/zh-glossary.md">中英對照術語表</a>。
+  </Fragment>
+</Lecture>
