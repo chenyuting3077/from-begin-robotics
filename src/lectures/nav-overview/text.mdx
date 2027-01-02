@@ -5,7 +5,7 @@ import L from '../../components/L.astro';
 
 <p class="kicker">1 · Background</p>
 
-## A goal is not yet a velocity
+## A goal is a pose; the wheels need velocities
 
 Click a point on the map in RViz, the ROS viewer, and the robot drives there by itself, round whatever stands in the way. Between the click and the wheels, Nav2 runs more than a dozen programs; each is started in a set order, and each passes something to the next. Without knowing which one does what, you cannot tell why the robot stopped, or which of the next lectures to read about it.
 
@@ -13,7 +13,7 @@ The robot is the one from the LiDAR SLAM course, in the same ring corridor, with
 
 The wheels need something else. A motor driver takes a velocity, not a place: the **linear velocity** $v$ in m/s and the **angular velocity** $\omega$ in rad/s, positive to the left. And a velocity is right only for a moment: as the robot moves, its pose and what lies ahead change, so the velocity must be worked out again. By default a new pair goes out 20 times a second, until the robot is at the goal.
 
-**Nav2** is the set of programs that turns the one goal into that stream of velocities. This lecture follows a single trip from A to B through all of them. The strip at the top shows them; the § number on each box is the section that explains it, so the Velocity Smoother and the Collision Monitor share § 6. Most of them also get a later lecture of their own.
+**Nav2** is the set of programs that turns the one goal into that stream of velocities. This lecture follows a single trip from A to B through all of them, to show how they fit together: what each one takes in, and which one it hands its result to. The strip at the top shows them; the § number on each box is the section that explains it, so the Velocity Smoother and the Collision Monitor share § 6. Most of them also get a later lecture of their own.
 
 </Section>
 

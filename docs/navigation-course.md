@@ -14,7 +14,7 @@
 主要介紹 Nav2 的元件，每講一個。
 
 ```text
-需要知道什麼：1 Nav2 全貌 ─→ 2 TF 與定位 ─→ 3 Costmap 2D ←┄ 補充：nvblox
+需要知道什麼：1 Nav2 架構 ─→ 2 TF 與定位 ─→ 3 Costmap 2D ←┄ 補充：nvblox
                                               │ 規劃和控制都用
 怎麼走過去：  4 Planner Server ─→ 5 Controller Server ─→ 6 Collision Monitor ─→ 7 BT Navigator ─→ 到達目標（終點）
               ↑ 路被擋住：第 7 講決定重新規劃
@@ -24,7 +24,7 @@
 
 | 講 | 為什麼要學（少了它會怎樣） | 拿到什麼 | 交出什麼 | 誰會用到 |
 |---|---|---|---|---|
-| 1 Nav2 全貌 | 不知道每個程式接在哪裡 | — | 從目標到輪子轉動的整條流程 | 全部 |
+| 1 Nav2 架構 | 不知道每個程式接在哪裡 | — | 從目標到輪子轉動的整條流程，各程式怎麼接起來 | 全部 |
 | 2 TF 與定位 | 不知道自己在地圖上的哪裡 | 地圖、里程計、LiDAR | 機器人位姿 | 3 到 7、nvblox |
 | 3 Costmap 2D | 路徑貼著障礙物，車身會撞到 | Map Server 的地圖、LiDAR 或 nvblox 的障礙物 | 每格的成本 | 4、5 |
 | 4 Planner Server（A*） | 知道哪裡能走，還沒有路 | costmap、目標 | 一條平順的路徑 | 5 |
@@ -39,7 +39,7 @@
 
 | 講 | Nav2 元件 | 官方教學 |
 |---|---|---|
-| 1 Nav2 全貌 | [Lifecycle Manager](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_lifecycle_manager/) | [Navigation Concepts](https://docs.nav2.org/rolling/getting_started/navigation_concepts/) |
+| 1 Nav2 架構 | [Lifecycle Manager](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_lifecycle_manager/) | [Navigation Concepts](https://docs.nav2.org/rolling/getting_started/navigation_concepts/) |
 | 2 TF 與定位 | [AMCL](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/others/configuring_amcl/) | [Mapping and Localization](https://docs.nav2.org/rolling/configuration_and_development/first_time_robot_setup_guide/sensors/mapping_localization/) |
 | 3 Costmap 2D | [Map Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/map_server/), [Costmap 2D](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/costmap_2d/) | [Navigating with Keepout Zones](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_keepout_filter/navigation2_with_keepout_filter/) |
 | 4 Planner Server | [Planner Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_planner_server/), [Smoother Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_smoother_server/) | [Writing a New Planner Plugin](https://docs.nav2.org/rolling/tutorials/plugin_tutorials/writing_new_planner_plugin/writing_new_planner_plugin/), [Adding a Smoother to a BT](https://docs.nav2.org/rolling/tutorials/general_tutorials/adding_smoother/adding_smoother/) |
@@ -134,9 +134,9 @@
 
 虛構場景：走廊加一張桌子、一張椅子，深度由程式算出並加上誤差。不下載資料檔，也沒有公開授權的問題。
 
-## 第 1 講 Nav2 全貌：故事線
+## 第 1 講 Nav2 架構：故事線
 
-主旨：**從點下目標到輪子轉動，Nav2 把一件事拆給幾個 server，各自有輸入、輸出和節奏，由 Lifecycle Manager 依序啟動。**
+主旨：**從點下目標到輪子轉動，Nav2 把一件事拆給幾個 server，前一個的輸出接成下一個的輸入，各有節奏，由 Lifecycle Manager 依序啟動。**
 
 出處與用詞見 [research/nav2-overview-teaching.md](research/nav2-overview-teaching.md)。同一趟：共用場景的 A 開到 B，繞過椅子。
 
